@@ -48,7 +48,7 @@ databricksedu.save("data-engineering")         # a whole track, or save("all")
 ## On the web
 
 Everything is also published as a website: **https://misrori.github.io/databricksedu/**. It has the same app
-(slides, notes, quizzes), the hand-made extras (the Delta Lake storyboard with ACID, Iceberg and open sharing frames, a
+(slides, notes, quizzes), the hand-made extras (the Delta Lake storyboard with ACID, data layout (partitioning, Z-ORDER, liquid clustering), Iceberg and open sharing frames, a
 storage path decoder and a Delta table simulator, the Spark optimization storyboard, the Governance storyboard with six SQL labs, the Data preparation storyboard with a prep lab, the Streaming storyboard with a stream lab, the Pipelines storyboard, the Databricks story, a broadcast
 hash join animation, an OPTIMIZE & VACUUM deck) and the Markdown of every module under `markdown/<module id>.md`. The website is rebuilt from `main` by
 `.github/workflows/pages.yml` (`python tools/build.py && python tools/site.py`).

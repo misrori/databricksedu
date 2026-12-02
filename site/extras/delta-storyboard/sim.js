@@ -171,6 +171,46 @@
           result: rowsTable(['id', 'customer', 'amount'], rows, rows.length + ' row(s) · version ' + e.v + (hidden ? ' · ' + hidden + ' row(s) hidden by deletion vectors' : '')),
           hl: e.live.map(function (x) { return x.path; }).concat(withDv.map(function (x) { return x.dv; })) };
       } },
+    { id: 'agg', label: 'max / min / count', ok: function (e) { return e.created && e.live.length > 0; },
+      params: { agg: function () { return ['max(amount)', 'min(amount)', 'max(id)', 'count(*)']; } },
+      sql: function () { return 'SELECT {{agg}}\nFROM ' + TABLE; },
+      py: function () { return 'from pyspark.sql import functions as F\n\ndisplay(spark.table("' + TABLE + '")\n   .agg(F.expr("{{agg}}")))'; },
+      run: function (e, p) {
+        var m = /^(max|min|count)\((\w+|\*)\)$/.exec(p.agg), fn = m[1], col = m[2], val = null, opened = [], rowsInfo = [];
+        e.live.forEach(function (x) {
+          var f = e.file(x.path), s = e.stats(f.rows), dv = x.dv ? e.file(x.dv).positions : [], v, how;
+          if (fn === 'count') { v = s.numRecords - dv.length; how = dv.length ? 'numRecords ' + s.numRecords + ' − ' + dv.length + ' in the deletion vector' : 'numRecords'; }
+          else if (dv.length) {
+            var keep = f.rows.filter(function (r, i) { return dv.indexOf(i) < 0; }).map(function (r) { return col === 'id' ? r[0] : r[2]; });
+            v = keep.length ? (fn === 'max' ? Math.max.apply(0, keep) : Math.min.apply(0, keep)) : null; how = '<b>file opened</b>: a deletion vector hides rows, so the stats may no longer be exact'; opened.push(x.path);
+          } else { v = (fn === 'max' ? s.maxValues : s.minValues)[col]; how = (fn === 'max' ? 'maxValues.' : 'minValues.') + col; }
+          if (v !== null) val = val === null ? v : fn === 'count' ? val + v : fn === 'max' ? Math.max(val, v) : Math.min(val, v);
+          rowsInfo.push('<tr><td class="mono">' + esc(x.path.slice(0, 18)) + '…</td><td>' + (v === null ? '–' : v) + '</td><td>' + how + '</td></tr>');
+        });
+        var logs = e.files.filter(function (f) { return f.type === 'json' && !f.deleted && f.lines.some(function (l) { return l.add && e.live.some(function (x) { return x.path === l.add.path; }); }); }).map(function (f) { return f.path; });
+        var html = '<ol class="readsteps"><li>Read <span class="mono">_delta_log</span> up to version ' + e.v + ': ' + e.live.length + ' live file(s). Every <span class="mono">add</span> action carries <span class="mono">stats</span>: numRecords, minValues, maxValues, nullCount.</li>' +
+          '<li>Combine the stats of the files: no row has to be read.</li><li><b>Data files opened: ' + opened.length + '</b>' + (opened.length ? ' (only the ones with a deletion vector)' : '. Not even a Parquet footer: the answer comes from the transaction log alone.') + '</li></ol>' +
+          '<table class="dt"><tr><th>file</th><th>' + esc(p.agg) + '</th><th>taken from</th></tr>' + rowsInfo.join('') + '</table>' +
+          '<p style="font-size:14px;color:#555">This is a <b>metadata-only query</b>. It works for count(*), and for min / max of columns that have statistics (by default the first 32 columns). Add a WHERE clause on a non-partition column and Spark has to read data again.</p>';
+        return { title: 'Answered from the statistics', html: html, result: rowsTable([p.agg], [[val === null ? 'NULL' : (col === 'amount' && fn !== 'count' ? Number(val).toFixed(1) : val)]], opened.length ? opened.length + ' data file(s) opened' : '0 data files read · answered from _delta_log'), hl: logs.concat(opened) };
+      } },
+    { id: 'skip', label: 'WHERE id = …', ok: function (e) { return e.created && e.live.length > 0; },
+      params: { id: function (e) { var ids = liveIds(e), mx = ids.length ? Math.max.apply(0, ids) : 0; return ids.concat([mx + 5]); } },
+      sql: function () { return 'SELECT * FROM ' + TABLE + '\nWHERE id = {{id}}'; },
+      py: function () { return 'display(spark.table("' + TABLE + '")\n   .where("id = {{id}}"))'; },
+      run: function (e, p) {
+        var id = +p.id, read = [], tr = [];
+        e.live.forEach(function (x) {
+          var s = e.stats(e.file(x.path).rows), hit = id >= s.minValues.id && id <= s.maxValues.id;
+          if (hit) read.push(x.path);
+          tr.push('<tr class="' + (hit ? '' : 'strike') + '"><td class="mono">' + esc(x.path.slice(0, 18)) + '…</td><td>' + s.minValues.id + '</td><td>' + s.maxValues.id + '</td><td>' + (hit ? '<b style="color:#1a56c4">read</b>: ' + id + ' may be inside' : '<b style="color:#137333">skipped</b>: ' + id + ' is outside min…max') + '</td></tr>');
+        });
+        var rows = e.liveRows().filter(function (r) { return r[0] === id; });
+        var html = '<ol class="readsteps"><li>Read <span class="mono">_delta_log</span>: ' + e.live.length + ' live file(s) with min / max of <span class="mono">id</span> in their stats.</li><li>Skip every file whose range cannot contain ' + id + ' (<b>data skipping</b>).</li><li>Open only <b>' + read.length + ' of ' + e.live.length + '</b> file(s).</li></ol>' +
+          '<table class="dt"><tr><th>file</th><th>min id</th><th>max id</th><th>decision</th></tr>' + tr.join('') + '</table>' +
+          '<p style="font-size:14px;color:#555">Skipping works best when each file holds a <b>narrow range</b> of the filtered column. That is what Z-ORDER and liquid clustering arrange: see the 🗂️ clustering frame.</p>';
+        return { title: 'Data skipping with min / max', html: html, result: rowsTable(['id', 'customer', 'amount'], rows, rows.length + ' row(s) · ' + read.length + ' of ' + e.live.length + ' file(s) read'), hl: read };
+      } },
     { id: 'delete', label: 'DELETE', ok: function (e) { return e.created && liveIds(e).length > 0; }, params: { id: function (e) { return liveIds(e); } },
       sql: function (p) { return 'DELETE FROM ' + TABLE + '\nWHERE id = {{id}}'; },
       py: function (p) { return 'from delta.tables import DeltaTable\n\nDeltaTable.forName(spark, "' + TABLE + '").delete("id = {{id}}")'; },
@@ -409,12 +449,19 @@
           '<table class="dt"><tr><th>#</th><th>id <small>INT</small></th><th>customer <small>STRING</small></th><th>amount <small>DOUBLE</small></th></tr>' +
           f.rows.map(function (r, i) { return '<tr class="' + (del.indexOf(i) >= 0 ? 'strike' : '') + '"><td class="pos">' + i + '</td><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + r[2].toFixed(1) + '</td></tr>'; }).join('') + '</table>';
       }]);
+      tabs.push(['Statistics', function () {
+        if (!eng) return ''; var s = eng.stats(f.rows), cols = ['id', 'customer', 'amount'];
+        return banner + '<div class="banner info">📊 Every Parquet file keeps <b>statistics</b> in its <b>footer</b>: per column the min, the max and the number of nulls. Delta copies the same numbers into the <span class="mono">add</span> action of the log, so Spark can decide about a file <b>without opening it</b>.</div>' +
+          '<table class="dt"><tr><th>column</th><th>min</th><th>max</th><th>null count</th></tr>' + cols.map(function (c) { return '<tr><td><b>' + c + '</b></td><td>' + esc(s.minValues[c]) + '</td><td>' + esc(s.maxValues[c]) + '</td><td>' + s.nullCount[c] + '</td></tr>'; }).join('') + '</table>' +
+          '<p>numRecords: <b>' + s.numRecords + '</b>' + (del.length ? ' · ⚠️ ' + del.length + ' row(s) are hidden by a deletion vector, so these bounds are no longer exact (the log marks them as not tight)' : '') + '</p>' +
+          '<div class="banner info">Try the <b>max / min / count</b> command: it answers from these numbers alone. Try <b>WHERE id = …</b>: files whose min…max range cannot match are skipped.</div>';
+      }]);
       tabs.push(['Inside the file', function () {
         var s = eng ? eng.stats(f.rows) : { minValues: {}, maxValues: {} };
         function chunk(c) { return '<div class="chunk"><b>' + c + '</b><span>encoded + compressed values · min <b>' + esc(s.minValues[c]) + '</b> · max <b>' + esc(s.maxValues[c]) + '</b></span></div>'; }
         return '<div class="banner info">A Parquet file stores the rows <b>column by column</b>. Small files have one row group; big ones have many (often ~128 MB each).</div><div class="pq">' +
           '<div class="blk magic">PAR1 <small>(4-byte magic number)</small></div><div class="blk rg"><b>Row group 0</b> · ' + f.rows.length + ' rows' + chunk('id') + chunk('customer') + chunk('amount') + '</div>' +
-          '<div class="blk footer"><b>Footer</b>: schema (id INT, customer STRING, amount DOUBLE), row group offsets, min/max statistics per column chunk, codec = SNAPPY</div>' +
+          '<div class="blk footer"><b>Footer</b>: schema (id INT, customer STRING, amount DOUBLE), row group offsets, codec = SNAPPY, and the <b>statistics</b>: id ' + esc(s.minValues.id) + '…' + esc(s.maxValues.id) + ' · customer ' + esc(s.minValues.customer) + '…' + esc(s.maxValues.customer) + ' · amount ' + esc(s.minValues.amount) + '…' + esc(s.maxValues.amount) + ' · nulls 0 · ' + f.rows.length + ' rows. A reader opens the footer first.</div>' +
           '<div class="blk magic">PAR1</div></div><p style="font-size:14px;color:#666">' + fmtSize(f.size) + ' · the file name ends with <span class="mono">.snappy.parquet</span> because the pages are Snappy-compressed.</p>';
       }]);
     } else if (f.type === 'dv') {
