@@ -20,6 +20,8 @@ EXTRAS = [
      "desc": "Account, workspaces, groups and service principals, the namespace, grants, dynamic views, row filters, masks and ABAC, with six small SQL labs.", "module": "row-filters-column-masks"},
     {"id": "dataprep-storyboard", "icon": "🧪", "title": "Data preparation storyboard",
      "desc": "The ML data prep workflow: cleaning, outliers, splits and sampling, imputation, encoding, scaling and Spark ML pipelines, with a lab that runs them on one table.", "module": "preprocessing-pipelines"},
+    {"id": "lakeflow-storyboard", "icon": "🌀", "title": "Lakeflow storyboard",
+     "desc": "The Lakeflow family side by side: Connect gets data in, Spark Declarative Pipelines build the graph from a folder of transformations, Jobs orchestrate everything (DAGs, triggers, parameters, repair runs).", "module": "lakeflow-jobs-recap"},
     {"id": "streaming-storyboard", "icon": "🌊", "title": "Streaming storyboard",
      "desc": "Structured Streaming one simulator at a time: triggers on a time axis, checkpoints, event time, tumbling, sliding and session windows, the watermark, append / update / complete batch by batch, joins and monitoring, with a stream lab.", "module": "streaming-output-modes"},
     {"id": "pipelines-storyboard", "icon": "🔀", "title": "Pipelines storyboard",
