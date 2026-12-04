@@ -96,7 +96,7 @@
           '<div class="ctl"><span class="bsel" id="obs"></span><label class="toggle"><input type="checkbox" id="owm" checked><span class="sw"></span> with watermark (10 min)</label><label class="toggle"><input type="checkbox" id="otlon"><span class="sw"></span> 📈 show the timeline</label></div>' +
           '<div class="omtop"><div><div class="lbl2">📥 input: orders <small>(the stream, all rows so far)</small></div><table class="dt2 mini oin" id="oin"></table><div class="small" id="ofn"></div></div>' +
           '<div><div id="okv" class="row" style="gap:6px"></div><div id="ocode" class="ocode"></div><div class="verdict" id="ov" style="margin-top:6px;font-size:15.5px"></div></div></div>' +
-          '<div id="otl" class="mt"></div><div class="grid3" id="ocols"></div>');
+          '<div id="otl" class="mt"></div><div id="ores" class="ores"></div><div class="grid3" id="ocols"></div>');
         el.appendChild(box);
         var b = 0;
         var NOTE = [
@@ -109,6 +109,30 @@
         var NAMES = { a: 1001, b: 1002, c: 1003, d: 1004, e: 1005, f: 1006, g: 1007, h: 1008, i: 1009, j: 1010, k: 1011 };
         var MODE3 = [['append', '➕ append', 'Writes a group <b>once</b>, when its window is final.'], ['update', '✏️ update', 'Writes only the groups that <b>changed</b> in this batch.'], ['complete', '📋 complete', 'Rewrites the <b>whole result</b> every batch.']];
         var k2 = function (w) { return w.start + '|' + w.key; };
+        var HOW = {
+          append: ['.outputMode("append")\n.toTable("revenue")', 'The Delta sink <b>appends</b> the output rows. A row is never changed later.'],
+          update: ['.outputMode("update")\n.foreachBatch(upsert)   # MERGE', 'The Delta sink cannot update rows. <span class="mono">foreachBatch</span> hands you the output as a normal DataFrame; a <b>MERGE</b> on (window, store) updates or inserts.'],
+          complete: ['.outputMode("complete")\n.toTable("revenue")', 'The Delta sink <b>overwrites</b> the whole table with the output, every batch.']
+        };
+        function outTable(rows) {
+          if (!rows.length) return '<div class="empty">nothing: an empty micro-batch</div>';
+          return '<table class="dt2 mini"><tr><th>window</th><th>store</th><th>orders</th><th>revenue</th></tr>' + rows.map(function (w) {
+            return '<tr class="hl"><td>' + E.wlabel(w) + '</td><td>' + w.key + '</td><td class="num">' + w.count + '</td><td class="num">€' + w.sum + '</td></tr>';
+          }).join('') + '</table>';
+        }
+        function resultTable(res, wm) {
+          var u = res.update[b], prev = b ? res.update[b - 1].sink : [], old = {}; prev.forEach(function (w) { old[k2(w)] = w; });
+          var ch = {}; u.emitted.forEach(function (w) { ch[k2(w)] = 1; });
+          var inState = {}; u.state.forEach(function (w) { inState[k2(w)] = 1; });
+          var rows = u.sink.map(function (w) {
+            var o = old[k2(w)], hit = ch[k2(w)], st = inState[k2(w)] ? '<span class="rs open">open · in state</span>' : '<span class="rs fin">final · state dropped</span>';
+            var chg = function (a, b2, pre) { return o && a !== b2 && hit ? '<s>' + pre + a + '</s> → <b>' + pre + b2 + '</b>' : pre + b2; };
+            return '<tr class="' + (hit ? 'hl fresh' : '') + '"><td>' + E.wlabel(w) + '</td><td>' + w.key + '</td><td class="num">' + chg(o && o.count, w.count, '') + '</td><td class="num">' + chg(o && o.sum, w.sum, '€') + '</td><td>' + (wm ? st : '<span class="rs open">open · in state</span>') + '</td></tr>';
+          }).join('');
+          return '<div class="lbl2">🧮 result table <small>the full answer of the query so far. Spark keeps the open groups in the state store; the output mode decides which part of it goes to the sink</small></div>' +
+            '<table class="dt2 mini rtab"><tr><th>window</th><th>store</th><th>orders</th><th>revenue</th><th>status</th></tr>' + rows + '</table>' +
+            (wm && b >= 3 ? '<div class="small">Complete mode ignores the watermark, so its result also counts the late Vienna 10:06 order (Vienna 10:00 = 3, €100).</div>' : '');
+        }
         function sinkTable(r, prev, mode) {
           var em = {}; r.emitted.forEach(function (w) { em[k2(w)] = 1; });
           var old = {}; (prev ? prev.sink : []).forEach(function (w) { old[k2(w)] = w; });
@@ -206,10 +230,12 @@
             if (r.err) return '<div class="mcol bad ' + m[0] + '"><h4>' + m[1] + '</h4><div class="sub2">' + m[2] + '</div><div class="errx">AnalysisException: Append output mode not supported when there are streaming aggregations on streaming DataFrames/DataSets without watermark</div><div class="small">Without a watermark no window is ever final, so append could never write anything. Spark refuses to start.</div></div>';
             var n = r.emitted.length;
             return '<div class="mcol ' + m[0] + '"><h4>' + m[1] + '</h4><div class="sub2">' + m[2] + '</div>' +
-              '<div class="wrote ' + (n ? 'y' : '') + '">batch ' + (b + 1) + ' wrote <b>' + n + '</b> row' + (n === 1 ? '' : 's') + (m[0] === 'complete' && n ? ' (the whole table)' : '') + '</div>' +
-              '<div class="lbl">the sink table after batch ' + (b + 1) + '</div>' + sinkTable(r, all[b - 1], m[0]) +
+              '<div class="lbl">📤 output of batch ' + (b + 1) + ' <small class="wrote2">' + n + ' row' + (n === 1 ? '' : 's') + (m[0] === 'complete' && n ? ', the whole result' : '') + '</small></div>' + outTable(r.emitted) +
+              '<div class="howw"><pre>' + esc(HOW[m[0]][0]) + '</pre><div>' + HOW[m[0]][1] + '</div></div>' +
+              '<div class="lbl">🔺 Delta table <span class="mono" style="font-size:13px">revenue</span> after batch ' + (b + 1) + '</div>' + sinkTable(r, all[b - 1], m[0]) +
               '<div class="small">groups still in state: <b>' + r.state.length + '</b>' + (m[0] === 'append' ? ' · waiting to be final' : m[0] === 'complete' ? ' · never removed' : '') + '</div></div>';
           }).join('');
+          box.querySelector('#ores').innerHTML = resultTable(res, wm);
           if (box.querySelector('#otlon').checked) timeline(res, wm); else { box.querySelector('#otl').innerHTML = ''; prevWm = null; }
           box.querySelector('#ov').innerHTML = wm ? NOTE[b] : 'Without a watermark nothing is ever final: <b>append</b> is refused, <b>update</b> and <b>complete</b> keep every group in state forever, and the late Vienna 10:06 order is counted.';
         }
@@ -217,6 +243,22 @@
         try { box.querySelector('#otlon').checked = localStorage.getItem('streamsb-tl') === '1'; } catch (x) { }
         box.querySelector('#otlon').onchange = function () { try { localStorage.setItem('streamsb-tl', this.checked ? '1' : '0'); } catch (x) { } draw(); };
         draw();
+      },
+      function (el) {
+        el.appendChild(h(title('In a pipeline you <em>declare the result</em>', 'The same revenue per store and window, built two ways. In Lakeflow Spark Declarative Pipelines there is no output mode to pick and no MERGE to write.') +
+          '<div class="cols"><div><div class="lbl2">⚙️ Structured Streaming: you wire it</div>' +
+          code('def upsert(batch_df, batch_id):          # the output of one batch\n    (DeltaTable.forName(spark, "revenue").alias("t")\n       .merge(batch_df.alias("s"),\n              "t.window = s.window AND t.store = s.store")\n       .whenMatchedUpdateAll()\n       .whenNotMatchedInsertAll()\n       .execute())\n\n(orders.withWatermark("event_time", "10 minutes")\n   .groupBy(F.window("event_time", "10 minutes"), "store")\n   .agg(F.count("*").alias("orders"), F.sum("amount").alias("revenue"))\n .writeStream.outputMode("update")\n   .foreachBatch(upsert)\n   .option("checkpointLocation", chk)\n   .start())', 'py') +
+          list(['You choose the output mode, the sink, the checkpoint.', '-For update mode you write and maintain the MERGE yourself.']) + '</div>' +
+          '<div><div class="lbl2">🌊 Spark Declarative Pipelines: you declare it</div>' +
+          code('CREATE OR REFRESH MATERIALIZED VIEW revenue AS\nSELECT window(event_time, \'10 minutes\') AS window,\n       store,\n       count(*)    AS orders,\n       sum(amount) AS revenue\nFROM orders_bronze\nGROUP BY window(event_time, \'10 minutes\'), store;', 'sql') +
+          list(['+The materialized view always equals the <b>result table</b>: the pipeline keeps it correct and refreshes it incrementally when it can. No foreachBatch, no MERGE, no checkpoint to manage.',
+            '+A late order simply changes its window at the next update. There is no watermark to tune for correctness.',
+            'It is refreshed per pipeline update (triggered or continuous), not per micro-batch.']) + '</div></div>' +
+          '<table class="dt2 mini mt"><tr><th>you want</th><th>Structured Streaming</th><th>in a pipeline</th></tr>' +
+          '<tr><td>each final window once, appended</td><td>append + watermark</td><td>streaming table with a watermark (append semantics)</td></tr>' +
+          '<tr><td>a table that always shows the current numbers</td><td>update + foreachBatch MERGE, or complete</td><td><b>materialized view</b></td></tr>' +
+          '<tr><td>upsert change events by key (CDC)</td><td>foreachBatch MERGE</td><td><b>AUTO CDC INTO</b></td></tr>' +
+          '<tr><td>write to a table outside the pipeline</td><td>any sink</td><td>a sink with an append flow (Python)</td></tr></table>'));
       },
       function (el) {
         el.appendChild(h(title('Which mode <em>for which sink?</em>') + '<div class="cmp" style="--n:3">' +
