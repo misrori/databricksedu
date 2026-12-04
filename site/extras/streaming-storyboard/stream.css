@@ -216,3 +216,8 @@ table.rtab { max-width: 760px; }
 .mcol .lbl small.wrote2 { font-family: var(--body); font-size: 13px; color: var(--soft); }
 .howw { margin: 8px 0 4px; font-size: 13.5px; color: #5b564c; border-left: 3px solid var(--accent); padding: 2px 0 2px 8px; }
 .howw pre { margin: 0 0 3px; font-family: var(--mono); font-size: 11.5px; color: #7a3c14; white-space: pre-wrap; }
+.mtog { margin: 8px 0 0; font-size: 14.5px; font-weight: 600; }
+.howw.bad { border-left-color: var(--drop); }
+.howw.bad pre { color: #9b3a30; }
+table.dt2 tr.duprow td { background: #fde9e6; }
+table.dt2 tr.duprow.hl td { background: #f9cfc8; }

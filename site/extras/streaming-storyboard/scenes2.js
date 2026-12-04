@@ -114,6 +114,17 @@
           update: ['.outputMode("update")\n.foreachBatch(upsert)   # MERGE', 'The Delta sink cannot update rows. <span class="mono">foreachBatch</span> hands you the output as a normal DataFrame; a <b>MERGE</b> on (window, store) updates or inserts.'],
           complete: ['.outputMode("complete")\n.toTable("revenue")', 'The Delta sink <b>overwrites</b> the whole table with the output, every batch.']
         };
+        var mergeOn = true;
+        function dupTable(all) {
+          var rows = [], seen = {};
+          all.slice(0, b + 1).forEach(function (x, i) { x.emitted.forEach(function (w) { rows.push({ w: w, bt: i }); seen[k2(w)] = (seen[k2(w)] || 0) + 1; }); });
+          if (!rows.length) return '<div class="empty">empty table</div>';
+          var dups = Object.keys(seen).filter(function (k) { return seen[k] > 1; }).length;
+          return '<table class="dt2 mini"><tr><th>window</th><th>store</th><th>orders</th><th>revenue</th><th>batch</th></tr>' + rows.map(function (x) {
+            var dup = seen[k2(x.w)] > 1;
+            return '<tr class="' + (x.bt === b ? 'hl fresh' : '') + (dup ? ' duprow' : '') + '"><td>' + E.wlabel(x.w) + '</td><td>' + x.w.key + '</td><td class="num">' + x.w.count + '</td><td class="num">€' + x.w.sum + '</td><td>' + (x.bt + 1) + (dup ? ' <span class="otag od">duplicate</span>' : '') + '</td></tr>';
+          }).join('') + '</table>' + (dups ? '<div class="small" style="color:var(--drop)"><b>' + rows.length + ' rows for ' + Object.keys(seen).length + ' groups</b>: ' + dups + ' group' + (dups > 1 ? 's appear' : ' appears') + ' more than once. A sum over this table counts them twice.</div>' : '');
+        }
         function outTable(rows) {
           if (!rows.length) return '<div class="empty">nothing: an empty micro-batch</div>';
           return '<table class="dt2 mini"><tr><th>window</th><th>store</th><th>orders</th><th>revenue</th></tr>' + rows.map(function (w) {
@@ -231,10 +242,13 @@
             var n = r.emitted.length;
             return '<div class="mcol ' + m[0] + '"><h4>' + m[1] + '</h4><div class="sub2">' + m[2] + '</div>' +
               '<div class="lbl">📤 output of batch ' + (b + 1) + ' <small class="wrote2">' + n + ' row' + (n === 1 ? '' : 's') + (m[0] === 'complete' && n ? ', the whole result' : '') + '</small></div>' + outTable(r.emitted) +
-              '<div class="howw"><pre>' + esc(HOW[m[0]][0]) + '</pre><div>' + HOW[m[0]][1] + '</div></div>' +
-              '<div class="lbl">🔺 Delta table <span class="mono" style="font-size:13px">revenue</span> after batch ' + (b + 1) + '</div>' + sinkTable(r, all[b - 1], m[0]) +
+              (m[0] === 'update' ? '<label class="toggle mtog"><input type="checkbox" id="omerge"' + (mergeOn ? ' checked' : '') + '><span class="sw"></span> MERGE inside foreachBatch</label>' : '') +
+              (m[0] === 'update' && !mergeOn ? '<div class="howw bad"><pre>.outputMode("update")\n.foreachBatch(lambda df, id: df.write.mode("append").saveAsTable("revenue"))</pre><div>No MERGE: every changed group is <b>appended again</b>. The table collects one row per change, so the same (window, store) appears several times. (Plain <span class="mono">.toTable()</span> is not an option either: the Delta sink rejects update mode.)</div></div>' :
+                '<div class="howw"><pre>' + esc(HOW[m[0]][0]) + '</pre><div>' + HOW[m[0]][1] + '</div></div>') +
+              '<div class="lbl">🔺 Delta table <span class="mono" style="font-size:13px">revenue</span> after batch ' + (b + 1) + '</div>' + (m[0] === 'update' && !mergeOn ? dupTable(all) : sinkTable(r, all[b - 1], m[0])) +
               '<div class="small">groups still in state: <b>' + r.state.length + '</b>' + (m[0] === 'append' ? ' · waiting to be final' : m[0] === 'complete' ? ' · never removed' : '') + '</div></div>';
           }).join('');
+          var mg = box.querySelector('#omerge'); if (mg) mg.onchange = function () { mergeOn = this.checked; draw(); };
           box.querySelector('#ores').innerHTML = resultTable(res, wm);
           if (box.querySelector('#otlon').checked) timeline(res, wm); else { box.querySelector('#otl').innerHTML = ''; prevWm = null; }
           box.querySelector('#ov').innerHTML = wm ? NOTE[b] : 'Without a watermark nothing is ever final: <b>append</b> is refused, <b>update</b> and <b>complete</b> keep every group in state forever, and the late Vienna 10:06 order is counted.';
