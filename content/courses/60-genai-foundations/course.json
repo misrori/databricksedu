@@ -1,0 +1,8 @@
+{"title": "Generative AI Foundations", "short": "GenAI foundations", "icon": "🧠", "level": "Beginner", "track": "generative-ai",
+ "summary": "How LLMs work, how to prompt them, how embeddings and Vector Search find the right text, and how to split documents into good chunks.",
+ "about": "A course built from the databricksedu library, on the support knowledge-base dataset.",
+ "outcomes": ["Explain tokens, context windows and sampling", "Write and test prompts", "Embed text and query a vector index", "Chunk and parse documents for retrieval"],
+ "prerequisites": ["Basic Python and SQL"],
+ "setup": {"schema": "dbxedu_genai"},
+ "items": ["module:llm-basics", "module:prompt-engineering", "module:embeddings-vector-search", "module:chunking-parsing"],
+ "storyboards": [], "exam": "exam-genai-engineer-associate"}

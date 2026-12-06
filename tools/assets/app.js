@@ -5,6 +5,7 @@
   var SRC = '<!DOCTYPE html>' + document.documentElement.outerHTML;
   var START = window.DBE_START || {};
   if (START.route) cfg.route = START.route;
+  if (cfg.web && location.hash.length > 1) cfg.route = decodeURIComponent(location.hash.slice(1));
   if (START.page) { cfg.bar = false; cfg.page = true; }
   if (cfg.page) root.classList.add('page');
   var CTA_URL = 'https://goldhandacademy.com';
@@ -13,7 +14,16 @@
     cats[c.id] = c;
     c.modules.forEach(function (m, n) { m.cat = c; m.pos = n; mods[m.id] = m; });
   });
-  var S = { cat: D.categories[0].id, q: '', mod: null, mode: 'slides', idx: 0, slides: [], data: null };
+  var crs = {}, trk = {}, xtr = {};
+  (D.courses || []).forEach(function (c) {
+    crs[c.id] = c;
+    var pseudo = { id: c.id, title: c.short || c.title, icon: c.icon, modules: c.modules, course: c };
+    c.modules.forEach(function (m, n) { m.cat = pseudo; m.pos = n; mods[m.id] = m; });
+  });
+  (D.courses || []).forEach(function (c) { c.list = c.items.map(function (it) { return { it: it, m: mods[it.id] }; }).filter(function (x) { return x.m; }); });
+  (D.tracks || []).forEach(function (t) { trk[t.id] = t; });
+  (D.extras || []).forEach(function (x) { xtr[x.id] = x; });
+  var S = { view: (D.tracks || []).length ? 'academy' : 'library', cat: D.categories[0].id, q: '', mod: null, mode: 'slides', idx: 0, slides: [], data: null, track: null, course: null };
   var cache = {};
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -114,20 +124,158 @@
       '<div class="mchips">' + chips(m) + '</div><div class="mact">' +
       '<button class="go" data-a="slides">▶ Start</button><button data-a="doc">📖 Read</button><button data-a="save">💾 Save</button></div></div>';
   }
+  // ---------------------------------------------------------------- academy views
+  var KIND = { lesson: ['📖', 'Lesson'], demo: ['🧪', 'Demo'], lab: ['✍️', 'Lab'], exam: ['🎓', 'Exam prep'] };
+  function hours(c) { var h = c.hours || Math.round(c.minutes / 6) / 10; return '~' + h + ' h'; }
+  function tabsHtml() {
+    var t = [['academy', '🎓 Academy'], ['library', '📚 Module library'], ['storyboards', '🗺️ Storyboards'], ['exams', '🎯 Exam prep']];
+    if (!(D.tracks || []).length) t = t.filter(function (x) { return x[0] !== 'academy'; });
+    var on = S.view === 'track' || S.view === 'course' ? 'academy' : S.view;
+    return '<div class="tabs">' + t.map(function (x) { return '<button class="tab' + (x[0] === on ? ' on' : '') + '" data-view="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  }
+  function heroHtml(title, text, stats) {
+    return '<div class="hhero"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div><h1>' + title + '</h1><p>' + text + '</p>' +
+      (stats ? '<div class="hstats">' + stats.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') + '</div></div>';
+  }
+  function courseCard(c, i) {
+    var labs = c.list.filter(function (x) { return x.it.kind === 'lab' || x.m.exercises; }).length;
+    return '<div class="ccard" data-course="' + c.id + '" style="--i:' + i + '"><div class="cnum">' + (i + 1) + '</div><div class="mh"><div class="mi">' + c.icon + '</div><div class="mt">' + esc(c.title) + '</div></div>' +
+      '<div class="ms">' + esc(c.summary) + '</div><div class="mchips"><span>' + esc(c.level) + '</span><span>⏱ ' + hours(c) + '</span><span>📚 ' + c.list.length + ' notebooks</span>' +
+      (labs ? '<span>✍️ ' + labs + ' labs</span>' : '') + '</div><div class="mact"><button class="go">Open the course →</button></div></div>';
+  }
+  function xcard(x) {
+    return '<a class="xcard" href="' + esc(x.url) + '" target="' + (cfg.web ? '_self' : '_blank') + '" rel="noopener"><span class="xi">' + x.icon +
+      '</span><span><b>' + esc(x.title) + '</b><small>' + esc(x.desc) + '</small></span><span class="xgo">Open ↗</span></a>';
+  }
+  function academyHtml() {
+    var nc = (D.courses || []).length, mins = (D.courses || []).reduce(function (a, c) { return a + c.minutes; }, 0);
+    var h = heroHtml('databricks<em>edu</em> Academy', 'Learning paths for Databricks, built like real courses: lessons with animated slides, interactive simulators, ' +
+      'hands-on labs on your own data, and exam preparation. Pick a track, open a course, and install it in your workspace with one command.',
+      ['🧭 ' + D.tracks.length + ' tracks', '🎓 ' + nc + ' courses', '⏱ ~' + Math.round(mins / 60) + ' hours', '📚 ' + Object.keys(mods).length + ' modules', 'v' + esc(D.version)]);
+    h += '<div class="tracks">' + D.tracks.map(function (t, i) {
+      var cs = t.courses.map(function (id) { return crs[id]; }).filter(Boolean);
+      var m = cs.reduce(function (a, c) { return a + c.minutes; }, 0);
+      return '<div class="tcard" data-track="' + t.id + '" style="--i:' + i + '"><div class="ti">' + t.icon + '</div><h3>' + esc(t.title) + '</h3><p>' + esc(t.desc) + '</p>' +
+        '<ol>' + cs.map(function (c) { return '<li>' + c.icon + ' ' + esc(c.title) + '</li>'; }).join('') + '</ol>' +
+        '<div class="mchips"><span>🎓 ' + cs.length + ' courses</span><span>⏱ ~' + Math.round(m / 60) + ' h</span></div><button class="tgo">Start the track →</button></div>';
+    }).join('') + '</div>';
+    h += '<div class="how"><div><i>1</i><span>Pick a course and read or play its lessons right here.</span></div><div><i>2</i><span>Press <b>Start this course</b>: three commands install every notebook in your Databricks workspace.</span></div>' +
+      '<div><i>3</i><span>Run <b>00 - Classroom Setup</b>: it creates your schema, volume and data. Then lesson by lesson, lab by lab.</span></div><div><i>4</i><span>Finish with the exam-prep notebook, then practice exams.</span></div></div>';
+    return h;
+  }
+  function trackHtml(t) {
+    var cs = t.courses.map(function (id) { return crs[id]; }).filter(Boolean);
+    var h = '<div class="back"><button data-view="academy">← All tracks</button></div>' +
+      heroHtml(t.icon + ' ' + esc(t.title) + ' track', esc(t.desc), [cs.length + ' courses', '⏱ ~' + Math.round(cs.reduce(function (a, c) { return a + c.minutes; }, 0) / 60) + ' hours']);
+    h += '<div class="gtitle">Courses, in order</div><div class="grid">' + cs.map(courseCard).join('') + '</div>';
+    var sb = (t.storyboards || []).map(function (id) { return xtr[id]; }).filter(Boolean);
+    if (sb.length) h += '<div class="gtitle">🗺️ Storyboards for this track</div><div class="xtras">' + sb.map(xcard).join('') + '</div>';
+    if (t.exam && mods[t.exam]) h += '<div class="gtitle">🎯 Certification</div><div class="grid">' + card(mods[t.exam], 0) + '</div>';
+    return h;
+  }
+  function startCmd(c) { return 'import databricksedu\ndatabricksedu.install_course("' + c.id + '")'; }
+  function courseHtml(c) {
+    var t = trk[c.track], s = c.setup || {};
+    var h = '<div class="back"><button data-view="track" data-id="' + c.track + '">← ' + (t ? t.icon + ' ' + esc(t.title) + ' track' : 'Back') + '</button></div>';
+    h += '<div class="chero"><div class="hhero"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div><div class="kick">' + (t ? esc(t.title) + ' track' : '') + '</div>' +
+      '<h1>' + c.icon + ' ' + esc(c.title) + '</h1><p>' + esc(c.summary) + '</p><div class="hstats"><span>' + esc(c.level) + '</span><span>⏱ ' + hours(c) + '</span><span>📚 ' + c.list.length + ' notebooks</span>' +
+      '<span>🏫 Classroom Setup with seeded data</span></div></div></div>' +
+      '<div class="startbox"><h3>▶ Start this course</h3><p>In a Databricks notebook (serverless is fine):</p>' +
+      '<div class="cmd"><code>%pip install databricksedu</code><button data-copy="%pip install databricksedu">copy</button></div>' +
+      '<div class="cmd"><code>' + esc(startCmd(c)).replace('\n', '<br>') + '</code><button data-copy="' + esc(startCmd(c)) + '">copy</button></div>' +
+      '<p class="small">Installs ' + (c.list.length + 1) + ' notebooks into <b>/Workspace/Users/&lt;you&gt;/databricksedu/' + esc(c.title) + '/</b>. Open <b>00 - Classroom Setup</b> first. ' +
+      'Optional: <code>catalog="main", schema="my_lab"</code>.</p>' +
+      (c.list.length ? '<button class="tgo" data-play="' + c.list[0].m.id + '">Or preview the first lesson here →</button>' : '') + '</div></div>';
+    h += '<div class="cgrid"><div>';
+    if (c.about_html) h += '<div class="dbx cabout">' + c.about_html + '</div>';
+    h += '<div class="gtitle">Syllabus</div><div class="syl">';
+    h += '<div class="srow setup"><span class="sn">00</span><span class="sk">🏫 Setup</span><span class="st"><b>Classroom Setup</b><small>Creates schema <code>' + esc(s.schema) + '</code>, volume <code>' + esc(s.volume) +
+      '</code> and the course data. Runs at the top of every notebook.</small></span><span class="sm"></span></div>';
+    c.list.forEach(function (x) {
+      var k = KIND[x.it.kind] || KIND.lesson, m = x.m;
+      h += '<div class="srow k-' + x.it.kind + '" data-id="' + m.id + '"><span class="sn">' + String(x.it.n).padStart(2, '0') + '</span><span class="sk">' + k[0] + ' ' + k[1] + '</span>' +
+        '<span class="st"><b>' + m.icon + ' ' + esc(m.title) + '</b><small>' + esc(m.summary) + '</small></span><span class="sm">' + m.minutes + ' min' +
+        (m.exercises ? '<br>+ lab' : '') + '</span><span class="sa"><button data-a="slides">▶</button><button data-a="doc">📖</button></span></div>';
+    });
+    h += '</div></div><div class="cside">';
+    if ((c.outcomes || []).length) h += '<div class="sbox"><h4>🎯 You will be able to</h4><ul>' + c.outcomes.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul></div>';
+    if ((c.prerequisites || []).length) h += '<div class="sbox"><h4>🧰 Before you start</h4><ul>' + c.prerequisites.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul></div>';
+    var ds = (s.datasets || []).map(function (n) { return D.datasets && D.datasets[n]; }).filter(Boolean);
+    h += '<div class="sbox"><h4>🏫 Classroom data</h4>' + ds.map(function (d) { return '<p><b>' + d.icon + ' ' + esc(d.title) + '</b><br><small>' + esc(d.summary) + '</small></p>'; }).join('') +
+      ((s.files || []).length ? '<p><b>📂 Landing files</b><br><small>' + s.files.map(function (f) { return esc(s.volume + '/' + f.folder) + ' (' + (f.n_files || 1) + ' ' + (f.fmt || 'csv').toUpperCase() + ')'; }).join(', ') + '</small></p>' : '') +
+      ((s.extra_files || []).length ? '<p><b>🧩 Hand-made files</b><br><small>' + s.extra_files.map(esc).join(', ') + '</small></p>' : '') +
+      ((s.workspace_files || []).length ? '<p><b>🗂️ Project files</b><br><small>' + s.workspace_files.map(esc).join(', ') + '</small></p>' : '') +
+      (s.notes_html ? '<details><summary>What we generate, and why</summary><div class="dbx">' + s.notes_html + '</div></details>' : '') + '</div>';
+    var sb = (c.storyboards || []).map(function (id) { return xtr[id.split('#')[0]]; }).filter(Boolean);
+    if (sb.length) h += '<div class="sbox"><h4>🗺️ Storyboards</h4>' + sb.map(function (x) { return '<a class="slink" href="' + esc(x.url) + '" target="' + (cfg.web ? '_self' : '_blank') + '">' + x.icon + ' ' + esc(x.title) + ' ↗</a>'; }).join('') + '</div>';
+    if (c.exam && mods[c.exam]) h += '<div class="sbox"><h4>🎓 Certification</h4><a class="slink" data-play="' + c.exam + '">' + mods[c.exam].icon + ' ' + esc(mods[c.exam].title) + '</a></div>';
+    h += '</div></div>';
+    return h;
+  }
+  function storyboardsHtml() {
+    return heroHtml('🗺️ Storyboards', 'Interactive boards you can pan, zoom and present: every frame opens a window with steps, simulators and questions. ' +
+      'The same frames are embedded in the lessons.', [(D.extras || []).length + ' boards and animations']) + '<div class="xtras">' + (D.extras || []).map(xcard).join('') + '</div>';
+  }
+  function examsHtml() {
+    var c = D.categories.filter(function (x) { return x.cta; })[0];
+    return heroHtml('🎯 Exam prep', 'What each Databricks certification covers, what to know per domain, and a study plan. Every course ends with an exam-prep notebook too.') +
+      (c ? '<div class="grid">' + c.modules.map(card).join('') + '</div>' : '') + '<div class="hfoot">' + ctaHtml(true) + '</div>';
+  }
+  function wireHome(home) {
+    home.querySelectorAll('[data-view]').forEach(function (b) {
+      b.onclick = function () { var v = b.getAttribute('data-view'); if (v === 'track') S.track = b.getAttribute('data-id'); S.view = v; S.q = ''; renderHome(); $('home').scrollTop = 0; };
+    });
+    home.querySelectorAll('[data-track]').forEach(function (b) { b.onclick = function () { S.track = b.getAttribute('data-track'); S.view = 'track'; renderHome(); $('home').scrollTop = 0; }; });
+    home.querySelectorAll('[data-course]').forEach(function (b) { b.onclick = function () { S.course = crs[b.getAttribute('data-course')]; S.view = 'course'; renderHome(); $('home').scrollTop = 0; }; });
+    home.querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () { copyText(b.getAttribute('data-copy'), b); }; });
+    home.querySelectorAll('[data-play]').forEach(function (b) { b.onclick = function () { openModule(b.getAttribute('data-play'), 'slides'); }; });
+    home.querySelectorAll('.srow[data-id]').forEach(function (r) {
+      r.onclick = function (e) { var a = e.target.getAttribute && e.target.getAttribute('data-a'); openModule(r.getAttribute('data-id'), a === 'doc' ? 'doc' : 'slides'); };
+    });
+    home.querySelectorAll('.mcard').forEach(function (c) {
+      var id = c.getAttribute('data-id');
+      c.onclick = function (e) {
+        var a = e.target.getAttribute && e.target.getAttribute('data-a');
+        if (a === 'save') return saveDialog(id);
+        openModule(id, a === 'doc' ? 'doc' : 'slides');
+      };
+    });
+  }
   function renderHome() {
+    if (S.view === 'library') return renderLibrary();
+    var h = '<div class="dbx" style="max-width:none">' + tabsHtml();
+    if (S.view === 'track' && trk[S.track]) h += trackHtml(trk[S.track]);
+    else if (S.view === 'course' && S.course) h += courseHtml(S.course);
+    else if (S.view === 'storyboards') h += storyboardsHtml();
+    else if (S.view === 'exams') h += examsHtml();
+    else { S.view = 'academy'; h += academyHtml(); }
+    h += '</div>';
+    var home = $('home');
+    home.innerHTML = h;
+    wireHome(home);
+    setCrumb();
+    syncHash();
+  }
+  function syncHash() {
+    if (!cfg.web) return;
+    try { var r = '#' + route(); if (location.hash !== r) history.replaceState(null, '', r); } catch (e) { }
+  }
+  function setCrumb() {
+    var c = $('crumb');
+    if (S.view === 'track' && trk[S.track]) c.innerHTML = 'Academy › <b>' + esc(trk[S.track].title) + '</b>';
+    else if (S.view === 'course' && S.course) c.innerHTML = 'Academy › ' + esc((trk[S.course.track] || {}).title || '') + ' › <b>' + esc(S.course.short || S.course.title) + '</b>';
+    else c.innerHTML = '';
+  }
+  function renderLibrary() {
     var total = Object.keys(mods).length, h = '';
-    h += '<div class="dbx" style="max-width:none"><div class="hhero"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div>' +
+    h += '<div class="dbx" style="max-width:none">' + tabsHtml() + '<div class="hhero"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div>' +
       '<h1>databricks<em>edu</em></h1><p>' + (cfg.web
         ? 'Bite-sized Databricks lessons: animated slides, readable notes, hands-on notebooks with exercises, and seeded demo data. ' +
           'Read them here, or run <code>%pip install databricksedu</code> in a Databricks notebook to open them there and save every lesson to your workspace.'
         : 'Bite-sized Databricks lessons that run inside your notebook: animated slides, readable notes, ' +
           'hands-on notebooks with exercises, and seeded demo data. Pick a module and press <b>Start</b>.') + '</p>' +
-      '<div class="hstats"><span>📚 ' + total + ' modules</span><span>🗂️ ' + D.categories.length + ' tracks</span>' +
+      '<div class="hstats"><span>📚 ' + total + ' modules</span><span>🗂️ ' + D.categories.length + ' categories</span>' +
       '<span>🧪 seeded demo data</span><span>v' + esc(D.version) + '</span></div></div></div>';
-    if ((D.extras || []).length && !S.q) h += '<div class="xtras">' + D.extras.map(function (x) {
-      return '<a class="xcard" href="' + esc(x.url) + '" target="' + (cfg.web ? '_self' : '_blank') + '" rel="noopener"><span class="xi">' + x.icon +
-        '</span><span><b>' + esc(x.title) + '</b><small>' + esc(x.desc) + '</small></span><span class="xgo">Open ↗</span></a>';
-    }).join('') + '</div>';
     h += '<div class="hrow"><div class="cats">' + D.categories.map(function (c) {
       return '<button class="cat' + (c.id === S.cat && !S.q ? ' on' : '') + '" data-cat="' + c.id + '">' + c.icon + ' ' + esc(c.title) + ' <i>' + c.modules.length + '</i></button>';
     }).join('') + '</div><input id="q" placeholder="🔎 Search all modules" value="' + esc(S.q) + '"></div>';
@@ -154,6 +302,9 @@
       (cfg.web ? '<code>%pip install databricksedu</code>' : '') + '<code>databricksedu.save("all")</code></div></div></div>';
     var home = $('home');
     home.innerHTML = h;
+    syncHash();
+    home.querySelectorAll('.tab').forEach(function (b) { b.onclick = function () { S.view = b.getAttribute('data-view'); S.q = ''; renderHome(); }; });
+    $('crumb').innerHTML = '';
     home.querySelectorAll('.cat').forEach(function (b) { b.onclick = function () { S.cat = b.getAttribute('data-cat'); S.q = ''; renderHome(); }; });
     home.querySelectorAll('.mcard').forEach(function (c) {
       var id = c.getAttribute('data-id');
@@ -175,13 +326,14 @@
     S.mod = null;
     $('player').style.display = 'none'; $('home').style.display = 'block';
     ['seg', 'bOver', 'bSave'].forEach(function (id) { $(id).style.display = 'none'; });
-    $('crumb').innerHTML = ''; $('bar').style.width = '0';
+    $('bar').style.width = '0';
     renderHome();
   }
 
   // ---------------------------------------------------------------- save dialog
   function saveDialog(id) {
     var m = mods[id], c = cats[id], title, items = '', what;
+    if (m && m.cat.course) return courseDialog(m.cat.course);
     if (m) {
       title = m.title; what = 'this module';
       items = '<ul>' + m.notebooks.map(function (n) { return '<li>📓 ' + esc(n) + '</li>'; }).join('') + '<li>📝 notes as Markdown</li></ul>';
@@ -204,6 +356,20 @@
     modal.onclick = function (e) { if (e.target === modal) modal.classList.remove('on'); };
   }
 
+  function courseDialog(c) {
+    var pip = '%pip install databricksedu', cmd = startCmd(c);
+    var h = '<div class="mbox"><h3>🎓 Install “' + esc(c.title) + '”</h3><p>The lessons of this course are installed together, with the ' +
+      '<b>Classroom Setup</b> that creates your schema, volume and data.</p><p>In a Databricks notebook, run:</p>' +
+      '<div class="cmd"><code>' + esc(pip) + '</code><button id="mcopy0">copy</button></div><div class="cmd"><code>' + esc(cmd).replace('\n', '<br>') +
+      '</code><button id="mcopy">copy</button></div><button class="mclose" id="mclose">Close</button></div>';
+    var modal = $('modal');
+    modal.innerHTML = h; modal.classList.add('on');
+    $('mcopy').onclick = function () { copyText(cmd, $('mcopy')); };
+    $('mcopy0').onclick = function () { copyText(pip, $('mcopy0')); };
+    $('mclose').onclick = function () { modal.classList.remove('on'); };
+    modal.onclick = function (e) { if (e.target === modal) modal.classList.remove('on'); };
+  }
+
   // ---------------------------------------------------------------- player
   function openModule(id, mode, at, vstep) {
     var m = mods[id];
@@ -211,7 +377,12 @@
     S.mod = m; S.mode = mode || 'slides'; S.idx = 0;
     $('home').style.display = 'none'; $('player').style.display = 'flex';
     ['seg', 'bSave'].forEach(function (x) { $(x).style.display = ''; });
-    $('crumb').innerHTML = esc(m.cat.title) + ' › <b>' + esc(m.title) + '</b>';
+    if (m.cat.course) S.course = m.cat.course;
+    var inCourse = S.course && S.course.list.some(function (x) { return x.m === m; });
+    $('crumb').innerHTML = inCourse ? '<a data-crumb="1">' + S.course.icon + ' ' + esc(S.course.short || S.course.title) + '</a> › <b>' + esc(m.title) + '</b>'
+      : esc(m.cat.title) + ' › <b>' + esc(m.title) + '</b>';
+    var cl = $('crumb').querySelector('[data-crumb]');
+    if (cl) cl.onclick = function () { S.view = 'course'; showHome(); };
     $('stage').innerHTML = '<div class="loading">Loading…</div>';
     load(id).then(function (data) {
       if (S.mod !== m) return;
@@ -226,19 +397,28 @@
       for (var k = 0; k < (vstep || 0); k++) { var vz = DBXViz.pending($('stage'), 1); if (vz) DBXViz.step(vz, 1); }
     }, function (e) { showErr(e.message); });
   }
-  function nextModule(m) { return m.cat.modules[m.pos + 1] || null; }
+  function nextModule(m) {
+    if (S.course) {
+      var l = S.course.list, i = l.map(function (x) { return x.m; }).indexOf(m);
+      if (i >= 0) return l[i + 1] ? l[i + 1].m : null;
+    }
+    return m.cat.modules[m.pos + 1] || null;
+  }
   function finHtml(m) {
     var nx = nextModule(m), h = '<div class="fin"><div class="big">🎉</div><h2>You finished “' + esc(m.title) + '”</h2><p>Nice work. Here is what you can do next.</p><div class="fcards">';
     if (nx) h += '<div class="fcard" data-go="' + nx.id + '"><b>▶ Next: ' + nx.icon + ' ' + esc(nx.title) + '</b><span>' + esc(nx.summary) + '</span></div>';
     h += '<div class="fcard" data-save="1"><b>💾 Save the notebooks</b><span>' + m.notebooks.map(esc).join(' · ') + '</span></div>';
-    h += '<div class="fcard" data-home="1"><b>🗂️ Back to all modules</b><span>' + esc(m.cat.title) + ' has ' + m.cat.modules.length + ' modules.</span></div></div>';
+    var inC = S.course && S.course.list.some(function (x) { return x.m === m; });
+    if (inC) h += '<div class="fcard" data-home="1"><b>🎓 Back to the course</b><span>' + esc(S.course.title) + ': ' + S.course.list.length + ' notebooks.</span></div></div>';
+    else h += '<div class="fcard" data-home="1"><b>🗂️ Back to all modules</b><span>' + esc(m.cat.title) + ' has ' + m.cat.modules.length + ' modules.</span></div></div>';
     return h + ctaHtml(!!m.cat.cta) + '</div>';
   }
   function wireFin(el) {
     el.querySelectorAll('[data-go]').forEach(function (c) { c.onclick = function () { openModule(c.getAttribute('data-go'), 'slides'); }; });
     el.querySelectorAll('[data-save]').forEach(function (c) { c.onclick = function () { saveDialog(S.mod.id); }; });
-    el.querySelectorAll('[data-home]').forEach(function (c) { c.onclick = showHome; });
+    el.querySelectorAll('[data-home]').forEach(function (c) { c.onclick = function () { var inC = S.course && S.course.list.some(function (x) { return x.m === S.mod; }); S.view = inC ? 'course' : (m0() ? 'library' : S.view); showHome(); }; });
   }
+  function m0() { return S.mod && !S.mod.cat.course; }
   function mountQuiz(el) { dbxQuiz(el, S.data.quiz, function (score, total) { if (score === total) confetti(); }); }
   function buildDots() {
     var dots = $('dots'); dots.innerHTML = '';
@@ -270,6 +450,7 @@
     $('count').textContent = (S.idx + 1) + ' / ' + S.slides.length;
     $('bar').style.width = ((S.idx + 1) / S.slides.length * 100) + '%';
     $('next').textContent = S.idx === S.slides.length - 1 ? '✓ Done' : 'Next →';
+    syncHash();
   }
   function go(i, dir) {
     if (i < 0 || i >= S.slides.length) return;
@@ -330,7 +511,7 @@
   }
 
   // ---------------------------------------------------------------- chrome
-  $('bHome').onclick = showHome;
+  $('bHome').onclick = function () { if (!S.mod) { S.view = (D.tracks || []).length ? 'academy' : 'library'; } showHome(); };
   $('bSlides').onclick = function () { setMode('slides'); };
   $('bDoc').onclick = function () { setMode('doc'); };
   $('bOver').onclick = function () { $('overview').classList.toggle('on'); };
@@ -353,7 +534,12 @@
     document.addEventListener(ev, function () { root.classList.toggle('fs', !!(document.fullscreenElement || document.webkitFullscreenElement)); });
   });
   function route() {
-    if (!S.mod) return 'cat/' + S.cat;
+    if (!S.mod) {
+      if (S.view === 'course' && S.course) return 'course/' + S.course.id;
+      if (S.view === 'track' && S.track) return 'track/' + S.track;
+      if (S.view === 'library') return 'cat/' + S.cat;
+      return S.view;
+    }
     return S.mode === 'doc' ? 'doc/' + S.mod.id : 'slides/' + S.mod.id + '/' + S.idx;
   }
   function pageHtml() {
@@ -410,5 +596,12 @@
   // ---------------------------------------------------------------- start
   var r = String(cfg.route || 'home').split('/');
   if ((r[0] === 'slides' || r[0] === 'doc') && mods[r[1]]) { S.cat = mods[r[1]].cat.id; openModule(r[1], r[0], +r[2] || 0, +r[3] || 0); }
-  else { if (r[0] === 'cat' && cats[r[1]]) S.cat = r[1]; showHome(); }
+  else {
+    if (r[0] === 'cat' && cats[r[1]]) { S.cat = r[1]; S.view = 'library'; }
+    else if (r[0] === 'library') S.view = 'library';
+    else if (r[0] === 'track' && trk[r[1]]) { S.view = 'track'; S.track = r[1]; }
+    else if (r[0] === 'course' && crs[r[1]]) { S.view = 'course'; S.course = crs[r[1]]; }
+    else if (r[0] === 'storyboards' || r[0] === 'exams') S.view = r[0];
+    showHome();
+  }
 })();

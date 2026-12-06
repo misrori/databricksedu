@@ -1,0 +1,100 @@
+{
+ "title": "Data Ingestion with Lakeflow Connect",
+ "short": "Lakeflow Connect",
+ "icon": "🔌",
+ "level": "Beginner",
+ "track": "data-engineering",
+ "hours": 4,
+ "summary": "Get data into Unity Catalog the right way: pick an ingestion option, load files with read_files, COPY INTO and Auto Loader, survive messy CSV and nested JSON, upsert changes with MERGE, and know what managed connectors do for databases and SaaS apps.",
+ "about": "The first course of the Data Engineering track. You play the data engineer of a small online shop: orders arrive as CSV files, sensor readings from the warehouse fridges as JSON, web events as Kafka-style messages, and customer changes as a change feed. Every lesson explains one idea, lets you play with it in a simulator, then runs it for real on serverless compute in your own schema. Labs make you build bronze tables yourself. The last lesson prepares you for the ingestion questions of the Databricks Certified Data Engineer Associate exam.",
+ "outcomes": [
+  "Choose between managed connectors, standard connectors, file upload, Partner Connect and custom code for a source",
+  "Read files from a Unity Catalog volume with read_files and the right CSV and JSON options",
+  "Load files incrementally and idempotently with COPY INTO, streaming tables and Auto Loader",
+  "Control schema inference and evolution, and catch bad values in _rescued_data",
+  "Add _metadata columns so every bronze row knows its source file",
+  "Flatten JSON as STRING, STRUCT or VARIANT, and explode arrays without losing rows",
+  "Upsert a change feed with MERGE INTO, including schema evolution"
+ ],
+ "prerequisites": [
+  "Basic SQL (SELECT, JOIN, GROUP BY)",
+  "Basic Python and PySpark DataFrames",
+  "What a Delta table is (the Delta storyboard is a good refresher)"
+ ],
+ "setup": {
+  "schema": "dbxedu_connect",
+  "volume": "landing",
+  "datasets": [
+   "retail",
+   "cdc"
+  ],
+  "files": [
+   {
+    "dataset": "retail",
+    "folder": "orders_csv",
+    "fmt": "csv",
+    "n_files": 2
+   },
+   {
+    "dataset": "iot",
+    "folder": "readings_json",
+    "fmt": "json",
+    "n_files": 2,
+    "rows_per_file": 5000
+   }
+  ],
+  "extra_files": [
+   {
+    "path": "raw/suppliers/suppliers.csv",
+    "text": "supplier_id|supplier_name|country|rating|since\nS01|Nordic Paper AB|SE|4.6|2019-04-01\nS02|Danube Ceramics|HU|4.1|2021-09-15\nS03|\"Lisboa Textiles, Lda\"|PT|3.8|2020-01-20\nS04|Alpine Glassworks|AT||2023-06-30\nS05|Baltic Timber|LT|4.9|2018-11-05\n"
+   },
+   {
+    "path": "raw/products/products_messy.csv",
+    "text": "product_id,product_name,category,unit_price,launched_on\n101,Trail Mug,Kitchen,12.50,2025-03-01\n102,\"Desk Lamp, LED\",Home,34.90,2025-04-15\n103,Notebook A5,Books,$4.20,2025-05-02\n104,Phone Stand,Electronics,n/a,2025-05-20\n105,Water Bottle,Kitchen,18.00,20/06/2025\n106,Cable Kit,Electronics,9.99,2025-07-01\n"
+   },
+   {
+    "path": "raw/price_lists/price_list_2026-10.csv",
+    "text": "product_id;valid_from;list_price;currency\n1;2026-10-01;12.90;EUR\n2;2026-10-01;4.50;EUR\n3;2026-10-01;19,90;EUR\n4;2026-10-01;129.00;EUR\n5;2026-10-01;n/a;EUR\n"
+   },
+   {
+    "path": "raw/price_lists/price_list_2026-11.csv",
+    "text": "product_id;valid_from;list_price;currency;promo\n1;2026-11-01;11.90;EUR;BLACKFRIDAY\n2;2026-11-01;4.50;EUR;\n3;2026-11-01;18,50;EUR;\n6;2026-11-01;7.25;EUR;\n7;01.11.2026;64.00;EUR;BLACKFRIDAY\n"
+   },
+   {
+    "path": "raw/orders_extra/orders_with_coupon.csv",
+    "text": "order_id,order_date,customer_id,product_id,quantity,discount,status,coupon\n900001,2026-11-05,12,3,1,0.1,COMPLETED,AUTUMN10\n900002,2026-11-05,44,8,2,0.0,COMPLETED,\n900003,2026-11-05,77,1,1,0.1,OPEN,AUTUMN10\n"
+   },
+   {
+    "path": "raw/web_events/events_2026-11-03.json",
+    "text": "{\"event_id\": \"e-1001\", \"event_type\": \"page_view\", \"ts\": \"2026-11-03T09:14:02Z\", \"customer_id\": 12, \"device\": {\"os\": \"iOS\", \"app_version\": \"5.2.1\"}, \"geo\": {\"city\": \"Vienna\", \"country\": \"AT\"}, \"items\": []}\n{\"event_id\": \"e-1002\", \"event_type\": \"add_to_cart\", \"ts\": \"2026-11-03T09:14:40Z\", \"customer_id\": 12, \"device\": {\"os\": \"iOS\", \"app_version\": \"5.2.1\"}, \"geo\": {\"city\": \"Vienna\", \"country\": \"AT\"}, \"items\": [{\"product_id\": 3, \"qty\": 1, \"price\": 12.5}]}\n{\"event_id\": \"e-1003\", \"event_type\": \"purchase\", \"ts\": \"2026-11-03T09:16:10Z\", \"customer_id\": 12, \"device\": {\"os\": \"iOS\", \"app_version\": \"5.2.1\"}, \"geo\": {\"city\": \"Vienna\", \"country\": \"AT\"}, \"items\": [{\"product_id\": 3, \"qty\": 1, \"price\": 12.5}, {\"product_id\": 17, \"qty\": 2, \"price\": 4.2}], \"coupon\": \"AUTUMN10\"}\n{\"event_id\": \"e-1004\", \"event_type\": \"page_view\", \"ts\": \"2026-11-03T10:02:55Z\", \"customer_id\": 44, \"device\": {\"os\": \"Android\", \"app_version\": \"5.1.0\"}, \"geo\": {\"city\": \"Budapest\", \"country\": \"HU\"}}\n{\"event_id\": \"e-1005\", \"event_type\": \"add_to_cart\", \"ts\": \"2026-11-03T10:03:30Z\", \"customer_id\": 44, \"device\": {\"os\": \"Android\", \"app_version\": \"5.1.0\"}, \"geo\": {\"city\": \"Budapest\", \"country\": \"HU\"}, \"items\": [{\"product_id\": 8, \"qty\": 3, \"price\": 19.9}], \"experiment\": {\"name\": \"one_click_buy\", \"variant\": \"B\"}}\n{\"event_id\": \"e-1006\", \"event_type\": \"purchase\", \"ts\": \"2026-11-03T10:05:12Z\", \"customer_id\": 44, \"device\": {\"os\": \"Android\", \"app_version\": \"5.1.0\"}, \"geo\": {\"city\": \"Budapest\", \"country\": \"HU\"}, \"items\": [{\"product_id\": 8, \"qty\": 3, \"price\": 19.9}], \"experiment\": {\"name\": \"one_click_buy\", \"variant\": \"B\"}}\n{\"event_id\": \"e-1007\", \"event_type\": \"page_view\", \"ts\": \"2026-11-03T11:20:41Z\", \"customer_id\": null, \"device\": {\"os\": \"Web\", \"app_version\": null}, \"geo\": {\"city\": \"Berlin\", \"country\": \"DE\"}, \"items\": null}\n{\"event_id\": \"e-1008\", \"event_type\": \"purchase\", \"ts\": \"2026-11-03T11:48:09Z\", \"customer_id\": 77, \"device\": {\"os\": \"Web\", \"app_version\": null}, \"geo\": {\"city\": \"Paris\", \"country\": \"FR\"}, \"items\": [{\"product_id\": 1, \"qty\": 1, \"price\": 129.0}, {\"product_id\": 22, \"qty\": 1, \"price\": 7.25}, {\"product_id\": 5, \"qty\": 4, \"price\": 2.1}]}\n"
+   },
+   {
+    "path": "raw/kafka/web_events_kafka.json",
+    "text": "{\"key\": \"Y3VzdC0xMg==\", \"topic\": \"shop.web.events\", \"partition\": 0, \"offset\": 5000, \"timestamp\": 1762161242000, \"value\": \"eyJldmVudF9pZCI6ICJlLTEwMDEiLCAiZXZlbnRfdHlwZSI6ICJwYWdlX3ZpZXciLCAidHMiOiAiMjAyNi0xMS0wM1QwOToxNDowMloiLCAiY3VzdG9tZXJfaWQiOiAxMiwgImRldmljZSI6IHsib3MiOiAiaU9TIiwgImFwcF92ZXJzaW9uIjogIjUuMi4xIn0sICJnZW8iOiB7ImNpdHkiOiAiVmllbm5hIiwgImNvdW50cnkiOiAiQVQifSwgIml0ZW1zIjogW119\"}\n{\"key\": \"Y3VzdC0xMg==\", \"topic\": \"shop.web.events\", \"partition\": 1, \"offset\": 5001, \"timestamp\": 1762161303000, \"value\": \"eyJldmVudF9pZCI6ICJlLTEwMDIiLCAiZXZlbnRfdHlwZSI6ICJhZGRfdG9fY2FydCIsICJ0cyI6ICIyMDI2LTExLTAzVDA5OjE0OjQwWiIsICJjdXN0b21lcl9pZCI6IDEyLCAiZGV2aWNlIjogeyJvcyI6ICJpT1MiLCAiYXBwX3ZlcnNpb24iOiAiNS4yLjEifSwgImdlbyI6IHsiY2l0eSI6ICJWaWVubmEiLCAiY291bnRyeSI6ICJBVCJ9LCAiaXRlbXMiOiBbeyJwcm9kdWN0X2lkIjogMywgInF0eSI6IDEsICJwcmljZSI6IDEyLjV9XX0=\"}\n{\"key\": \"Y3VzdC0xMg==\", \"topic\": \"shop.web.events\", \"partition\": 0, \"offset\": 5002, \"timestamp\": 1762161364000, \"value\": \"eyJldmVudF9pZCI6ICJlLTEwMDMiLCAiZXZlbnRfdHlwZSI6ICJwdXJjaGFzZSIsICJ0cyI6ICIyMDI2LTExLTAzVDA5OjE2OjEwWiIsICJjdXN0b21lcl9pZCI6IDEyLCAiZGV2aWNlIjogeyJvcyI6ICJpT1MiLCAiYXBwX3ZlcnNpb24iOiAiNS4yLjEifSwgImdlbyI6IHsiY2l0eSI6ICJWaWVubmEiLCAiY291bnRyeSI6ICJBVCJ9LCAiaXRlbXMiOiBbeyJwcm9kdWN0X2lkIjogMywgInF0eSI6IDEsICJwcmljZSI6IDEyLjV9LCB7InByb2R1Y3RfaWQiOiAxNywgInF0eSI6IDIsICJwcmljZSI6IDQuMn1dLCAiY291cG9uIjogIkFVVFVNTjEwIn0=\"}\n{\"key\": \"Y3VzdC00NA==\", \"topic\": \"shop.web.events\", \"partition\": 1, \"offset\": 5003, \"timestamp\": 1762161425000, \"value\": \"eyJldmVudF9pZCI6ICJlLTEwMDQiLCAiZXZlbnRfdHlwZSI6ICJwYWdlX3ZpZXciLCAidHMiOiAiMjAyNi0xMS0wM1QxMDowMjo1NVoiLCAiY3VzdG9tZXJfaWQiOiA0NCwgImRldmljZSI6IHsib3MiOiAiQW5kcm9pZCIsICJhcHBfdmVyc2lvbiI6ICI1LjEuMCJ9LCAiZ2VvIjogeyJjaXR5IjogIkJ1ZGFwZXN0IiwgImNvdW50cnkiOiAiSFUifX0=\"}\n{\"key\": \"Y3VzdC00NA==\", \"topic\": \"shop.web.events\", \"partition\": 0, \"offset\": 5004, \"timestamp\": 1762161486000, \"value\": \"eyJldmVudF9pZCI6ICJlLTEwMDUiLCAiZXZlbnRfdHlwZSI6ICJhZGRfdG9fY2FydCIsICJ0cyI6ICIyMDI2LTExLTAzVDEwOjAzOjMwWiIsICJjdXN0b21lcl9pZCI6IDQ0LCAiZGV2aWNlIjogeyJvcyI6ICJBbmRyb2lkIiwgImFwcF92ZXJzaW9uIjogIjUuMS4wIn0sICJnZW8iOiB7ImNpdHkiOiAiQnVkYXBlc3QiLCAiY291bnRyeSI6ICJIVSJ9LCAiaXRlbXMiOiBbeyJwcm9kdWN0X2lkIjogOCwgInF0eSI6IDMsICJwcmljZSI6IDE5Ljl9XSwgImV4cGVyaW1lbnQiOiB7Im5hbWUiOiAib25lX2NsaWNrX2J1eSIsICJ2YXJpYW50IjogIkIifX0=\"}\n{\"key\": \"Y3VzdC00NA==\", \"topic\": \"shop.web.events\", \"partition\": 1, \"offset\": 5005, \"timestamp\": 1762161547000, \"value\": \"eyJldmVudF9pZCI6ICJlLTEwMDYiLCAiZXZlbnRfdHlwZSI6ICJwdXJjaGFzZSIsICJ0cyI6ICIyMDI2LTExLTAzVDEwOjA1OjEyWiIsICJjdXN0b21lcl9pZCI6IDQ0LCAiZGV2aWNlIjogeyJvcyI6ICJBbmRyb2lkIiwgImFwcF92ZXJzaW9uIjogIjUuMS4wIn0sICJnZW8iOiB7ImNpdHkiOiAiQnVkYXBlc3QiLCAiY291bnRyeSI6ICJIVSJ9LCAiaXRlbXMiOiBbeyJwcm9kdWN0X2lkIjogOCwgInF0eSI6IDMsICJwcmljZSI6IDE5Ljl9XSwgImV4cGVyaW1lbnQiOiB7Im5hbWUiOiAib25lX2NsaWNrX2J1eSIsICJ2YXJpYW50IjogIkIifX0=\"}\n{\"key\": \"Y3VzdC1hbm9u\", \"topic\": \"shop.web.events\", \"partition\": 0, \"offset\": 5006, \"timestamp\": 1762161608000, \"value\": \"eyJldmVudF9pZCI6ICJlLTEwMDciLCAiZXZlbnRfdHlwZSI6ICJwYWdlX3ZpZXciLCAidHMiOiAiMjAyNi0xMS0wM1QxMToyMDo0MVoiLCAiY3VzdG9tZXJfaWQiOiBudWxsLCAiZGV2aWNlIjogeyJvcyI6ICJXZWIiLCAiYXBwX3ZlcnNpb24iOiBudWxsfSwgImdlbyI6IHsiY2l0eSI6ICJCZXJsaW4iLCAiY291bnRyeSI6ICJERSJ9LCAiaXRlbXMiOiBudWxsfQ==\"}\n{\"key\": \"Y3VzdC03Nw==\", \"topic\": \"shop.web.events\", \"partition\": 1, \"offset\": 5007, \"timestamp\": 1762161669000, \"value\": \"eyJldmVudF9pZCI6ICJlLTEwMDgiLCAiZXZlbnRfdHlwZSI6ICJwdXJjaGFzZSIsICJ0cyI6ICIyMDI2LTExLTAzVDExOjQ4OjA5WiIsICJjdXN0b21lcl9pZCI6IDc3LCAiZGV2aWNlIjogeyJvcyI6ICJXZWIiLCAiYXBwX3ZlcnNpb24iOiBudWxsfSwgImdlbyI6IHsiY2l0eSI6ICJQYXJpcyIsICJjb3VudHJ5IjogIkZSIn0sICJpdGVtcyI6IFt7InByb2R1Y3RfaWQiOiAxLCAicXR5IjogMSwgInByaWNlIjogMTI5LjB9LCB7InByb2R1Y3RfaWQiOiAyMiwgInF0eSI6IDEsICJwcmljZSI6IDcuMjV9LCB7InByb2R1Y3RfaWQiOiA1LCAicXR5IjogNCwgInByaWNlIjogMi4xfV19\"}\n{\"key\": \"Y3VzdC05MQ==\", \"topic\": \"shop.web.events\", \"partition\": 1, \"offset\": 5008, \"timestamp\": \"ERROR\", \"value\": \"eyJldmVudF9pZCI6ImUtMTAwOSIsImV2ZW50X3R5cGUiOiJwdXJjaA==\"}\n"
+   }
+  ],
+  "notes": "Your shop has four kinds of incoming data. The setup made all of them, with a fixed seed, so your numbers match the lessons.\n\n**Tables (Delta, in your schema)**\n\n- `retail`: `dim_customer` (500), `dim_product` (40) and `fact_orders` (60,000). Used to compare files with tables.\n- `cdc`: `customers_snapshot` (200 customers on 30 Sep 2026) and `customers_changes` (600 INSERT, UPDATE and DELETE events, some out of order). The MERGE lesson upserts the feed into a copy of the snapshot.\n\n**Landing folders in the volume (the files the ingestion lessons read)**\n\n- `orders_csv/fact_orders/part_0001.csv`, `part_0002.csv`: 20,000 orders each, comma separated, with a header. `DA.land(\"orders_csv\")` drops one more file with new order ids. Also `orders_csv/fact_orders_bad/fact_orders_bad.csv` (4 rows with broken values).\n- `readings_json/readings/part_0001.json`, `part_0002.json`: 5,000 fridge sensor readings each, JSON lines. `DA.land(\"readings_json\")` drops one more.\n\n**Hand-made files in `raw/` (small on purpose, so you can read every row)**\n\n| File | What is special |\n|---|---|\n| `raw/suppliers/suppliers.csv` | pipe `\\|` delimiter, a quoted name with a comma, an empty rating |\n| `raw/products/products_messy.csv` | `$4.20`, `n/a` and `20/06/2025`: values that do not fit their column |\n| `raw/price_lists/price_list_2026-10.csv`, `…-11.csv` | semicolon delimiter, decimal commas, a new `promo` column in November (lab) |\n| `raw/orders_extra/orders_with_coupon.csv` | 3 orders with a new `coupon` column (schema evolution) |\n| `raw/web_events/events_2026-11-03.json` | 8 nested web events: structs, arrays, empty and missing arrays |\n| `raw/kafka/web_events_kafka.json` | the same events as Kafka messages with base64 payloads, plus one broken message (lab) |\n"
+ },
+ "items": [
+  "010-lc-ingestion-menu",
+  "020-lc-volumes-and-paths",
+  "030-lc-read-files",
+  "040-lc-csv-rescued-data",
+  "050-lc-lab-csv-bronze",
+  "060-lc-copy-into",
+  "070-lc-auto-loader",
+  "080-lc-schema-evolution",
+  "090-lc-lab-incremental",
+  "100-lc-json",
+  "110-lc-lab-json",
+  "120-lc-merge-upserts",
+  "130-lc-managed-connectors",
+  "990-lc-final-exam"
+ ],
+ "storyboards": [
+  "ingestion-storyboard",
+  "lakeflow-storyboard",
+  "delta-storyboard"
+ ],
+ "exam": "exam-data-engineer-associate"
+}

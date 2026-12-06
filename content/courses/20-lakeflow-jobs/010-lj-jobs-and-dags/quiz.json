@@ -1,0 +1,17 @@
+[
+ {"q": "A job has three tasks: `load_web` and `load_shop` have no dependencies, `combine` depends on both. How does a run start?",
+  "o": ["load_web, then load_shop, then combine", "load_web and load_shop start in parallel; combine starts when both are done", "All three start together", "combine starts first and calls the two loads"],
+  "c": 1, "e": "Tasks without dependencies start at once, in parallel. A task with dependencies waits until all of them are finished (a funnel)."},
+ {"q": "You try to make `ingest` depend on `gold`, but `gold` already depends (through silver) on `ingest`. What happens?",
+  "o": ["The job runs in a loop until you stop it", "The dependency is refused: a job must be a directed acyclic graph", "Only ingest runs", "The job runs gold first"],
+  "c": 1, "e": "A cycle leaves no task to start with, so the Jobs UI and API refuse it. The graph must stay acyclic."},
+ {"q": "Which task type starts an update of a Lakeflow Spark Declarative Pipeline?",
+  "o": ["Notebook task", "Run Job task", "Pipeline task", "For each task"],
+  "c": 2, "e": "A pipeline task triggers an update of the pipeline. The pipeline then refreshes its tables in the order of its own graph."},
+ {"q": "In a job, every leaf task succeeded but one task in the middle failed (a later alert task ran because of it). What is the run result?",
+  "o": ["Succeeded", "Failed", "Succeeded with failures", "Skipped"],
+  "c": 2, "e": "The run result follows the leaf tasks. When the leaves succeed but some task failed, the result is Succeeded with failures (SUCCESS_WITH_FAILURES)."},
+ {"q": "Why split one long notebook into several tasks of a job?",
+  "o": ["Tasks are always cheaper than notebooks", "Independent steps run in parallel, and after a failure only the failed part and what follows must run again", "A job can have only one notebook", "Notebooks cannot be scheduled"],
+  "c": 1, "e": "Separate tasks give parallelism, clear status per step and repair runs that start from the failure instead of from the beginning."}
+]

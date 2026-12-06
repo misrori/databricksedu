@@ -1,0 +1,17 @@
+[
+ {"q": "In a five-task job, task 3 failed after tasks 1 and 2 (which take an hour) succeeded. You fixed the notebook. How do you finish the run without re-running tasks 1 and 2?",
+  "o": ["Run now", "Repair run, re-running the failed task and its dependents", "Clone the job and run the clone", "Run now with different settings"],
+  "c": 1, "e": "A repair run re-runs only the selected (failed) tasks and the tasks that depend on them, inside the same run. Successful tasks keep their results."},
+ {"q": "You change a notebook after a run failed, then repair the run. Which code does the repaired task use?",
+  "o": ["The code as it was when the run started", "The repair fails because the code changed", "The current code and current job settings", "The code of the last successful run"],
+  "c": 2, "e": "Repairs use the current job and task settings, so a fix made after the failure is picked up. You can also pass new parameter values for the repair."},
+ {"q": "After a repair, what happens to the run id?",
+  "o": ["It stays the same; the run gets a repair history", "A new run id is created and the old run is deleted", "Each re-run task gets the job's run id", "The run id changes only if parameters changed"],
+  "c": 0, "e": "Repairs belong to the original run: the run id stays the same, the run page shows the repair history, and only the re-run tasks get new task run ids."},
+ {"q": "Which system table do you query to compute the success rate of every job in the workspace last month?",
+  "o": ["`system.billing.usage`", "`system.access.audit`", "`system.lakeflow.jobs`", "`system.lakeflow.job_run_timeline`"],
+  "c": 3, "e": "job_run_timeline has one row per run (per time slice) with result_state and trigger_type. system.lakeflow.jobs holds the job definitions (names) and is joined for readable output."},
+ {"q": "A run lasted three hours. How many rows does it have in `system.lakeflow.job_run_timeline`, and where is its result?",
+  "o": ["One row, with the result", "About one row per hour; result_state is filled on the last row", "One row per task", "No row until the job is deleted"],
+  "c": 1, "e": "Long runs are split into hourly time slices. Only the slice that ends the run carries result_state, so filter on result_state IS NOT NULL to count runs."}
+]

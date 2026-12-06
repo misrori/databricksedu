@@ -230,7 +230,7 @@
 
     var api = { open: open, openScene: openScene, quiz: quiz, ask: ask, score: function () { var ids = Object.keys(store.answers); return [ids.filter(function (k) { return store.answers[k]; }).length, ids.length]; } };
     window.SB = api;
-    function init() { drawBoard(); fit(); updateScore(); var m = /#(\w+)/.exec(location.hash); if (m) openScene(m[1]); }
+    function init() { drawBoard(); fit(); updateScore(); var m = /#([\w-]+)/.exec(location.hash); if (m) openScene(m[1]); if (cur < 0 && window.SB_EMBED) open(0, 0); }
     if (document.readyState === 'complete') init(); else window.addEventListener('load', init);
     return api;
   }

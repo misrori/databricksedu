@@ -1,0 +1,22 @@
+[
+ {"q": "A MERGE fails with an error that several source rows matched the same target row. What is the right fix?",
+  "o": ["Run the MERGE again", "Add `WHEN NOT MATCHED BY SOURCE THEN DELETE`", "Deduplicate the source to one row per key, for example the latest change by sequence number", "Use `INSERT INTO` instead"],
+  "c": 2,
+  "e": "MERGE needs at most one source row per target row. Keep the latest change per key with QUALIFY row_number() OVER (PARTITION BY key ORDER BY seq DESC) = 1."},
+ {"q": "A change feed has a DELETE as the latest change for a customer that exists in the target. Which clause must come first so the row is deleted, not updated?",
+  "o": ["`WHEN MATCHED AND s.operation = 'DELETE' THEN DELETE`", "`WHEN MATCHED THEN UPDATE SET *`", "`WHEN NOT MATCHED THEN INSERT *`", "`WHEN NOT MATCHED BY SOURCE THEN DELETE`"],
+  "c": 0,
+  "e": "MERGE evaluates the WHEN MATCHED clauses in order and applies the first whose condition is true. An unconditional UPDATE placed first would catch the delete events too."},
+ {"q": "Your source is an incremental change feed (only customers that changed). Someone adds `WHEN NOT MATCHED BY SOURCE THEN DELETE`. What happens?",
+  "o": ["Nothing, the clause only applies to deletes in the feed", "Every target customer that did not change in this batch is deleted", "The MERGE fails", "Only duplicate rows are deleted"],
+  "c": 1,
+  "e": "NOT MATCHED BY SOURCE acts on target rows with no source row. That is correct for a full snapshot, and destructive for an incremental feed."},
+ {"q": "The source has an extra column `loyalty_points` and the MERGE uses `UPDATE SET *`. What makes the column appear in the target?",
+  "o": ["`COPY_OPTIONS ('mergeSchema' = 'true')`", "`cloudFiles.schemaEvolutionMode = addNewColumns`", "Nothing: MERGE always adds new columns", "`MERGE WITH SCHEMA EVOLUTION INTO ...`"],
+  "c": 3,
+  "e": "MERGE WITH SCHEMA EVOLUTION lets UPDATE SET * and INSERT * add source columns to the target. Without it the extra column is not added."},
+ {"q": "Events in a feed sometimes arrive out of order. Which column should decide the latest change per key?",
+  "o": ["The arrival order of the event", "The ingestion timestamp", "The sequence number from the source system", "The file name"],
+  "c": 2,
+  "e": "Arrival order and ingestion time say when the event reached you, not when the change happened. Sequence by the source's own sequence number or change time."}
+]

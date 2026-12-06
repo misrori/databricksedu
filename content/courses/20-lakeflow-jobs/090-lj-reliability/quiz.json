@@ -1,0 +1,17 @@
+[
+ {"q": "A notebook task fails about once a week because an external API briefly returns errors; it works a minute later. What is the simplest fix inside Lakeflow Jobs?",
+  "o": ["Set the job's max_concurrent_runs to 2", "Configure task retries with a retry interval of about a minute", "Add a timeout of 60 seconds", "Move the task to an all-purpose cluster"],
+  "c": 1, "e": "Retries (max_retries plus min_retry_interval_millis) are made for transient failures. Each retry is a new attempt of the same task run, and downstream tasks wait for it."},
+ {"q": "A task has `timeout_seconds: 600` and `max_retries: 3`, but `retry_on_timeout` is not set. The task hangs and hits the timeout. What happens?",
+  "o": ["It is retried three times", "It runs forever", "It ends as Timed out and is not retried", "The whole job is retried"],
+  "c": 2, "e": "Retries apply to failures. A timeout is only retried when retry_on_timeout is true, which defaults to false."},
+ {"q": "You want an email when the nightly run takes longer than 45 minutes, but the run should keep going. What do you configure?",
+  "o": ["A job timeout of 45 minutes", "A health rule RUN_DURATION_SECONDS greater than 2700 with on_duration_warning_threshold_exceeded", "on_failure notifications", "max_retries: 0"],
+  "c": 1, "e": "A health rule only marks the run and sends the duration warning. A timeout would stop the run."},
+ {"q": "A job runs every 10 minutes and a run sometimes takes 14. `max_concurrent_runs` is 1 and queueing is disabled. What happens to the run that is due while the previous one is still active?",
+  "o": ["It is skipped", "It waits in the queue", "It starts in parallel", "It cancels the active run"],
+  "c": 0, "e": "Without queueing, a run that would exceed the limit is skipped. With queueing on it would wait as QUEUED until the active run ends."},
+ {"q": "The on-call team wants failure alerts in their Slack channel. How is that set up?",
+  "o": ["Install a Slack library on the job cluster", "Put the channel name in email_notifications.on_failure", "Call the Slack API from a task with Run if All done", "An admin creates a Slack notification destination; the job references it in webhook_notifications.on_failure"],
+  "c": 3, "e": "System notification destinations (Slack, Teams, PagerDuty, webhooks) are created once by a workspace admin, and jobs refer to them by id in webhook_notifications."}
+]

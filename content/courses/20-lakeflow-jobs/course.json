@@ -1,0 +1,43 @@
+{"title": "Deploy Workloads with Lakeflow Jobs", "short": "Lakeflow Jobs", "icon": "🕸️",
+ "level": "Beginner", "track": "data-engineering", "hours": 4,
+ "summary": "Orchestrate notebooks, SQL and pipelines with Lakeflow Jobs. Build multi-task jobs in the UI and as code with the Databricks SDK, pass parameters and task values, branch and loop, trigger on schedules, files and table updates, then retry, repair and monitor them like production work.",
+ "about": "Lakeflow Jobs is the orchestrator of the Databricks platform: it decides **what runs, in which order, on which compute and when**. In this course you build a small nightly retail workload step by step. Every job you create is real: the lessons write the task notebooks for you, create the job with the **Databricks SDK** from a notebook, run it on serverless compute, read the results and clean up. Simulators next to each idea let you break a DAG, resolve parameters, evaluate Run if conditions, build cron schedules and watch retries on a timeline before you try it for real.\n\nFor data engineers who know SQL and a little Python and want to put their work into production. It covers the orchestration part of the Databricks Certified Data Engineer Associate exam.",
+ "outcomes": [
+  "Explain jobs, tasks, task types and the DAG, and pick the right compute for each task",
+  "Create, run, inspect and delete multi-task jobs in the UI and with the Databricks SDK",
+  "Pass values with job and task parameters, dynamic value references and task values",
+  "Control the flow with Run if, If/else condition tasks and For each tasks",
+  "Start jobs on a Quartz cron schedule, on file arrival, on table updates or continuously",
+  "Make jobs reliable with retries, timeouts, notifications, queueing and repair runs",
+  "Monitor runs with the Jobs UI and the system.lakeflow system tables",
+  "Run jobs in production: service principals, Git sources and modular Run Job tasks"
+ ],
+ "prerequisites": ["Basic SQL and Python (PySpark DataFrames)", "Know how to open and run a Databricks notebook", "A workspace with serverless compute for notebooks and jobs"],
+ "setup": {
+  "schema": "dbxedu_jobs",
+  "volume": "landing",
+  "datasets": ["retail"],
+  "files": [{"dataset": "retail", "folder": "orders_drop", "fmt": "csv", "n_files": 1}],
+  "extra_files": [
+   {"path": "config/regions.json", "text": "[\n  {\"region\": \"EMEA\", \"target\": 5500000},\n  {\"region\": \"North America\", \"target\": 5000000},\n  {\"region\": \"APAC\", \"target\": 1800000},\n  {\"region\": \"LATAM\", \"target\": 1500000}\n]\n"},
+   {"path": "config/README.txt", "text": "regions.json holds one object per sales region with a revenue target in USD.\nThe labs of the Lakeflow Jobs course read it in a planning task and loop over it with a For each task.\n"}
+  ],
+  "notes": "**What we generated and why**\n\n- 🛒 The **retail** star schema in your course schema: `dim_customer` (500 customers in four regions), `dim_product` (40 products in five categories) and `fact_orders` (60,000 orders, Jan 2025 to Oct 2026). Every job in this course reads these tables. The orders include **1,238 TEST** and **3,596 CANCELLED** rows: the quality checks and If/else branches of the course find them.\n- 📂 `orders_drop/fact_orders/part_0001.csv` in the volume: the folder that the **file arrival trigger** lesson watches. `DA.land(\"orders_drop\")` drops a new file there, as if a shop system delivered another batch.\n- ⚙️ `config/regions.json`: four sales regions with a revenue target each. The labs read it in a planning task and loop over it with a **For each** task.\n\n**Jobs and notebooks the course creates**\n\nThe hands-on lessons write small task notebooks into `/Users/<you>/databricksedu/lj_tasks/` and create jobs named `dbxedu_lj_<you>_<name>` with the Databricks SDK. They run on **serverless** compute. Every lesson ends with a clean-up cell that deletes its jobs; the tables it writes start with `lj_`."
+ },
+ "items": [
+  "010-lj-jobs-and-dags",
+  "020-lj-compute",
+  "030-lj-first-job",
+  "040-lj-lab-first-job",
+  "050-lj-parameters",
+  "060-lj-control-flow",
+  "070-lj-lab-dynamic",
+  "080-lj-triggers",
+  "090-lj-reliability",
+  "100-lj-repair-monitor",
+  "110-lj-production",
+  "120-lj-lab-capstone",
+  "990-lj-final-exam"
+ ],
+ "storyboards": ["jobs-storyboard", "lakeflow-storyboard"],
+ "exam": "exam-data-engineer-associate"}

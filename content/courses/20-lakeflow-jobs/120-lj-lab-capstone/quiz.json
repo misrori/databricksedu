@@ -1,0 +1,17 @@
+[
+ {"q": "In the capstone job, `silver` depends on `has_test_rows` (outcome false) and on `quarantine`. Why is its Run if NONE_FAILED and not ALL_SUCCESS?",
+  "o": ["NONE_FAILED is faster", "One of the two upstream paths is always skipped, and ALL_SUCCESS would then never let silver run", "ALL_SUCCESS is not allowed after a condition task", "NONE_FAILED also runs silver after quarantine failed"],
+  "c": 1, "e": "The If/else picks one branch; the other is excluded. NONE_FAILED runs when nothing failed and at least one upstream ran, which is exactly the join rule. It does not run after a failure."},
+ {"q": "The run with `fail_silver=yes` failed at silver. You repair it by re-running silver and its dependent tasks with `fail_silver=no`. What happens to bronze, quality_check and quarantine?",
+  "o": ["They are not re-run; their results from the original run are kept", "They run again because the parameters changed", "They are deleted from the run", "They run again only if they have retries"],
+  "c": 0, "e": "A repair re-runs only the selected tasks (and, here, their dependents) inside the same run. Successful upstream tasks keep their results, which saves time and compute."},
+ {"q": "Four For each iterations with `concurrency=2` write to one Delta table. Which write pattern avoids conflicts between iterations that run at the same time?",
+  "o": ["DELETE the region's rows, then INSERT", "MERGE INTO the table on region", "OVERWRITE the whole table in every iteration", "A plain INSERT (append) of one row per iteration into a table created before the loop"],
+  "c": 3, "e": "Blind appends to a Delta table do not conflict with each other. Deletes, merges and overwrites from parallel writers can fail with concurrent modification errors or lose rows."},
+ {"q": "The job has a health rule RUN_DURATION_SECONDS > 1200 and `on_duration_warning_threshold_exceeded` set to your email. A run takes 25 minutes and succeeds. What happens?",
+  "o": ["The run is cancelled at 20 minutes", "Nothing, because the run succeeded", "You get a duration warning notification, and the run continues to the end", "The run is retried"],
+  "c": 2, "e": "A health rule only warns. Stopping a run is the job of `timeout_seconds`, which the capstone sets separately (3600 seconds for the job)."},
+ {"q": "The capstone schedule is `0 0 2 * * ?` with `pause_status: PAUSED`. What does that mean?",
+  "o": ["The job runs every 2 minutes", "The job runs at 02:00 every day once someone unpauses the schedule; until then only manual runs happen", "The job runs at 02:00 only on the second day of each month", "The schedule is invalid because of the `?`"],
+  "c": 1, "e": "Quartz fields are seconds, minutes, hours, day of month, month, day of week. `0 0 2 * * ?` is 02:00:00 every day; `?` means no specific day of week. A paused schedule does not fire."}
+]

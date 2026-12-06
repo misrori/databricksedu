@@ -1,0 +1,57 @@
+[
+ {
+  "q": "You add `resources/dv_quality_job.yml` to the project and do not touch `databricks.yml`. Is the new job part of the next deploy?",
+  "o": [
+   "No: every resource must be listed in databricks.yml by name",
+   "Only after `databricks bundle init`",
+   "Only if the file is also committed to Git",
+   "Yes: `include: - resources/*.yml` merges every matching file into the bundle"
+  ],
+  "c": 3,
+  "e": "The include glob pulls in every YAML file in resources/. Adding a resource is adding a file, which keeps pull requests small and readable."
+ },
+ {
+  "q": "Why did the lab add a `personal` target instead of deploying `-t dev` as it is?",
+  "o": [
+   "`dev` sets catalog to `dev`, which may not exist for you; `personal` keeps development mode but uses your own catalog and schema",
+   "Development mode is not allowed in a training workspace",
+   "`dev` would deploy to production",
+   "Targets cannot be used from the workspace UI"
+  ],
+  "c": 0,
+  "e": "Targets bundle a mode with variable values. A target (or a --var override) points the same resources at the catalog and schema you can write to."
+ },
+ {
+  "q": "After deploying `-t personal`, the nightly job shows up as `[dev anna] retail_nightly` with its schedule paused. What caused both?",
+  "o": [
+   "The `presets` block of the staging target",
+   "`mode: development` on the personal target",
+   "The job YAML sets pause_status: PAUSED",
+   "The workspace UI pauses every job it deploys"
+  ],
+  "c": 1,
+  "e": "Development mode adds the `[dev <user>]` prefix and pauses schedules and triggers, so personal copies never fire on their own."
+ },
+ {
+  "q": "You change the job's description and deploy the same target again. What happens to the job?",
+  "o": [
+   "A second job is created next to the first",
+   "The job is deleted and recreated with a new id",
+   "The same job (same id, same run history) is updated",
+   "Nothing: deploy only creates new resources"
+  ],
+  "c": 2,
+  "e": "The bundle keeps deployment state, so it knows which job id belongs to resource `retail_job` and applies only the difference."
+ },
+ {
+  "q": "You run `databricks bundle destroy -t personal`. What is left afterwards?",
+  "o": [
+   "Nothing: every table in the schema and the schema itself are dropped",
+   "Only the jobs are deleted; the pipeline and files stay",
+   "Everything stays until the next deploy",
+   "`dv_orders_silver`, which a notebook task wrote; the jobs, the pipeline (with its materialized views) and the deployed files are gone"
+  ],
+  "c": 3,
+  "e": "destroy deletes the resources and files the bundle deployed for that target. Deleting a pipeline also removes the datasets it manages, but a table written by a notebook is not owned by any bundle resource."
+ }
+]

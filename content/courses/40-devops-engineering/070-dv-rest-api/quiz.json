@@ -1,0 +1,22 @@
+[
+ {"q": "Which part of an HTTP request to the Databricks REST API tells the workspace who is calling?",
+  "o": ["The `Authorization: Bearer <token>` header", "The method (GET or POST)", "The `job_id` in the JSON body", "The API version in the path"],
+  "c": 0,
+  "e": "The bearer token (a PAT or an OAuth access token) identifies the caller. Without it the workspace answers 401."},
+ {"q": "A deploy script calls `POST /api/2.2/jobs/run-now`, the connection drops before the answer arrives, and the script retries. How do you avoid two runs?",
+  "o": ["Set `max_concurrent_runs` to 0", "Send the same `idempotency_token` in both requests", "Use GET instead of POST", "Add `?once=true` to the URL"],
+  "c": 1,
+  "e": "With an idempotency token, a second request with the same token returns the existing run instead of starting a new one."},
+ {"q": "Right after `run-now` returns 200 with a `run_id`, what do you know about the run?",
+  "o": ["It finished successfully", "It failed", "It was started; poll `GET /api/2.2/jobs/runs/get` to learn its state and result", "It is waiting for an approval"],
+  "c": 2,
+  "e": "`run-now` only starts the run. The life cycle goes PENDING, RUNNING, TERMINATED, and `result_state` appears at the end."},
+ {"q": "A multi-task job run failed. You call `runs/get-output` with the job run's `run_id` and get an error. What should you pass instead?",
+  "o": ["The job_id", "The idempotency token", "The `number_in_job`", "The `run_id` of the failed task, from `tasks[i].run_id` of `runs/get`"],
+  "c": 3,
+  "e": "Every task has its own run id. `runs/get-output` returns the output or error of one task run."},
+ {"q": "A script listing all job runs gets `next_page_token` in the response. What does it mean?",
+  "o": ["The token for the next API call's Authorization header", "There are more results: send the same request with `page_token` set to this value", "The list is complete", "The request was rate limited"],
+  "c": 1,
+  "e": "List endpoints return one page at a time. Repeat the request with `page_token` until the response has no next_page_token."}
+]

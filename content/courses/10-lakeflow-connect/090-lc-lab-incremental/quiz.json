@@ -1,0 +1,22 @@
+[
+ {"q": "An Auto Loader stream with `availableNow` runs every morning. One morning no file has arrived. What does the run do?",
+  "o": ["Re-reads the last file", "Fails because the source is empty", "Reads no file and writes no new rows", "Truncates the target table"],
+  "c": 2,
+  "e": "The checkpoint knows every file already processed. With nothing new there is no work, so the target does not change."},
+ {"q": "A supplier re-sends last month's file under a new file name into the landing folder. What does Auto Loader do?",
+  "o": ["Loads it as a new file, so its rows appear twice in bronze", "Skips it because the content is identical", "Fails with a duplicate file error", "Replaces the earlier rows"],
+  "c": 0,
+  "e": "Auto Loader tracks files by path. A new path is a new file. Exactly-once is per file, not per row; deduplicate rows downstream."},
+ {"q": "After the November file, the stream stopped with an error about the new column `promo`. What is the right next step in `addNewColumns` mode?",
+  "o": ["Delete the checkpoint and run again", "Run the same stream again", "Switch to `trigger(once=True)`", "Remove `promo` from the file by hand"],
+  "c": 1,
+  "e": "The stop is expected: the new schema version is already saved. Restarting the same code loads the file with the new column. Deleting the checkpoint would reload every file."},
+ {"q": "Why does the writer of the lab stream set `.option(\"mergeSchema\", \"true\")`?",
+  "o": ["To merge small files", "To deduplicate rows", "So that Auto Loader infers types", "So that the Delta table accepts the new column that Auto Loader added to the stream"],
+  "c": 3,
+  "e": "Auto Loader evolves the stream's schema; the Delta sink must also be allowed to add the column to the table, which mergeSchema does."},
+ {"q": "In the price list stream, `19,90` cannot be parsed as the DOUBLE hinted for `list_price`. Where is the original text?",
+  "o": ["Nowhere: the row is dropped", "In a new column `list_price_1`", "In `_rescued_data`, with `list_price` NULL", "In the checkpoint's offsets folder"],
+  "c": 2,
+  "e": "Auto Loader adds _rescued_data when it infers a schema. Values that do not fit their type are kept there as JSON, together with the file path."}
+]

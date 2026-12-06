@@ -1,0 +1,22 @@
+[
+ {"q": "In the retail workflow, how does the CLI on the GitHub runner authenticate to Databricks?",
+  "o": ["With `databricks auth login` in a browser", "With the environment variables DATABRICKS_HOST, DATABRICKS_CLIENT_ID and DATABRICKS_CLIENT_SECRET of a service principal (OAuth M2M)", "With a PAT committed in databricks.yml", "GitHub runners are trusted without credentials"],
+  "c": 1,
+  "e": "The workflow maps a GitHub variable and two secrets to the DATABRICKS_* variables that unified authentication reads. The CLI gets short-lived OAuth tokens as the service principal."},
+ {"q": "A developer opens a pull request to main. Which jobs of deploy.yml run?",
+  "o": ["unit-tests and validate only", "All four jobs", "deploy-staging only", "None: workflows run only after merge"],
+  "c": 0,
+  "e": "deploy-staging needs a push to main and deploy-prod needs a tag. A PR gets fast feedback: pytest on the runner and bundle validate."},
+ {"q": "A tag v1.4.0 is pushed. The deploy-prod job shows 'Waiting'. Why?",
+  "o": ["The runner has no Java", "The concurrency group cancelled it", "The service principal secret expired", "Its `environment: production` has required reviewers; it waits until one approves"],
+  "c": 3,
+  "e": "GitHub environments can require reviewers. That manual gate before prod is what makes this continuous delivery rather than continuous deployment."},
+ {"q": "v1.4.0 is in prod and produces wrong gold numbers. What is the fastest rollback with this workflow?",
+  "o": ["Run `databricks bundle destroy -t prod`", "Delete the v1.4.0 tag in Git and wait", "Use Run workflow (workflow_dispatch) on tag v1.3.0, so deploy-prod deploys the previous version", "Edit the prod job in the UI"],
+  "c": 2,
+  "e": "Rollback means deploying a known-good version again. The bundle restores the job, pipeline and code of v1.3.0. Data already written needs Delta time travel or a rerun."},
+ {"q": "Why does the unit-tests job install Java and pyspark instead of connecting to a Databricks cluster?",
+  "o": ["Databricks does not allow CI to connect", "The unit tests use a few hand-made rows, so a local Spark session on the runner is enough: fast, free and no credentials needed", "Java is needed by the Databricks CLI", "pytest only runs on Java"],
+  "c": 1,
+  "e": "Pure functions tested with small DataFrames do not need a workspace. Integration and smoke tests that need real tables run later, after deploy, in staging."}
+]

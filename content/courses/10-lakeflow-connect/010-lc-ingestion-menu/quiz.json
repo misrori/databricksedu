@@ -1,0 +1,22 @@
+[
+ {"q": "A team must keep 30 tables of an on-premises SQL Server in sync with the lakehouse, including updates and deletes. What is the first option to check?",
+  "o": ["A nightly CTAS over a JDBC read", "A Lakeflow Connect managed database connector", "COPY INTO from the database", "Uploading CSV exports with Add data"],
+  "c": 1,
+  "e": "Managed database connectors read the change log through an ingestion gateway and apply inserts, updates and deletes incrementally. Custom JDBC code is the last resort."},
+ {"q": "Which ingestion style re-reads all source files on every run?",
+  "o": ["Auto Loader with availableNow", "COPY INTO", "CREATE TABLE AS SELECT from read_files", "A streaming table refresh"],
+  "c": 2,
+  "e": "CTAS with read_files is plain batch: it has no memory of earlier runs. COPY INTO, Auto Loader and streaming tables track what they loaded."},
+ {"q": "What is the difference between incremental batch and streaming with Auto Loader?",
+  "o": ["They use different file formats", "Only the trigger: stop when nothing is new, or keep running", "Streaming cannot write to Delta tables", "Incremental batch needs COPY INTO"],
+  "c": 1,
+  "e": "The same Auto Loader code runs both ways. availableNow processes what is new and stops; without it the stream keeps running."},
+ {"q": "Which transformation belongs in the bronze layer?",
+  "o": ["Removing TEST orders", "Joining orders with customers", "Adding the source file name with _metadata.file_name", "Computing revenue per region"],
+  "c": 2,
+  "e": "Bronze keeps the data as it arrived plus lineage columns. Filtering and joining are silver work; aggregates are gold."},
+ {"q": "An analyst wants to query a PostgreSQL table from Databricks once, without copying the data. What fits?",
+  "o": ["Lakehouse Federation", "A managed connector", "Auto Loader", "COPY INTO"],
+  "c": 0,
+  "e": "Lakehouse Federation runs queries against the foreign database in place. The other options copy data into the lakehouse."}
+]

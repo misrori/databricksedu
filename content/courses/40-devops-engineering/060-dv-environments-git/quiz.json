@@ -1,0 +1,22 @@
+[
+ {"q": "Dev, staging and prod share one workspace and one metastore. What is the simplest way to keep dev runs from writing prod tables?",
+  "o": ["A different schema name in every notebook", "One catalog per environment, the catalog passed as a job parameter, and no write grants on prod for people", "A separate metastore per environment", "Running dev jobs on a smaller cluster"],
+  "c": 1,
+  "e": "With `dev`, `staging` and `prod` catalogs, the same code works everywhere and grants decide who may write. Names come from parameters, never from the code."},
+ {"q": "Where does a reviewer approve Anna's change to `transforms.py` made in a Databricks Git folder?",
+  "o": ["In the Git folder dialog, with an Approve button", "In the job's Runs tab", "In Catalog Explorer", "In a pull request at the Git provider, before the branch is merged to main"],
+  "c": 3,
+  "e": "Git folders clone, branch, commit, push, pull, merge and rebase. Reviews, required checks and branch protection belong to the Git provider."},
+ {"q": "The security team wants the `prod` catalog to be invisible from the dev workspace. What do you use?",
+  "o": ["Workspace-catalog binding: bind `prod` to the prod workspace only", "A row filter on every table", "`DENY SELECT` on the catalog", "A separate Git branch"],
+  "c": 0,
+  "e": "Binding a catalog to specific workspaces makes it unavailable elsewhere, regardless of grants. Grants then control access inside the bound workspace."},
+ {"q": "In the sample `databricks.yml`, which statement about the targets is true?",
+  "o": ["`dev` deploys to the `prod` catalog by default", "`staging` runs as the developer who deploys it", "`prod` sets `catalog: prod`, uses mode: production and runs as the CI service principal", "All targets share one workspace folder"],
+  "c": 2,
+  "e": "Each target overrides variables. prod sets catalog and notify, uses `mode: production`, a shared root path and `run_as` a service principal."},
+ {"q": "Your team merges to `main` several times a day. Which branching habit keeps merges painless?",
+  "o": ["One long-lived branch per developer, merged once a month", "Small feature branches from main, merged after a green PR, deleted after the merge", "Everybody commits straight to main", "A branch per environment that is copied by hand"],
+  "c": 1,
+  "e": "Short-lived branches with small diffs rarely conflict and are easy to review. The PR gate keeps main always deployable."}
+]

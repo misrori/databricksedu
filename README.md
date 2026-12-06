@@ -15,7 +15,36 @@ databricksedu.start()
 
 Works on Databricks serverless and classic compute. No dependencies beyond what Databricks already ships.
 
-## What is inside
+## The Academy: tracks and courses
+
+The start page is an academy. Each track is a learning path of courses of about four hours: lessons with animated
+slides and **interactive simulators**, hands-on labs on data generated for you, and an exam-prep notebook at the end.
+
+| Track | Courses |
+|---|---|
+| 🛠️ Data Engineering | Data Ingestion with Lakeflow Connect · Deploy Workloads with Lakeflow Jobs · Build Data Pipelines with Lakeflow Spark Declarative Pipelines · DevOps Engineering for Data Engineers |
+| 🤖 Machine Learning | Data Preparation for Machine Learning · Machine Learning with MLflow and Unity Catalog |
+| ✨ Generative AI | Generative AI Foundations · RAG, Agents and Evaluation |
+
+Install a whole course into your workspace with one call:
+
+```python
+%pip install databricksedu
+```
+
+```python
+import databricksedu
+databricksedu.courses()                               # list the tracks and courses
+databricksedu.install_course("lakeflow-connect")      # optional: catalog="main", schema="my_lab"
+```
+
+It creates `/Workspace/Users/<you>/databricksedu/<course>/` with `00 - Classroom Setup` (creates your schema, volume,
+tables and raw landing files, and shows what was generated and why), the numbered lesson and lab notebooks, the final
+exam notebook and any project files (pipeline sources, `databricks.yml`, tests). Every notebook starts with the same
+visible setup cell: `CATALOG`, `SCHEMA`, `VOLUME`, then `classroom.connect(...)`, `DA.tables("retail")`,
+`DA.files(...)`. Each call is idempotent, so any notebook can be opened on its own.
+
+## What is inside the module library
 
 | Track | Examples |
 |---|---|
@@ -42,7 +71,9 @@ databricksedu.modules()                        # list everything
 databricksedu.present("delta-table-anatomy")   # play one presentation
 databricksedu.read("delta-table-anatomy")      # the same module as a document
 databricksedu.save("delta-table-anatomy")      # copy its notebooks to /Workspace/Users/<you>/databricksedu/
-databricksedu.save("data-engineering")         # a whole track, or save("all")
+databricksedu.save("data-engineering")         # a whole category, or save("all")
+databricksedu.courses()                        # the academy
+databricksedu.install_course("lakeflow-jobs")  # a whole course with its Classroom Setup
 ```
 
 ## On the web

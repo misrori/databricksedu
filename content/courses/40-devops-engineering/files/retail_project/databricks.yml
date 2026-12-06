@@ -1,0 +1,64 @@
+# Declarative Automation Bundle (formerly Databricks Asset Bundle) of the retail project.
+# One folder, everything as code: the Python package, the notebooks, the pipeline SQL, the job and
+# the pipeline definitions. Deploy the same files to dev, staging and prod by picking a target:
+#
+#   databricks bundle validate -t dev
+#   databricks bundle deploy   -t dev --var="catalog=<your catalog>" --var="schema=<your schema>"
+#   databricks bundle run      -t dev retail_job
+#
+# The workspace host and the credentials come from your CLI profile or from the environment
+# (DATABRICKS_HOST + DATABRICKS_CLIENT_ID/SECRET in CI). Add workspace.host per target if dev,
+# staging and prod are different workspaces.
+
+bundle:
+  name: retail_project
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog of this environment
+    default: dev
+  schema:
+    description: Schema with dim_product, dim_customer and the course tables
+    default: dbxedu_devops
+  notify:
+    description: Who gets an email when the nightly job fails
+    default: anna@retail.example
+  cicd_sp:
+    description: Application id of the CI/CD service principal (Settings > Identity and access)
+    default: 00000000-0000-0000-0000-000000000000
+
+targets:
+  # every developer gets their own copy: names prefixed "[dev <user>]", schedules paused,
+  # files under /Workspace/Users/<you>/.bundle/retail_project/dev
+  dev:
+    mode: development
+    default: true
+
+  # shared, prod-like: real names with a prefix, schedule paused, files in a shared folder
+  staging:
+    presets:
+      name_prefix: "[staging] "
+      trigger_pause_status: PAUSED
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: staging
+
+  # the real thing: deployed by CI as the service principal, runs as the service principal
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: prod
+      notify: data-oncall@retail.example
+    run_as:
+      service_principal_name: ${var.cicd_sp}
+    permissions:
+      - group_name: data-engineers
+        level: CAN_VIEW
+      - service_principal_name: ${var.cicd_sp}
+        level: CAN_MANAGE

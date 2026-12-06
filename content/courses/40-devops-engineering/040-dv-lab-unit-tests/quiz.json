@@ -1,0 +1,22 @@
+[
+ {"q": "In the dirty file, order 70003 has `five` in the quantity column. What does `parse_raw_orders` produce for it?",
+  "o": ["The job fails with a cast error", "quantity 5", "quantity NULL, and `clean_orders` later drops the row", "The row is silently removed by parse_raw_orders"],
+  "c": 2,
+  "e": "`try_cast` returns NULL for values that do not convert. Parsing keeps the row; the cleaning rule `quantity > 0` removes it, because NULL is not greater than 0."},
+ {"q": "You add a test for `daily_revenue` before the function exists and run pytest. What should you see, and why is it useful?",
+  "o": ["A red test (import error): it proves the test runs and can fail", "A green test: pytest skips missing functions", "A collection warning only", "Nothing: pytest ignores tests that import missing modules"],
+  "c": 0,
+  "e": "Test first, see it fail, then make it pass. A test that was never red may not be testing anything."},
+ {"q": "Your test compares the output of a function that ends with `.orderBy('order_date')` and the order is the feature. Which call is right?",
+  "o": ["`assertDataFrameEqual(actual, expected)`", "`assert actual == expected`", "`assertSchemaEqual(actual, expected)`", "`assertDataFrameEqual(actual, expected, checkRowOrder=True)`"],
+  "c": 3,
+  "e": "By default row order is ignored. When the order is part of the contract, ask for it explicitly."},
+ {"q": "Why is the check in Task 3 (it reads `orders_dirty.csv` from the volume) not a good unit test for CI?",
+  "o": ["assertDataFrameEqual cannot read CSV files", "It depends on a file in a workspace volume, which a CI runner does not have", "CSV files are always malformed", "It is too fast to be reliable"],
+  "c": 1,
+  "e": "Unit tests should build their input in code so they run anywhere. Copy the interesting rows into the test, as in Task 4."},
+ {"q": "You edited `dv_lab.py` and rerun `pytest.main` in the same notebook, but the old code is tested. What fixes it?",
+  "o": ["Rename the test file", "Add `-x` to the arguments", "Remove the project's modules from `sys.modules` (or reload them) before running pytest again", "Restart the SQL warehouse"],
+  "c": 2,
+  "e": "pytest runs in the notebook's Python process, where imported modules stay cached. The lab's `run_pytest` helper deletes them first, so every run imports the current files."}
+]

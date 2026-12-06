@@ -1,0 +1,17 @@
+[
+ {"q": "A team must replicate 30 tables from a SQL Server database into the lakehouse, with every change. Which Lakeflow product is built for this?",
+  "o": ["Lakeflow Jobs", "Lakeflow Connect", "Spark Declarative Pipelines with MERGE INTO", "Unity Catalog"], "c": 1,
+  "e": "Lakeflow Connect has managed database connectors that read the change log and keep tables in sync. Pipelines then transform the data; jobs orchestrate."},
+ {"q": "In a declarative pipeline, what decides that silver is updated after bronze?",
+  "o": ["The alphabetical order of the files", "The order of the statements in the file", "Silver's query reads from bronze, so the pipeline puts bronze first in the graph", "A depends_on setting in the pipeline JSON"], "c": 2,
+  "e": "The pipeline builds a dependency graph from table references. File names and statement order do not matter."},
+ {"q": "The second run of a pipeline finds no new files. How many rows does the bronze streaming table read?",
+  "o": ["All rows again, to check for changes", "Zero: its checkpoint already lists every file", "Only the rows of the last file", "It depends on the cluster size"], "c": 1,
+  "e": "A streaming table remembers in its checkpoint which input it has processed and reads each file once."},
+ {"q": "Which layer of a medallion architecture should keep the data exactly as it arrived, plus metadata such as the source file name?",
+  "o": ["Bronze", "Silver", "Gold", "None: raw data should be deleted after loading"], "c": 0,
+  "e": "Bronze keeps the raw data so silver and gold can be rebuilt when the logic changes."},
+ {"q": "You meet `CREATE STREAMING LIVE TABLE orders_raw AS ...` in an old project. What is the current way to write it?",
+  "o": ["CREATE OR REPLACE TABLE orders_raw", "CREATE OR REFRESH STREAMING TABLE orders_raw", "CREATE OR REFRESH MATERIALIZED VIEW orders_raw", "CREATE LIVE VIEW orders_raw"], "c": 1,
+  "e": "LIVE keywords come from Delta Live Tables. They still work, but new code uses CREATE OR REFRESH STREAMING TABLE (and MATERIALIZED VIEW for LIVE TABLE)."}
+]

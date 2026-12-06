@@ -1,0 +1,17 @@
+[
+ {"q": "You built a job in the Jobs UI and want to put it into a Declarative Automation Bundle. Where do you get its definition fastest?",
+  "o": ["Export the run page as HTML", "The job's kebab menu: **View as code** (YAML, Python or JSON)", "Copy the notebook source of each task", "Download the cluster event log"],
+  "c": 1, "e": "View as code shows the job definition as YAML, Python or JSON. The UI, SDK, CLI and bundles all write the same definition."},
+ {"q": "In the job JSON, how is the edge \"silver_orders runs after bronze_orders\" written?",
+  "o": ["`\"after\": \"bronze_orders\"` on bronze_orders", "The order of the tasks in the `tasks` list", "`\"depends_on\": [{\"task_key\": \"bronze_orders\"}]` on silver_orders", "`\"next\": \"silver_orders\"` on bronze_orders"],
+  "c": 2, "e": "Each task lists its upstream tasks in `depends_on`. The order in the `tasks` array does not matter."},
+ {"q": "A notebook task ends with `dbutils.notebook.exit(\"58762 rows\")`. How do you read that string with the SDK after the run?",
+  "o": ["`w.jobs.get_run_output(<task run id>).notebook_output.result`", "`w.jobs.get_run_output(<job run id>).logs`", "`w.jobs.get(job_id).settings.output`", "It is only visible in the driver log"],
+  "c": 0, "e": "Every task has its own run id. `get_run_output` takes the task run id and returns the exit value of a notebook task in `notebook_output.result`."},
+ {"q": "The job definition has job parameters `catalog` and `schema`, and the task notebooks call `dbutils.widgets.get(\"catalog\")`. Why does that work without task parameters?",
+  "o": ["Widgets read the Spark config of the cluster", "Job parameters are pushed down to every task, and notebook tasks receive them as widgets", "The SDK copies the parameters into each notebook file", "It only works for the first task"],
+  "c": 1, "e": "Job parameters apply to all tasks of the job. A notebook task reads each one as a widget with the same name."},
+ {"q": "Why does the demo delete all jobs with the same name before `w.jobs.create`?",
+  "o": ["The API refuses a create when the name exists", "Deleting is required to change the compute", "Job names do not have to be unique, so re-running the cell would create a second copy", "Jobs with the same name share their runs"],
+  "c": 2, "e": "Job names are not unique keys. Delete-then-create (or find-and-update) keeps the cell re-runnable without leaving duplicate jobs behind."}
+]

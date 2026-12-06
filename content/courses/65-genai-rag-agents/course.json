@@ -1,0 +1,8 @@
+{"title": "RAG, Agents and Evaluation", "short": "RAG and agents", "icon": "🕵️", "level": "Intermediate", "track": "generative-ai",
+ "summary": "Build retrieval-augmented generation, give agents tools, evaluate answers with MLflow, and govern model access with AI Functions and the AI Gateway.",
+ "about": "A course built from the databricksedu library, on the support knowledge-base dataset.",
+ "outcomes": ["Design a RAG chain", "Build an agent that calls tools", "Evaluate quality with judges and evaluation sets", "Use AI Functions and govern endpoints"],
+ "prerequisites": ["Generative AI Foundations"],
+ "setup": {"schema": "dbxedu_genai"},
+ "items": ["module:rag-architecture", "module:agents-tools", "module:genai-evaluation", "module:ai-functions-gateway"],
+ "storyboards": [], "exam": "exam-genai-engineer-associate"}

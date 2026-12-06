@@ -161,3 +161,53 @@ body:has(#dbe.page){overflow:hidden}
 .xcard small{display:block;color:#64748B;font-size:12.5px;line-height:1.35;margin-top:2px}
 .xcard .xgo{margin-left:auto;flex:none;font-size:12px;font-weight:700;color:#FF3621}
 .hhero p code{background:rgba(255,255,255,.14);padding:1px 6px;border-radius:6px;font-size:.92em}
+/* ---------- academy ---------- */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.tab{border:1px solid var(--line);background:#fff;color:#334155;border-radius:999px;padding:8px 16px;cursor:pointer;font-size:14px;font-weight:700;transition:all .2s}
+.tab:hover{border-color:var(--accent);color:var(--accent)}
+.tab.on{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:0 6px 16px rgba(27,49,57,.25)}
+.tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin:18px 0}
+.tcard{background:#fff;border-radius:18px;padding:20px;cursor:pointer;border:2px solid transparent;box-shadow:0 6px 18px rgba(27,49,57,.08);transition:all .2s;display:flex;flex-direction:column;animation:dbxRise .45s both;animation-delay:calc(var(--i,0)*60ms)}
+.tcard:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 16px 34px rgba(27,49,57,.16)}
+.tcard .ti{font-size:34px;width:60px;height:60px;border-radius:16px;background:linear-gradient(135deg,#FFF4F1,#F5F3FF);display:flex;align-items:center;justify-content:center}
+.tcard h3{margin:12px 0 6px;font-size:20px;color:var(--navy)}
+.tcard p{margin:0 0 10px;color:#475569;font-size:13.5px;line-height:1.5}
+.tcard ol{margin:0 0 12px;padding-left:20px;color:#334155;font-size:13.5px;line-height:1.7;flex:1}
+.tgo{margin-top:10px;align-self:flex-start;border:0;border-radius:999px;padding:9px 18px;background:linear-gradient(135deg,var(--accent),var(--purple));color:#fff;font-weight:700;cursor:pointer;font-size:14px;box-shadow:0 6px 16px rgba(124,77,255,.25)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:8px 0 18px}
+.how div{background:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:#334155;border:1px solid var(--line)}
+.how i{font-style:normal;font-weight:800;flex:none;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center}
+.back{margin:0 0 10px}.back button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:600;color:var(--navy);font-size:13px}
+.back button:hover{border-color:var(--accent);color:var(--accent)}
+.ccard{background:#fff;border-radius:16px;padding:16px;cursor:pointer;border:2px solid transparent;box-shadow:0 4px 14px rgba(27,49,57,.07);transition:all .2s;display:flex;flex-direction:column;position:relative;animation:dbxRise .45s both;animation-delay:calc(var(--i,0)*45ms)}
+.ccard:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 12px 28px rgba(27,49,57,.14)}
+.ccard .cnum{position:absolute;right:14px;top:10px;font-size:30px;font-weight:900;color:#EEF0F3}
+.ccard .mh{display:flex;gap:10px;align-items:flex-start}.ccard .mi{font-size:26px;width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#FFF4F1,#F5F3FF);display:flex;align-items:center;justify-content:center;flex:none}
+.ccard .mt{font-weight:800;color:var(--navy);font-size:16px;line-height:1.25;padding-right:30px}.ccard .ms{color:#475569;font-size:13px;line-height:1.45;margin:8px 0 10px;flex:1}
+.chero{display:grid;grid-template-columns:1fr 380px;gap:16px;align-items:stretch}
+@media (max-width:1000px){.chero{grid-template-columns:1fr}}
+.chero .kick{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#FFB4A8;font-weight:700;margin-bottom:4px}
+.startbox{background:#fff;border-radius:18px;padding:16px 18px;border:2px solid var(--accent);box-shadow:0 10px 26px rgba(255,54,33,.12)}
+.startbox h3{margin:0 0 6px;color:var(--navy);font-size:18px}.startbox p{margin:6px 0;font-size:13.5px;color:#475569}
+.startbox .small{font-size:12.5px}.startbox .cmd{margin:6px 0}
+.cmd button{cursor:pointer}
+.cgrid{display:grid;grid-template-columns:1fr 330px;gap:18px;margin-top:6px}
+@media (max-width:1000px){.cgrid{grid-template-columns:1fr}}
+.cabout{max-width:none!important;background:#fff;border-radius:14px;padding:4px 16px;margin:12px 0 4px;font-size:14px}
+.syl{display:flex;flex-direction:column;gap:6px}
+.srow{display:grid;grid-template-columns:38px 108px 1fr 62px 74px;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:10px 12px;border:1px solid var(--line);cursor:pointer;transition:all .15s}
+.srow:hover{border-color:var(--accent);transform:translateX(3px)}
+.srow.setup{cursor:default;background:#F8FAFC}.srow.setup:hover{transform:none;border-color:var(--line)}
+.srow .sn{font-weight:900;color:#CBD5E1;font-size:18px}.srow .sk{font-size:12px;font-weight:700;color:#475569;background:#F1F5F9;border-radius:999px;padding:3px 8px;text-align:center;white-space:nowrap}
+.srow.k-lab .sk{background:#EDE9FE;color:#5B21B6}.srow.k-exam .sk{background:#FFEDD5;color:#9A3412}.srow.k-demo .sk{background:#E0F2FE;color:#075985}
+.srow .st b{display:block;color:var(--navy);font-size:14.5px}.srow .st small{display:block;color:#64748b;font-size:12.5px;line-height:1.4;margin-top:2px}
+.srow .sm{font-size:12px;color:#64748b;text-align:right}.srow .sa{display:flex;gap:4px;justify-content:flex-end}
+.srow .sa button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;font-size:13px}.srow .sa button:hover{border-color:var(--accent)}
+@media (max-width:760px){.srow{grid-template-columns:34px 1fr 60px}.srow .sk,.srow .sa{display:none}}
+.cside{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.sbox{background:#fff;border-radius:14px;padding:12px 14px;border:1px solid var(--line);font-size:13.5px;color:#334155}
+.sbox h4{margin:0 0 6px;color:var(--navy);font-size:14.5px}.sbox ul{margin:0;padding-left:18px;line-height:1.6}.sbox p{margin:6px 0}
+.sbox small{color:#64748b}.sbox details{margin-top:6px}.sbox summary{cursor:pointer;font-weight:600;color:var(--blue)}
+.sbox .dbx{font-size:13px;max-width:none!important}
+.slink{display:block;padding:6px 0;color:var(--blue);text-decoration:none;font-weight:600;cursor:pointer}.slink:hover{color:var(--accent)}
+.crumb a{cursor:pointer;color:#FFD2C8;text-decoration:underline}

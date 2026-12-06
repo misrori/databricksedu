@@ -1,0 +1,17 @@
+[
+ {"q": "Where do you find how many rows each expectation of a pipeline failed in each update?",
+  "o": ["In the system table system.expectations", "In the event log, flow_progress events, details:flow_progress.data_quality.expectations", "In DESCRIBE HISTORY of the target table", "In the pipeline settings JSON"], "c": 1,
+  "e": "Each completed flow writes a flow_progress event; its details contain data_quality with dropped_records and an expectations array of passed_records and failed_records."},
+ {"q": "The query `SELECT details.flow_progress.status FROM my_event_log` fails. Why?",
+  "o": ["details is a JSON string, so you need the colon syntax: details:flow_progress.status", "The column is called detail", "Event logs cannot be queried with SQL", "You must use event_log() instead of the table"], "c": 0,
+  "e": "details holds JSON text. The : operator extracts a path from a JSON string."},
+ {"q": "Which event type tells you which datasets a flow reads and writes?",
+  "o": ["user_action", "update_progress", "flow_definition", "create_update"], "c": 2,
+  "e": "flow_definition events list the output_dataset and input_datasets of every flow: the lineage of the pipeline."},
+ {"q": "You want to give the analytics team access to the pipeline's event log without making them owners. What is the simplest way?",
+  "o": ["Share the event_log() function", "Publish the event log to a Unity Catalog table in the pipeline settings and grant SELECT on it", "Export the event log to CSV every day", "Make them members of the admins group"], "c": 1,
+  "e": "A published event log is a normal Delta table, governed by Unity Catalog grants. The event_log() function is limited to the owner by default."},
+ {"q": "How do you get the final state of each update from the event log?",
+  "o": ["Filter event_type = 'update_progress' and take the latest details:update_progress.state per origin.update_id", "Filter level = 'METRICS'", "Read the message of the first event", "Count flow_definition events"], "c": 0,
+  "e": "update_progress events record each state change of an update (QUEUED, RUNNING, COMPLETED, FAILED, ...). The latest one per update is its final state."}
+]

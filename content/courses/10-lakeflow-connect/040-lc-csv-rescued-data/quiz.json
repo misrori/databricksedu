@@ -1,0 +1,22 @@
+[
+ {"q": "You read a CSV with `read_files`, an explicit `schema`, and no other options. One price is `$4.20`. What happens?",
+  "o": ["The read fails", "The price is NULL and `$4.20` is kept in `_rescued_data`", "The price is NULL and the original value is lost", "The whole row is dropped"],
+  "c": 2,
+  "e": "With an explicit schema there is no rescued data column unless you set rescuedDataColumn. In the default PERMISSIVE mode the bad value becomes NULL and is lost."},
+ {"q": "What does `_rescued_data` contain for a row with a bad value?",
+  "o": ["The whole raw line", "A JSON string with the column name, the original value and `_file_path`", "An error code", "A BINARY copy of the file"],
+  "c": 1,
+  "e": "It is a JSON object of the fields that did not fit, keyed by column name, plus the path of the source file."},
+ {"q": "Why use `schemaHints` instead of a full `schema`?",
+  "o": ["Hints are faster to parse", "They fix the types of some columns and still infer the others, so a new column does not break the read", "Hints disable the rescued data column", "Hints work only for JSON"],
+  "c": 1,
+  "e": "Schema hints override inference only for the named columns. The rest is still inferred, and the rescued data column is added automatically."},
+ {"q": "Which `mode` stops the read at the first malformed row?",
+  "o": ["PERMISSIVE", "DROPMALFORMED", "FAILFAST", "RESCUE"],
+  "c": 2,
+  "e": "FAILFAST raises an error. PERMISSIVE (the default) loads the row with NULLs, DROPMALFORMED silently drops it."},
+ {"q": "How do you read the original price text out of the rescued column?",
+  "o": ["`_rescued_data.unit_price`", "`_rescued_data:unit_price`", "`get(_rescued_data, 'unit_price')`", "`_rescued_data['$.unit_price']::DOUBLE`"],
+  "c": 1,
+  "e": "_rescued_data is a JSON STRING, so the colon path syntax extracts a field. The result is a STRING; cast it if you need a number."}
+]

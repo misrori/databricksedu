@@ -1,0 +1,8 @@
+{"title": "Machine Learning with MLflow and Unity Catalog", "short": "ML lifecycle", "icon": "🤖", "level": "Intermediate", "track": "machine-learning",
+ "summary": "Track experiments with MLflow, build feature tables, tune hyperparameters, register models in Unity Catalog, serve them behind an endpoint and watch them drift.",
+ "about": "A hands-on course built from the databricksedu library, on the churn dataset.",
+ "outcomes": ["Log runs, params, metrics and models with MLflow", "Create and use feature tables", "Tune with Optuna or Hyperopt", "Register, alias and serve models from Unity Catalog", "Monitor a model for drift"],
+ "prerequisites": ["Data Preparation for Machine Learning, or similar experience"],
+ "setup": {"schema": "dbxedu_ml_lifecycle"},
+ "items": ["module:mlflow-tracking", "module:feature-engineering", "module:hyperparameter-tuning", "module:models-in-unity-catalog", "module:model-serving", "module:model-monitoring"],
+ "storyboards": [], "exam": "exam-ml-associate"}

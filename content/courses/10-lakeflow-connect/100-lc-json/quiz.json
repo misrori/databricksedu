@@ -1,0 +1,22 @@
+[
+ {"q": "A column `raw` holds JSON text. Which expression returns the operating system nested under `device`?",
+  "o": ["`raw.device.os`", "`raw:device.os`", "`raw['device']['os']`", "`get_json(raw, device.os)`"],
+  "c": 1,
+  "e": "The colon syntax queries a JSON STRING (and a VARIANT). The dot syntax is for STRUCT columns."},
+ {"q": "8 events, 3 of them with an empty or missing `items` array. You need one row per item but must keep every event. Which function?",
+  "o": ["`explode(items)`", "`flatten(items)`", "`explode_outer(items)`", "`posexplode(items)`"],
+  "c": 2,
+  "e": "explode produces no row for an empty or NULL array, so those events vanish. explode_outer produces one row with a NULL element instead."},
+ {"q": "Events are parsed with `from_json(value, schema_of_json('<one sample event>'))`. Later events have a new key `promo`. What happens to it?",
+  "o": ["It is dropped during parsing, because the struct only has the sample's fields", "It is added to the struct automatically", "It goes to `_rescued_data`", "The query fails at parse time"],
+  "c": 0,
+  "e": "A STRUCT has exactly the fields of its schema. Keys outside it are ignored when parsing. VARIANT or the raw STRING would keep the key."},
+ {"q": "`v` is a VARIANT column. Which expression gives the price of the first item as a DOUBLE?",
+  "o": ["`v.items[0].price`", "`cast(v AS DOUBLE).items[0].price`", "`from_json(v, 'DOUBLE')`", "`v:items[0].price::double`"],
+  "c": 3,
+  "e": "On VARIANT the colon path returns a VARIANT; the :: cast turns it into a SQL type. Missing paths give NULL."},
+ {"q": "Why is VARIANT a good choice for a bronze table of events whose keys change often?",
+  "o": ["It stores JSON as plain text, so it is smaller", "It keeps every key, needs no fixed schema, and is faster to query than re-parsing JSON strings", "It converts every key into its own column automatically", "It enforces a schema so bad events are rejected"],
+  "c": 1,
+  "e": "VARIANT is a binary, self-describing encoding: flexible like a STRING, but parsed once at write time, so path queries are much faster."}
+]

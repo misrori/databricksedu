@@ -1,0 +1,17 @@
+[
+ {"q": "A scheduled production notebook job runs on a shared all-purpose cluster. What is the main reason to change that?",
+  "o": ["All-purpose clusters cannot run notebooks", "All-purpose compute is billed at a higher rate and is shared with interactive work; use serverless or job compute", "Jobs cannot use clusters at all", "All-purpose clusters do not support Python"],
+  "c": 1, "e": "Job compute and serverless are cheaper and isolated. All-purpose clusters are meant for development and ad hoc work."},
+ {"q": "A job must finish within 5 minutes of its trigger. Its notebook tasks run on serverless. Which setting helps most?",
+  "o": ["Standard mode", "Performance optimized", "A bigger SQL warehouse", "max_concurrent_runs = 5"],
+  "c": 1, "e": "Performance optimized starts serverless compute in seconds and runs faster. Standard mode can take several minutes to start."},
+ {"q": "Which compute does a SQL file task run on?",
+  "o": ["A SQL warehouse", "Serverless jobs compute without a warehouse", "A job cluster", "The driver of the previous task"],
+  "c": 0, "e": "SQL query, SQL file, dashboard and alert tasks run on a SQL warehouse, which you pick in the task."},
+ {"q": "Five notebook tasks of a classic-compute job should not each wait for a new cluster. What do you do?",
+  "o": ["Give each task its own new_cluster", "Define one job cluster in job_clusters and point all five tasks at it with job_cluster_key", "Use an all-purpose cluster", "Put the five notebooks in a For each task"],
+  "c": 1, "e": "Tasks can share a job cluster through job_cluster_key. It starts once and is terminated at the end of the run."},
+ {"q": "Where do you set the compute of a pipeline task?",
+  "o": ["In the task, with job_cluster_key", "In the pipeline's own settings; the job task has no compute setting", "With performance_target on the task", "In the SQL warehouse"],
+  "c": 1, "e": "A pipeline task only points at the pipeline. The pipeline decides its compute (serverless or classic) in its own configuration."}
+]

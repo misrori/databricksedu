@@ -1,0 +1,13 @@
+# The gold layer as a Lakeflow Spark Declarative Pipeline. In dev mode the bundle sets
+# development: true for you; in production mode it must be false.
+resources:
+  pipelines:
+    retail_pipeline:
+      name: retail_gold
+      catalog: ${var.catalog}
+      schema: ${var.schema}
+      serverless: true
+      channel: CURRENT
+      libraries:
+        - file:
+            path: ../src/pipeline/retail_gold.sql

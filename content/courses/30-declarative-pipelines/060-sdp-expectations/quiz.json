@@ -1,0 +1,17 @@
+[
+ {"q": "Which declaration drops rows with a negative price and records how many were dropped?",
+  "o": ["CONSTRAINT valid_price EXPECT (price >= 0)", "CONSTRAINT valid_price EXPECT (price >= 0) ON VIOLATION DROP ROW", "CONSTRAINT valid_price EXPECT (price >= 0) ON VIOLATION FAIL UPDATE", "WHERE price >= 0"], "c": 1,
+  "e": "DROP ROW removes failing rows and counts them in the event log. Without a clause the rows are kept (warn). A WHERE filter removes rows without any metric."},
+ {"q": "A FAIL UPDATE expectation on silver is violated during an update. What is true?",
+  "o": ["Silver commits the valid rows and skips the bad ones", "The silver flow fails and commits nothing from that batch; after a fix the same input is processed again", "The whole pipeline is deleted", "Bronze is rolled back as well"], "c": 1,
+  "e": "The failing flow does not commit and its checkpoint does not advance. Other flows, such as bronze, are not rolled back. After a fix, the next update re-reads the uncommitted input."},
+ {"q": "A row breaks two DROP ROW rules. How is it counted?",
+  "o": ["Once in dropped_records, and once as failed for each of the two expectations", "Twice in dropped_records", "Only for the first rule in the list", "It is not counted because it was already dropped"], "c": 0,
+  "e": "Every expectation is evaluated on every row and counts its own failures. dropped_records counts the row once."},
+ {"q": "You need the rows that silver drops to be kept for investigation. What does Spark Declarative Pipelines offer?",
+  "o": ["A setting quarantine = true on the expectation", "Nothing built in: you add a dataset with the inverse condition, or flag rows and split them", "Dropped rows are always kept in the event log", "ON VIOLATION MOVE ROW"], "c": 1,
+  "e": "The quarantine pattern is built by you: a second streaming table WHERE NOT (rules), or a flag column with two views."},
+ {"q": "Which Python decorator applies several rules from a dictionary and drops rows that break any of them?",
+  "o": ["@dp.expect_or_drop", "@dp.expect_all_or_drop", "@dp.expect_all", "@dp.expect_or_fail"], "c": 1,
+  "e": "The expect_all variants take a dictionary {name: condition}. expect_all_or_drop drops a row that fails any rule."}
+]

@@ -1,0 +1,17 @@
+[
+ {"q": "A pipeline feeds a dashboard that is read every morning. The data may be up to a few hours old. Which setting keeps cost lowest?",
+  "o": ["Continuous mode", "Triggered mode, started by a schedule", "Development mode", "Performance optimized serverless, continuous"], "c": 1,
+  "e": "A triggered pipeline processes what is available, then stops and releases compute. A schedule decides how fresh the data is."},
+ {"q": "Your scheduled pipeline hit a short cloud storage error at night and stayed failed until the morning. Which setting most likely caused this?",
+  "o": ["The pipeline runs in development mode, which does not retry", "The pipeline is serverless", "The channel is CURRENT", "The pipeline is triggered"], "c": 0,
+  "e": "Development mode disables automatic retries so you see errors at once while building. Production mode retries and restarts on recoverable errors."},
+ {"q": "A bronze streaming table ingests from a Kafka topic that keeps messages for 3 days. How do you keep its history safe from an accidental full refresh?",
+  "o": ["Set the table property pipelines.reset.allowed = false", "Make it a materialized view", "Use development mode", "Remove the STREAM keyword"], "c": 0,
+  "e": "With pipelines.reset.allowed = false a full refresh skips the table: rows and checkpoint stay. Normal updates still append."},
+ {"q": "A Python file in a pipeline needs the landing path stored in the configuration key `landing`. How does it read it?",
+  "o": ["${landing}", "dbutils.widgets.get('landing')", "spark.conf.get('landing')", "os.environ['landing']"], "c": 2,
+  "e": "Configuration parameters reach Python through the Spark configuration. SQL uses the ${landing} syntax."},
+ {"q": "The pipeline's default schema is `shop_silver`. One statement creates `shop_gold.daily_revenue`. Where does that materialized view go?",
+  "o": ["shop_silver.daily_revenue, the default always wins", "shop_gold.daily_revenue, a qualified name overrides the default", "The pipeline fails: one pipeline writes to one schema", "A temporary schema of the pipeline"], "c": 1,
+  "e": "The default catalog and schema apply to unqualified names only. One pipeline can publish datasets to several schemas and catalogs."}
+]

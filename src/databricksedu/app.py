@@ -35,6 +35,11 @@ EXTRAS = [
 ]
 
 
+def _datasets():
+    from . import data
+    return {n: {k: v for k, v in data.describe(n).items() if k in ("name", "title", "icon", "summary")} for n in data.NAMES}
+
+
 def _js_json(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
@@ -57,10 +62,24 @@ def page(route="home", height=DEFAULT_HEIGHT, bar=False, only=None, compress=Tru
             blob = catalog.web_blob(m["id"])
             content[m["id"]] = {"z": blob} if compress else {
                 "j": json.loads(gzip.decompress(base64.b64decode(blob)).decode("utf-8"))}
+    courses = []
+    for c in catalog.courses():
+        lessons = [m for m in c["modules"] if only is None or m["id"] in only]
+        for m in lessons:
+            blob = catalog.web_blob(m["id"])
+            content[m["id"]] = {"z": blob} if compress else {
+                "j": json.loads(gzip.decompress(base64.b64decode(blob)).decode("utf-8"))}
+        keep = {k: v for k, v in c.items() if k not in ("workspace_files", "modules", "setup")}
+        setup = {k: v for k, v in c["setup"].items() if k not in ("notes", "extra_files")}
+        setup["extra_files"] = [f["path"] for f in c["setup"].get("extra_files", [])]
+        setup["workspace_files"] = sorted(c.get("workspace_files", {}))
+        courses.append(dict(keep, setup=setup, modules=lessons))
     extras = [dict(x, url=("extras/%s/" % x["id"]) if web else "%sextras/%s/" % (SITE_URL, x["id"])) for x in EXTRAS]
     data = {"version": __version__, "cfg": {"route": route, "height": height, "bar": bool(bar), "web": bool(web),
                                             "page": bool(web), "site": SITE_URL},
-            "categories": cats, "content": content, "extras": extras}
+            "categories": cats, "content": content, "extras": extras,
+            "tracks": catalog.tracks(), "courses": courses,
+            "datasets": _datasets()}
     css = catalog.asset("dbx.css") + catalog.asset("viz.css") + catalog.asset("app.css")
     js = catalog.asset("viz.js") + "\n" + catalog.asset("quiz.js") + "\n" + catalog.asset("app.js")
     return ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
@@ -132,6 +151,8 @@ def _save_bar(target=None):
     from . import workspace
 
     options = [("Everything (all modules)", "all")]
+    for c in catalog.courses():
+        options.append(("🎓 Course: %s (install with its Classroom Setup)" % c["title"], "course:" + c["id"]))
     for c in catalog.categories():
         options.append(("%s %s: the whole track (%d modules)" % (c["icon"], c["title"], len(c["modules"])), c["id"]))
         options += [("      %s %s" % (m["icon"], m["title"]), m["id"]) for m in c["modules"]]
@@ -162,8 +183,13 @@ def _save_bar(target=None):
         try:
             if state["clients"] is None:
                 state["clients"] = workspace.connect()
-            results = workspace.save(what.value, target=folder.value.strip() or None,
-                                     clients=state["clients"], quiet=True)
+            if what.value.startswith("course:"):
+                r = workspace.install_course(what.value[7:], target=folder.value.strip() or None,
+                                             clients=state["clients"], quiet=True)
+                results = [{"title": r["title"] + " (open 00 - Classroom Setup first)", "url": r["url"], "folder": r["folder"]}]
+            else:
+                results = workspace.save(what.value, target=folder.value.strip() or None,
+                                         clients=state["clients"], quiet=True)
             status.value = workspace.links_html(results)
         except Exception as exc:
             note("Could not save from the button (%s: %s). Run this in a cell instead: "
@@ -184,7 +210,8 @@ def _save_bar(target=None):
 def start(route="home", ui="auto", height=DEFAULT_HEIGHT, target=None, compress=True):
     """Open the databricksedu app in the notebook.
 
-    route     "home", "cat/<track id>", "slides/<module id>" or "doc/<module id>"
+    route     "home" (the academy), "track/<id>", "course/<id>", "library", "cat/<category id>", "storyboards",
+              "slides/<module id>" or "doc/<module id>"
     ui        "auto": the app plus a Save-to-workspace button bar (needs ipywidgets and a workspace)
               "html": only the app (saving is done with databricksedu.save(...) from a cell)
     height    height of the app window in pixels (the ↕ button in the app changes it too)

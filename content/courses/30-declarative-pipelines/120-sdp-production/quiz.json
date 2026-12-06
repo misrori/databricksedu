@@ -1,0 +1,17 @@
+[
+ {"q": "A pipeline must refresh every day at 06:00 after the nightly ingestion. How do you schedule it?",
+  "o": ["Set continuous: true and a trigger interval of 24 hours", "Add a pipeline task to a Lakeflow Job with a cron schedule (or put it after the ingestion task in the same job)", "Add a SCHEDULE clause to every CREATE OR REFRESH statement", "Keep the editor open and press Run pipeline every morning"], "c": 1,
+  "e": "Pipelines are scheduled and orchestrated by jobs. The Schedule button on the pipeline page creates such a job for you."},
+ {"q": "A scheduled pipeline failed at 06:00 because of a short network error and did not try again. What is the most likely cause?",
+  "o": ["It is still in development mode, which does not retry failed updates", "Serverless compute never retries", "Expectations were set to warn", "The event log was not published"], "c": 0,
+  "e": "Production mode retries recoverable errors and restarts compute; development mode stops at the first error so you see it at once."},
+ {"q": "The on-call team must be able to start and stop updates, but not change the pipeline's settings. Which permission do you give them on the pipeline?",
+  "o": ["CAN_MANAGE", "IS_OWNER", "CAN_VIEW", "CAN_RUN"], "c": 3,
+  "e": "CAN_RUN allows starting and stopping updates. CAN_MANAGE adds editing settings and permissions; CAN_VIEW only shows runs and settings."},
+ {"q": "Why should a production pipeline run as a service principal?",
+  "o": ["Service principals get serverless compute for free", "Updates then do not depend on a person's account and privileges, which can change or disappear", "Only service principals can write to Unity Catalog", "It turns on production mode"], "c": 1,
+  "e": "The run-as identity's privileges are used to read the sources and write the tables. A service principal is stable and can be granted exactly what the pipeline needs."},
+ {"q": "A dashboard needs fresh data within a minute of each file arriving, around the clock. What fits best?",
+  "o": ["A triggered pipeline scheduled once per hour", "A full refresh after every file", "A continuous pipeline: same code, `continuous: true`", "A materialized view outside the pipeline"], "c": 2,
+  "e": "A continuous pipeline keeps running and processes new data within seconds to minutes. It costs compute all the time, so use it only when that latency is needed."}
+]

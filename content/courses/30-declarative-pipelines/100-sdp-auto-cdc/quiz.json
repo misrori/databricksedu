@@ -1,0 +1,17 @@
+[
+ {"q": "A change event for customer 2 with `changed_at` 11-03 arrives after an event for the same customer with `changed_at` 11-04. The flow uses `SEQUENCE BY changed_at` and `STORED AS SCD TYPE 1`. What does the target hold for customer 2?",
+  "o": ["The values of the 11-03 event, because it arrived last", "Two rows, one per event", "The values of the 11-04 event: the older event does not overwrite newer data", "The update fails because of out-of-order data"], "c": 2,
+  "e": "SEQUENCE BY defines the order of the changes. In SCD Type 1 an event older than the current version is not applied; in SCD Type 2 it is inserted as a historical version."},
+ {"q": "Which AUTO CDC statement keeps every version of a customer?",
+  "o": ["AUTO CDC INTO t ... STORED AS SCD TYPE 2", "AUTO CDC INTO t ... (the default)", "AUTO CDC INTO t ... KEEP HISTORY", "CREATE MATERIALIZED VIEW t ... AS AUTO CDC"], "c": 0,
+  "e": "STORED AS SCD TYPE 2 adds __START_AT and __END_AT and keeps every version. The default is SCD TYPE 1."},
+ {"q": "How do you select the current version of every customer from an SCD Type 2 target built by AUTO CDC?",
+  "o": ["WHERE operation <> 'DELETE'", "WHERE __START_AT = max(__START_AT)", "WHERE is_current = true", "WHERE __END_AT IS NULL"], "c": 3,
+  "e": "The open version has no end yet. Deleted keys have no open version, so they disappear from this filter, just as they disappear from an SCD Type 1 target."},
+ {"q": "The CRM sends `operation = 'delete'` in lowercase and the flow has `APPLY AS DELETE WHEN operation = 'DELETE'`. What happens without any cleaning in silver?",
+  "o": ["The comparison is case-insensitive, so the customer is deleted", "The event is not recognized as a delete and is applied as an upsert, so the customer stays", "The update fails", "AUTO CDC drops the event and records it as an expectation failure"], "c": 1,
+  "e": "The condition is a normal SQL comparison and is case-sensitive. Anything not matching the delete condition is applied as an insert or update. That is why the course pipeline upper-cases the operation in silver."},
+ {"q": "What is the Python equivalent of `CREATE FLOW f AS AUTO CDC INTO t FROM STREAM(src) KEYS (id) SEQUENCE BY ts`?",
+  "o": ["dp.apply_merge(target='t', source='src', on='id')", "@dp.table with a MERGE statement inside", "dp.create_streaming_table('t') and dp.create_auto_cdc_flow(target='t', source='src', keys=['id'], sequence_by=F.col('ts'))", "spark.readStream.table('src').writeStream.merge('t')"], "c": 2,
+  "e": "Python declares the empty target with dp.create_streaming_table and the flow with dp.create_auto_cdc_flow (formerly dlt.apply_changes). For full snapshots there is dp.create_auto_cdc_from_snapshot_flow."}
+]

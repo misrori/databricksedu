@@ -1,0 +1,17 @@
+[
+ {"q": "Silver joins `STREAM(sdp_orders_bronze)` to the materialized view `sdp_products`. A product's price is corrected today. Which silver rows get the new price after the next update?",
+  "o": ["All silver rows of that product", "No rows until the pipeline is deleted", "Only orders processed in this update and later; old rows keep the old price until a full refresh", "Only rows whose price was NULL"], "c": 2,
+  "e": "A stream-static join reads the static side at its latest version for each micro-batch, but rows already written are never revisited. A full refresh or a materialized view join applies the change to old rows."},
+ {"q": "What do you need for a stream-stream LEFT OUTER join in a pipeline?",
+  "o": ["A watermark on both streams and a time-range condition in the join", "Nothing: outer joins work like inner joins", "The static side must be a materialized view", "Continuous mode"], "c": 0,
+  "e": "Spark can only write an unmatched row with NULLs once it knows no match can arrive. The watermarks and the time bound give that guarantee and let the state be cleaned up."},
+ {"q": "Where does the watermark go in SQL?",
+  "o": ["In TBLPROPERTIES ('watermark' = '1 hour')", "After the streaming source: `FROM STREAM(orders) WATERMARK order_ts DELAY OF INTERVAL 1 HOUR o`", "In the pipeline configuration", "In an expectation"], "c": 1,
+  "e": "The WATERMARK clause follows the relation in FROM or JOIN, names the event-time column and the allowed delay. In Python it is `.withWatermark(\"order_ts\", \"1 hour\")`."},
+ {"q": "Why are the gold tables of the retail pipeline materialized views and not streaming tables?",
+  "o": ["Streaming tables cannot have comments", "Materialized views are always cheaper", "Streaming tables cannot be read by dashboards", "An aggregate or join must reflect all rows of its inputs, including changes, which a materialized view guarantees"], "c": 3,
+  "e": "A streaming table only appends results of new input. A materialized view's content is always the query over the whole input; on serverless it is refreshed incrementally when possible."},
+ {"q": "How can you find out whether a materialized view was refreshed incrementally or recomputed?",
+  "o": ["DESCRIBE DETAIL shows refresh_mode", "Look at the `planning_information` events of the event log: the message names the technique, for example COMPLETE_RECOMPUTE or GROUP_AGGREGATE", "Count the files in the table folder", "It is always recomputed"], "c": 1,
+  "e": "The planner records its choice per flow and update in planning_information events. Incremental and full refreshes give the same result; only the cost differs."}
+]

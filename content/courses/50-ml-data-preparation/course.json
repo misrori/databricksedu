@@ -1,0 +1,8 @@
+{"title": "Data Preparation for Machine Learning", "short": "ML data prep", "icon": "🧪", "level": "Beginner", "track": "machine-learning",
+ "summary": "Explore, clean, split, impute, encode and scale a real-looking churn dataset, then package every step into a Spark ML pipeline that you can reuse at serving time.",
+ "about": "A hands-on course built from the databricksedu library. Every lesson works on the same telco churn data, created once by the Classroom Setup.",
+ "outcomes": ["Profile a dataset and spot outliers and leaks", "Split and sample without leaking information", "Impute, encode and scale with Spark ML", "Build one reusable preprocessing pipeline"],
+ "prerequisites": ["Basic SQL and PySpark DataFrames"],
+ "setup": {"schema": "dbxedu_ml_prep", "notes": "The **churn** dataset: 5,000 subscribers with a churn label that really depends on the features, and 30,000 rows of monthly usage. The same seed gives everyone the same rows."},
+ "items": ["module:ml-lifecycle", "module:ml-data-exploration", "module:data-cleaning-outliers", "module:data-splitting-sampling", "module:data-imputation", "module:categorical-encoding", "module:feature-scaling", "module:preprocessing-pipelines"],
+ "storyboards": ["dataprep-storyboard"], "exam": "exam-ml-associate"}

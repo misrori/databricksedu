@@ -1,0 +1,22 @@
+[
+ {"q": "A scheduled COPY INTO runs twice by mistake, with no new files in between. What does the second run do?",
+  "o": ["Loads every file again", "Inserts 0 rows: loaded files are skipped", "Fails with an error", "Replaces the table"],
+  "c": 1,
+  "e": "COPY INTO is idempotent. It records the files it loaded in the target table and skips them on later runs."},
+ {"q": "Where does COPY INTO keep the list of files it has loaded?",
+  "o": ["In a checkpoint folder you pass with checkpointLocation", "In the target Delta table's state", "In the source folder as marker files", "In the SQL warehouse cache"],
+  "c": 1,
+  "e": "The load state belongs to the target table. That is why COPY INTO needs no checkpoint, and why replacing the table resets it."},
+ {"q": "Which part of a COPY INTO statement holds `'header' = 'true'`?",
+  "o": ["COPY_OPTIONS", "FORMAT_OPTIONS", "FILEFORMAT", "TBLPROPERTIES"],
+  "c": 1,
+  "e": "FORMAT_OPTIONS are parser options (header, sep, inferSchema...). COPY_OPTIONS control the load (mergeSchema, force)."},
+ {"q": "A new file has a column that the target table lacks. COPY INTO runs without mergeSchema. What happens?",
+  "o": ["The column is silently dropped", "The load fails with a schema mismatch and writes nothing", "The column is added automatically", "The column goes to _rescued_data"],
+  "c": 1,
+  "e": "Without COPY_OPTIONS ('mergeSchema' = 'true') the schema mismatch fails the load. With it, the new column is added to the table."},
+ {"q": "What does `COPY_OPTIONS ('force' = 'true')` do?",
+  "o": ["Loads files even if they were loaded before", "Forces schema evolution", "Ignores corrupt files", "Runs the load on a bigger cluster"],
+  "c": 0,
+  "e": "force disables the idempotency check: every matching file is loaded again, which duplicates rows that were already there."}
+]

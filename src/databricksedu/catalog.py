@@ -45,6 +45,11 @@ def index():
 def resolve(what):
     """'all', a category id or a module id (or a module title) -> list of (category, module)."""
     idx = index()
+    if what not in idx:
+        for c in courses():
+            for m in c["modules"]:
+                if m["id"] == what:
+                    return [({"id": c["id"], "title": c["title"], "icon": c["icon"]}, m)]
     if what in (None, "", "all", "*"):
         return list(idx.values())
     if what in idx:
@@ -92,4 +97,54 @@ def modules(track=None, show=True):
             print("\n%s  (save(\"%s\"))" % (title, last))
         print("  %-34s %s" % (r["id"], r["title"]))
     print("\nstart() opens the app, present(id) plays one module, save(id) copies its notebooks.")
+    return None
+
+
+# ------------------------------------------------------------------ academy: tracks and courses
+def _catalog_json():
+    categories()
+    if "full" not in _cache:
+        _cache["full"] = json.loads(_read(os.path.join(_CONTENT, "catalog.json")))
+    return _cache["full"]
+
+
+def tracks():
+    """The academy tracks (Data Engineering, Machine Learning, ...) with their course ids."""
+    return _catalog_json().get("tracks", [])
+
+
+def courses(track=None):
+    """The courses, optionally of one track."""
+    return [c for c in _catalog_json().get("courses", []) if track in (None, c["track"])]
+
+
+def course(course_id):
+    """One course by id (or by its title)."""
+    for c in courses():
+        if course_id in (c["id"], c["title"], c.get("short")):
+            return c
+    raise ValueError("Unknown course %r. Available: %s" % (course_id, ", ".join(c["id"] for c in courses())))
+
+
+def module_entry(module_id):
+    """The index entry of a library module or a course lesson."""
+    if module_id in index():
+        return index()[module_id][1]
+    for c in courses():
+        for m in c["modules"]:
+            if m["id"] == module_id:
+                return m
+    raise ValueError("Unknown module %r" % module_id)
+
+
+def course_list(show=True):
+    rows = [{"track": c["track"], "id": c["id"], "title": c["title"], "hours": c["hours"], "items": len(c["items"])}
+            for c in courses()]
+    if not show:
+        return rows
+    for t in tracks():
+        print("\n%s %s" % (t.get("icon", ""), t["title"]))
+        for r in rows:
+            if r["track"] == t["id"]:
+                print('  %-30s %-55s ~%sh  databricksedu.install_course("%s")' % (r["id"], r["title"], r["hours"], r["id"]))
     return None

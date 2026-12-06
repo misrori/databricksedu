@@ -1,0 +1,22 @@
+[
+ {"q": "Which function does pytest collect as a test with default settings?",
+  "o": ["`check_clean_orders()` in `tests/test_transforms.py`", "`test_clean_orders()` in `tests/transforms_tests.py`", "`test_clean_orders()` in `tests/test_transforms.py`", "`TestCleanOrders()` in `src/retail_etl/transforms.py`"],
+  "c": 2,
+  "e": "Default discovery: files named `test_*.py` (or `*_test.py`) under the test paths, and functions named `test_*` in them."},
+ {"q": "Why does `conftest.py` define the `spark` fixture with `scope=\"session\"`?",
+  "o": ["So that every test gets a brand-new SparkSession", "So that one SparkSession is created once and shared by all tests", "Because Databricks forbids function-scoped fixtures", "To run the tests in parallel on a cluster"],
+  "c": 1,
+  "e": "Starting Spark is the slow part. A session-scoped fixture builds it once; every test that asks for `spark` gets the same object."},
+ {"q": "`actual` has the rows (2, 'b'), (1, 'a') and `expected` has (1, 'a'), (2, 'b'), with the same schema. What does `assertDataFrameEqual(actual, expected)` do?",
+  "o": ["Passes: row order is ignored unless `checkRowOrder=True`", "Fails: the first rows differ", "Fails unless both DataFrames are sorted", "Raises a TypeError: it needs pandas DataFrames"],
+  "c": 0,
+  "e": "Spark gives no row order guarantee, so the helper compares rows as a multiset by default. Use `checkRowOrder=True` for functions that sort."},
+ {"q": "A notebook task runs `retcode = pytest.main([tests_dir])` and one test fails. Nothing else is in the cell. What is the state of the task?",
+  "o": ["Failed, because pytest raises on a failed test", "Skipped", "Failed, because the job reads the exit code automatically", "Succeeded: pytest.main returned 1 but raised nothing, so add `assert retcode == 0`"],
+  "c": 3,
+  "e": "A notebook task fails only when the notebook raises an exception. `pytest.main` returns the exit code, so the notebook must assert on it."},
+ {"q": "Your CI runner (plain Linux, no Databricks) must run the same unit tests. What does the fixture need there?",
+  "o": ["A personal access token", "A local SparkSession: pyspark installed plus a Java runtime", "A SQL warehouse", "Nothing: assertDataFrameEqual works without Spark"],
+  "c": 1,
+  "e": "Without a workspace, the fixture falls back to `SparkSession.builder.master('local[2]')`. The workflow installs pyspark from requirements-dev.txt and sets up Java 17."}
+]

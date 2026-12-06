@@ -1,0 +1,5 @@
+# what CI needs to run the unit tests on a plain Linux runner (no Databricks cluster)
+pyspark==4.0.1
+pytest==8.3.4
+pandas<3        # pyspark 4.0 does not support pandas 3 yet
+pyarrow

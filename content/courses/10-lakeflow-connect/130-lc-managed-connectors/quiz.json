@@ -1,0 +1,22 @@
+[
+ {"q": "Which component does a managed SQL Server connector need that a Salesforce connector does not?",
+  "o": ["A Unity Catalog connection", "An ingestion gateway", "A serverless ingestion pipeline", "A streaming table"],
+  "c": 1,
+  "e": "Both use a connection, a serverless pipeline and streaming tables. Only database connectors add a gateway on classic compute that reads the change log inside the network."},
+ {"q": "Where do a managed connector's credentials live?",
+  "o": ["In the notebook that created it", "In a cluster environment variable", "In the target streaming table's properties", "In a Unity Catalog connection object"],
+  "c": 3,
+  "e": "A connection is a securable Unity Catalog object. Creating one needs CREATE CONNECTION; pipelines and users need USE CONNECTION to use it."},
+ {"q": "What does a managed database connector do after its first run?",
+  "o": ["Copies only the changes, including updates and deletes, from the change log", "Copies a full snapshot every run", "Appends every source row again", "Nothing, it only runs once"],
+  "c": 0,
+  "e": "The first run loads a snapshot. After that the gateway captures changes from CDC or change tracking, and the pipeline applies them to the streaming tables."},
+ {"q": "A team wants every historical version of each Salesforce Account row in the target. What do they configure?",
+  "o": ["A full refresh every night", "MERGE WITH SCHEMA EVOLUTION", "SCD type 2 history tracking for the table", "A second gateway"],
+  "c": 2,
+  "e": "Managed connectors write SCD type 1 (current state) by default and can keep history as SCD type 2."},
+ {"q": "Analysts want to query a PostgreSQL table occasionally, without copying it into the lakehouse. What fits?",
+  "o": ["A managed PostgreSQL connector", "Auto Loader", "COPY INTO", "Lakehouse Federation"],
+  "c": 3,
+  "e": "Federation runs queries against the foreign database through a connection. Ingestion options copy the data; federation does not."}
+]

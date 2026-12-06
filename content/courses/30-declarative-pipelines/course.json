@@ -1,0 +1,101 @@
+{
+ "title": "Build Data Pipelines with Lakeflow Spark Declarative Pipelines",
+ "short": "Declarative Pipelines",
+ "icon": "🏗️",
+ "level": "Intermediate",
+ "track": "data-engineering",
+ "hours": 4,
+ "summary": "Build a medallion pipeline from a folder of SQL files: streaming tables, materialized views, expectations with a quarantine, the event log, streaming joins and AUTO CDC with SCD Type 1 and 2, then put it into production.",
+ "about": "A hands-on course on **Lakeflow Spark Declarative Pipelines** (formerly Delta Live Tables). You declare tables in SQL or Python files, and the pipeline works out the order, the incremental processing, the retries and the data quality metrics.\n\nYou build one pipeline for an online shop's orders across the course, run it on serverless compute as new files land, break it with bad data, read its event log, and add a CRM change feed with AUTO CDC. Every concept has a simulator next to it, and three labs make you write the pipeline code yourself.\n\nFor data engineers who know SQL and the basics of Delta Lake and Unity Catalog. It covers the pipeline part of the Databricks Certified Data Engineer Associate exam.",
+ "outcomes": [
+  "Explain where Spark Declarative Pipelines fit in Lakeflow and in a medallion architecture",
+  "Choose between streaming tables, materialized views, views and temporary views",
+  "Build, dry run and run a pipeline from a folder of SQL and Python files",
+  "Configure catalog, schema, parameters, serverless compute, triggered or continuous, development or production mode",
+  "Protect data with expectations that warn, drop or fail, and keep bad rows in a quarantine",
+  "Query the event log for progress, data quality and lineage",
+  "Join streams with static tables and other streams, and build gold materialized views",
+  "Apply a change feed with AUTO CDC as SCD Type 1 and Type 2",
+  "Schedule, secure and monitor a pipeline in production"
+ ],
+ "prerequisites": [
+  "Comfortable with SQL (joins, GROUP BY)",
+  "Basics of Delta Lake and Unity Catalog (catalog.schema.table, volumes)",
+  "Helpful: the Lakeflow Connect course (read_files, Auto Loader)"
+ ],
+ "setup": {
+  "schema": "dbxedu_sdp",
+  "volume": "landing",
+  "datasets": [
+   "retail"
+  ],
+  "files": [
+   {
+    "dataset": "retail",
+    "folder": "retail",
+    "fmt": "json",
+    "n_files": 2,
+    "rows_per_file": 5000
+   },
+   {
+    "dataset": "cdc",
+    "folder": "cdc_feed",
+    "fmt": "json",
+    "n_files": 3
+   },
+   {
+    "dataset": "iot",
+    "folder": "iot",
+    "fmt": "json",
+    "n_files": 1,
+    "rows_per_file": 5000
+   }
+  ],
+  "extra_files": [
+   {
+    "path": "cdc/customers/batch_001.json",
+    "text": "{\"customer_id\": 1, \"customer_name\": \"Anna Kovacs\", \"email\": \"anna.kovacs@example.com\", \"city\": \"Budapest\", \"tier\": \"Bronze\", \"operation\": \"INSERT\", \"changed_at\": \"2026-11-02 09:00:00\"}\n{\"customer_id\": 2, \"customer_name\": \"Ben Okafor\", \"email\": \"ben.okafor@example.com\", \"city\": \"Dublin\", \"tier\": \"Silver\", \"operation\": \"INSERT\", \"changed_at\": \"2026-11-02 09:05:00\"}\n{\"customer_id\": 3, \"customer_name\": \"Chen Wei\", \"email\": \"chen.wei@example.com\", \"city\": \"Berlin\", \"tier\": \"Bronze\", \"operation\": \"INSERT\", \"changed_at\": \"2026-11-02 09:10:00\"}\n{\"customer_id\": 4, \"customer_name\": \"Dora Novak\", \"email\": \"dora.novak@example.com\", \"city\": \"Prague\", \"tier\": \"Gold\", \"operation\": \"INSERT\", \"changed_at\": \"2026-11-02 09:20:00\"}\n{\"customer_id\": 1, \"customer_name\": \"Anna Kovacs\", \"email\": \"anna.kovacs@example.com\", \"city\": \"Budapest\", \"tier\": \"Silver\", \"operation\": \"UPDATE\", \"changed_at\": \"2026-11-03 10:00:00\"}\n{\"customer_id\": 2, \"customer_name\": \"Ben Okafor\", \"email\": \"ben.okafor@example.com\", \"city\": \"London\", \"tier\": \"Silver\", \"operation\": \"UPDATE\", \"changed_at\": \"2026-11-04 08:00:00\"}\n"
+   },
+   {
+    "path": "staging/cdc_batch_002.json",
+    "text": "{\"customer_id\": 2, \"customer_name\": \"Ben Okafor\", \"email\": \"ben.okafor@example.com\", \"city\": \"Cork\", \"tier\": \"Silver\", \"operation\": \"UPDATE\", \"changed_at\": \"2026-11-03 15:00:00\"}\n{\"customer_id\": 5, \"customer_name\": \"Eva Rossi\", \"email\": \"eva.rossi@example.com\", \"city\": \"Milan\", \"tier\": \"Bronze\", \"operation\": \"INSERT\", \"changed_at\": \"2026-11-05 09:00:00\"}\n{\"customer_id\": 3, \"customer_name\": \"Chen Wei\", \"email\": \"chen.wei@example.com\", \"city\": \"Berlin\", \"tier\": \"Silver\", \"operation\": \"UPDATE\", \"changed_at\": \"2026-11-05 14:00:00\"}\n{\"customer_id\": 4, \"customer_name\": null, \"email\": null, \"city\": null, \"tier\": null, \"operation\": \"delete\", \"changed_at\": \"2026-11-06 18:00:00\"}\n{\"customer_id\": null, \"customer_name\": \"Test User\", \"email\": \"test@example.com\", \"city\": \"Nowhere\", \"tier\": \"Gold\", \"operation\": \"INSERT\", \"changed_at\": \"2026-11-06 19:00:00\"}\n{\"customer_id\": 1, \"customer_name\": \"Anna Kovacs\", \"email\": \"anna.kovacs@example.com\", \"city\": \"Vienna\", \"tier\": \"Silver\", \"operation\": \"UPDATE\", \"changed_at\": \"2026-11-06 12:00:00\"}\n"
+   },
+   {
+    "path": "staging/cdc_batch_003.json",
+    "text": "{\"customer_id\": 5, \"customer_name\": \"Eva Rossi\", \"email\": \"eva.rossi@example.com\", \"city\": \"Turin\", \"tier\": \"Gold\", \"operation\": \"UPDATE\", \"changed_at\": \"2026-11-08 10:00:00\"}\n{\"customer_id\": 5, \"customer_name\": \"Eva Rossi\", \"email\": \"eva.rossi@example.com\", \"city\": \"Turin\", \"tier\": \"Bronze\", \"operation\": \"UPDATE\", \"changed_at\": \"2026-11-07 09:00:00\"}\n{\"customer_id\": 4, \"customer_name\": \"Dora Novak\", \"email\": \"dora.novak@example.com\", \"city\": \"Brno\", \"tier\": \"Bronze\", \"operation\": \"INSERT\", \"changed_at\": \"2026-11-09 11:00:00\"}\n{\"customer_id\": 6, \"customer_name\": \"Femi Adeyemi\", \"email\": \"femi.adeyemi@example.com\", \"city\": \"Lisbon\", \"tier\": \"Bronze\", \"operation\": \"INSERT\", \"changed_at\": \"2026-11-09 12:00:00\"}\n"
+   },
+   {
+    "path": "staging/orders_bad_batch.json",
+    "text": "{\"order_id\": 900001, \"order_date\": \"2026-11-01\", \"customer_id\": 12, \"product_id\": 3, \"quantity\": 2, \"discount\": 0.0, \"status\": \"COMPLETED\"}\n{\"order_id\": 900002, \"order_date\": \"2026-11-01\", \"customer_id\": null, \"product_id\": 5, \"quantity\": 1, \"discount\": 0.0, \"status\": \"COMPLETED\"}\n{\"order_id\": 900003, \"order_date\": \"2026-11-01\", \"customer_id\": 44, \"product_id\": 7, \"quantity\": 0, \"discount\": 0.1, \"status\": \"COMPLETED\"}\n{\"order_id\": 900004, \"order_date\": \"2026-11-02\", \"customer_id\": 51, \"product_id\": 2, \"quantity\": -3, \"discount\": 0.0, \"status\": \"OPEN\"}\n{\"order_id\": 900005, \"order_date\": \"2026-11-02\", \"customer_id\": 77, \"product_id\": 999, \"quantity\": 1, \"discount\": 0.0, \"status\": \"COMPLETED\"}\n{\"order_id\": 900006, \"order_date\": \"2026-11-02\", \"customer_id\": 80, \"product_id\": 9, \"quantity\": 2, \"discount\": 1.5, \"status\": \"COMPLETED\"}\n{\"order_id\": 900007, \"order_date\": \"2026-11-02\", \"customer_id\": 90, \"product_id\": 4, \"quantity\": 1, \"discount\": 0.0, \"status\": \"TEST\"}\n{\"order_id\": 900008, \"order_date\": \"2026-11-02\", \"customer_id\": 101, \"product_id\": 11, \"quantity\": 4, \"discount\": 0.1, \"status\": \"COMPLETED\"}\n"
+   },
+   {
+    "path": "staging/orders_broken_batch.json",
+    "text": "{\"order_id\": null, \"order_date\": \"2026-11-03\", \"customer_id\": 15, \"product_id\": 2, \"quantity\": 1, \"discount\": 0.0, \"status\": \"COMPLETED\"}\n{\"order_id\": null, \"order_date\": \"2026-11-03\", \"customer_id\": 16, \"product_id\": 6, \"quantity\": 2, \"discount\": 0.0, \"status\": \"COMPLETED\"}\n"
+   }
+  ],
+  "notes": "Everything this course needs lives in **one schema and one volume**. The pipelines you build read the volume (`VOLUME_PATH`) through the pipeline parameter `${source}` and write their tables into the same schema.\n\n**🛒 Orders feed** (`retail/`, JSON lines): an online shop's orders arrive as files.\n- `retail/fact_orders/part_0001.json`, `part_0002.json`: 10,000 orders (5,000 per file). 215 are `TEST` orders, 601 `CANCELLED`, 374 `OPEN`, 8,810 `COMPLETED`. `DA.land(\"retail\")` drops one more file with 5,000 new orders, as if the shop sent the next batch.\n- `retail/dim_product/dim_product.json` (40 products) and `retail/dim_customer/dim_customer.json` (500 customers): small reference files.\n- Used by the main course pipeline `pipelines/retail` (bronze, silver, quarantine, gold).\n\n**🧯 Problem batches** (`staging/`, not read by any pipeline until you copy them): `orders_bad_batch.json` (8 orders, 5 of them broken on purpose: a missing customer, zero and negative quantities, an unknown product, a 150% discount, plus one TEST order) and `orders_broken_batch.json` (2 orders without an `order_id`). The expectations lessons copy them into the orders folder.\n\n**🔁 CRM change feed, hand-made** (`cdc/customers/`): `batch_001.json` has 6 change events for 4 customers. `staging/cdc_batch_002.json` and `cdc_batch_003.json` are the next deliveries: a late update, a lowercase `delete`, an event without a key, and two updates of one customer that arrive in the wrong order. Small on purpose, so you can check every SCD Type 1 and Type 2 row by hand.\n\n**🔁 CRM change feed, generated** (`cdc_feed/customers_changes/`): 600 INSERT, UPDATE and DELETE events for 289 customers in 3 files, with `sequence_num` (true order) and `arrival_order` (about 8% arrive out of order). Used in the AUTO CDC lab. Do not call `DA.land(\"cdc_feed\")`: a new delivery would restart the sequence numbers.\n\n**📡 Sensor readings** (`iot/`): 4,999 readings from 200 devices on 12 sites (`iot/readings/part_0001.json`), plus `iot/devices` and `iot/sites`. 41 readings have no temperature and 52 have an impossible one (±999). Used in the first lab. `DA.land(\"iot\")` adds about 5,000 more.\n\n**🗃️ Delta tables** `fact_orders`, `dim_customer`, `dim_product` (the retail dataset): used by the flows lesson and for quick comparisons.\n\n**📁 Pipeline source files** are copied next to these notebooks, in `pipelines/`: `retail/`, `retail_python/`, `customers_cdc/`, and the lab starters `lab_iot/`, `lab_cdc/` with their `_solution` folders. The lessons create the pipelines from these folders with the Databricks SDK, and you can open them in the Lakeflow Pipelines Editor."
+ },
+ "items": [
+  "010-sdp-why-declarative",
+  "020-sdp-datasets",
+  "module:sdp-flows",
+  "030-sdp-first-pipeline",
+  "040-sdp-settings",
+  "050-sdp-lab-first-pipeline",
+  "060-sdp-expectations",
+  "070-sdp-event-log",
+  "080-sdp-lab-quality",
+  "090-sdp-joins-gold",
+  "100-sdp-auto-cdc",
+  "110-sdp-lab-cdc",
+  "120-sdp-production",
+  "990-sdp-final-exam"
+ ],
+ "storyboards": [
+  "sdp-storyboard",
+  "pipelines-storyboard",
+  "lakeflow-storyboard",
+  "streaming-storyboard"
+ ],
+ "exam": "exam-data-engineer-associate"
+}

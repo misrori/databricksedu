@@ -1,0 +1,17 @@
+[
+ {"q": "In the lab, why is sdp_lab_devices a materialized view and not a streaming table?",
+  "o": ["Materialized views are faster to read", "The devices file is a small list that is replaced, so the table must always match the current file", "Streaming tables cannot read JSON", "Joins need materialized views on both sides"], "c": 1,
+  "e": "A streaming table only appends what is new. A replaced reference file must be re-read as a whole, which is what a materialized view does."},
+ {"q": "A reading has temperature NULL. The rule is `EXPECT (temperature IS NOT NULL AND temperature BETWEEN -60 AND 60) ON VIOLATION DROP ROW`. What happens?",
+  "o": ["The row is kept with a warning", "The condition is FALSE, so the row is dropped and counted", "The update fails", "The condition is NULL, so the rule is skipped"], "c": 1,
+  "e": "FALSE AND NULL is FALSE, so the condition is clearly FALSE and the row is dropped. Testing IS NOT NULL first keeps the rule from returning NULL."},
+ {"q": "After a second readings file lands and the pipeline runs, what does the gold materialized view contain?",
+  "o": ["Only the readings of the second file", "The aggregate over all clean readings of both files", "The aggregate of the first file, until a full refresh", "Nothing, gold is recomputed only on full refresh"], "c": 1,
+  "e": "A materialized view always reflects its query over all of its input, however it is refreshed."},
+ {"q": "The dry run fails with 'Table or view not found: sdp_lab_reading_silver'. What does that tell you?",
+  "o": ["Nothing was written and the name in a query has a typo", "The bronze table was written but silver failed", "The pipeline needs a full refresh", "The volume path is wrong"], "c": 0,
+  "e": "A dry run validates references before any data moves. A misspelled dataset name is caught there, and no table is changed."},
+ {"q": "Which rule action fits 'device_id must never be missing: if it is, stop and let someone investigate'?",
+  "o": ["No ON VIOLATION clause", "ON VIOLATION DROP ROW", "ON VIOLATION FAIL UPDATE", "A WHERE device_id IS NOT NULL filter"], "c": 2,
+  "e": "FAIL UPDATE stops the flow so a person must act. DROP would silently remove rows (with a count); a WHERE filter would not even count them."}
+]

@@ -1,0 +1,22 @@
+[
+ {"q": "Anna deploys the retail bundle with `databricks bundle deploy -t dev`. The dev target has `mode: development`. What does she get?",
+  "o": ["A job named `[dev anna] retail_nightly` with its 03:00 schedule paused, files in her home folder", "The production job `retail_nightly`, overwritten", "A job that runs as the CI service principal", "Nothing until a reviewer approves"],
+  "c": 0,
+  "e": "Development mode prefixes resource names with the user, pauses schedules and triggers, sets pipelines to development and deploys under the user's home folder, so personal copies never collide with prod."},
+ {"q": "Which command checks the bundle configuration for prod, including variable references, without changing the workspace?",
+  "o": ["`databricks bundle deploy -t prod --dry-run-only`", "`databricks bundle summary -t dev`", "`databricks bundle validate -t prod`", "`databricks bundle run -t prod`"],
+  "c": 2,
+  "e": "validate resolves includes, variables and targets and reports errors such as an undefined `${var.…}`. It is the standard check in a pull request."},
+ {"q": "The retail job's key is `retail_job` and its name is `retail_nightly`. Which command runs it in staging?",
+  "o": ["`databricks bundle run -t staging retail_nightly`", "`databricks bundle run -t staging \"[staging] retail_nightly\"`", "`databricks jobs run-now retail_job`", "`databricks bundle run -t staging retail_job`"],
+  "c": 3,
+  "e": "bundle run takes the resource key from the YAML. The display name changes per target (prefixes), the key does not."},
+ {"q": "The `catalog` variable has `default: dev`, the staging target sets `catalog: staging`, and CI runs `bundle deploy -t staging --var=\"catalog=qa\"`. Which catalog is used?",
+  "o": ["dev", "qa", "staging", "The deploy fails: the value is defined twice"],
+  "c": 1,
+  "e": "A value given on the command line wins over the environment variable BUNDLE_VAR_catalog, the target's variables block and the default."},
+ {"q": "Why does the staging target use `presets` instead of `mode: development`?",
+  "o": ["presets are required for every target", "It wants one shared, prod-like copy with a fixed `[staging] ` prefix and a paused schedule, not a per-user copy in a home folder", "Development mode is not allowed outside dev", "presets make deployment faster"],
+  "c": 1,
+  "e": "Development mode is personal (user prefix, home folder). presets let a shared target adjust names, triggers and tags while keeping a shared root_path."}
+]

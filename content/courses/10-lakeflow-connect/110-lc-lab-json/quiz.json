@@ -1,0 +1,22 @@
+[
+ {"q": "A Structured Streaming query reads a Kafka topic. Which expression turns the message payload into JSON text?",
+  "o": ["`CAST(value AS STRING)`", "`value:payload`", "`from_json(value)`", "`unbase64(value)`"],
+  "c": 0,
+  "e": "The Kafka source returns key and value as BINARY. Casting to STRING gives the text; then parse it with from_json or parse_json. unbase64 is only needed when the bytes were base64 encoded, as in a JSON export."},
+ {"q": "One payload out of a million is truncated JSON. Which expression parses the rest and returns NULL for that one?",
+  "o": ["`parse_json(payload)`", "`try_parse_json(payload)`", "`from_json(payload, 'STRING')`", "`CAST(payload AS VARIANT)`"],
+  "c": 1,
+  "e": "parse_json raises an error on invalid JSON and fails the whole query. try_parse_json returns NULL instead, so the bad message can be quarantined."},
+ {"q": "Which columns let you find a specific Kafka message again in the topic?",
+  "o": ["`key` alone", "`timestamp` and `key`", "`topic`, `partition` and `offset`", "`value` and `ingested_at`"],
+  "c": 2,
+  "e": "An offset is unique within one partition of one topic. Keys repeat and timestamps can collide, so keep topic, partition and offset in bronze."},
+ {"q": "In the exported file one message has `\"timestamp\": \"ERROR\"` while the others are numbers. read_files infers the schema. What type does `timestamp` get?",
+  "o": ["BIGINT, and the bad row is dropped", "TIMESTAMP", "The read fails", "STRING, because it is a type every value fits"],
+  "c": 3,
+  "e": "Inference widens conflicting types to one that fits all values. Hinting the column as BIGINT instead sends the bad value to _rescued_data."},
+ {"q": "You flatten `items` with `LATERAL variant_explode(v:items)` and count events per type. Page views are missing. Why?",
+  "o": ["variant_explode produces no rows for events without items; use variant_explode_outer", "VARIANT cannot hold arrays", "LATERAL removes NULL columns", "page_view events failed to parse"],
+  "c": 0,
+  "e": "Like explode, variant_explode returns zero rows for an empty, NULL or missing array. The _outer version keeps one row with NULLs."}
+]

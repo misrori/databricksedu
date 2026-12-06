@@ -1,0 +1,17 @@
+[
+ {"q": "A `cleanup` task depends on three load tasks and must run when they are all finished, even if some failed. Which Run if do you set?",
+  "o": ["All succeeded", "None failed", "At least one succeeded", "All done"],
+  "c": 3, "e": "All done (`ALL_DONE`) only needs every dependency to be finished, whatever the result. The other options skip the clean-up after a failure."},
+ {"q": "`publish` depends on both branches of an If/else condition task (`dedupe` on true, `skip_dedupe` on false). With the default Run if, what happens?",
+  "o": ["publish never runs, because one branch is always Excluded; use None failed", "publish runs twice", "publish runs after the branch that was taken", "The job cannot be saved"],
+  "c": 0, "e": "All succeeded needs every dependency to succeed, but the branch not taken is Excluded. None failed runs when nothing failed and at least one dependency ran."},
+ {"q": "A condition task has left `{{tasks.check.values.score}}` (value `12.0`), op `EQUAL_TO`, right `12`. What is the outcome?",
+  "o": ["true, the numbers are equal", "false, EQUAL_TO compares strings", "An error: operands must be integers", "It depends on the compute"],
+  "c": 1, "e": "EQUAL_TO and NOT_EQUAL compare strings, so \"12.0\" is not \"12\". The greater/less operators compare numbers."},
+ {"q": "A For each task loops over 40 store ids with `concurrency` 10. Which statement is true?",
+  "o": ["40 copies of the job are created", "All 40 iterations always start at once", "Up to 10 iterations of the nested task run at the same time; `{{input}}` is the current store id", "The nested task must be an If/else task"],
+  "c": 2, "e": "The For each task runs its single nested task once per input element, at most `concurrency` at a time, and passes the element as `{{input}}` (or `{{input.field}}` for objects)."},
+ {"q": "Task `alert` uses `AT_LEAST_ONE_FAILED` and depends on `silver` and `gold`. Both succeed tonight. What is the status of `alert`?",
+  "o": ["Succeeded", "Failed", "Upstream failed", "Excluded: its condition was not met and nothing failed"],
+  "c": 3, "e": "When a Run if condition is not met and no failure caused it, the task is Excluded (skipped). On a good night the alert task simply does not run."}
+]

@@ -1,0 +1,17 @@
+[
+ {"q": "A nightly job stopped working the week its creator left the company and lost access. Which change prevents this?",
+  "o": ["Add more retries to every task", "Run the job as a service principal and make a service principal or group own it", "Move the job to an all-purpose cluster", "Export the job as JSON every week"],
+  "c": 1, "e": "By default a job runs as its creator. A service principal is a stable, non-human identity, so the job keeps working when people change teams or leave."},
+ {"q": "A production job uses a Git source. Which reference makes it clear exactly which code ran last night?",
+  "o": ["`git_branch: main`", "`git_branch: dev`", "No reference, so the default branch is used", "`git_tag: v1.4.0` or a `git_commit`"],
+  "c": 3, "e": "A branch moves whenever someone merges. A tag or a commit pins one version of the code, which is what production and audits need."},
+ {"q": "The on-call engineer must be able to re-run and repair failed runs of a job, but not edit its tasks. Which permission fits?",
+  "o": ["CAN_MANAGE_RUN", "CAN_VIEW", "CAN_MANAGE", "IS_OWNER"],
+  "c": 0, "e": "CAN_MANAGE_RUN allows Run now, cancel and repair. CAN_MANAGE would also allow editing settings, permissions and deleting the job."},
+ {"q": "A parent job has a Run Job task `run_child` followed by `publish`. A task in the child job fails. What do you see in the parent run?",
+  "o": ["`run_child` succeeds because the child job has its own run", "The parent retries the child task automatically", "`run_child` fails and `publish` is Upstream failed", "The parent run is skipped"],
+  "c": 2, "e": "A Run Job task waits for the child run and takes its result. The child failed, so the Run Job task failed, and downstream tasks with the default Run if are Upstream failed."},
+ {"q": "Two teams need the same cleaning step at the start of their jobs. What is the most maintainable design?",
+  "o": ["Copy the cleaning tasks into both jobs", "Schedule the cleaning job 30 minutes before the other two", "Ask both teams to run the cleaning notebook by hand", "Make the cleaning step its own job and call it from both jobs with a Run Job task"],
+  "c": 3, "e": "A child job called with a Run Job task is defined once, keeps its own history and permissions, and the parents wait for its real result instead of guessing with schedules."}
+]

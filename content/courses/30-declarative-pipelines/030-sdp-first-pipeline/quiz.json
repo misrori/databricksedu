@@ -1,0 +1,17 @@
+[
+ {"q": "You changed a column name in silver.sql and want to know whether the pipeline still resolves every table and column, without touching any data. What do you run?",
+  "o": ["Run pipeline", "Run pipeline with full table refresh", "Dry run", "DESCRIBE HISTORY on the silver table"], "c": 2,
+  "e": "A dry run (validate only) parses the code, resolves references and builds the graph, but writes nothing."},
+ {"q": "A pipeline reads `read_files('${source}/orders', format => 'json')`. Where does the value of `source` come from?",
+  "o": ["A notebook widget", "A configuration parameter in the pipeline settings", "An environment variable of the cluster", "The default schema of the pipeline"], "c": 1,
+  "e": "Configuration key-value pairs of the pipeline are substituted into SQL with ${key}; Python reads them with spark.conf.get('key')."},
+ {"q": "Bronze holds 10,000 rows from two files. A third file with 5,000 rows lands and you run a normal update. How many rows does the bronze streaming table read in this update?",
+  "o": ["15,000", "10,000", "5,000", "0"], "c": 2,
+  "e": "The checkpoint knows the two old files, so only the new file is read. The table then holds 15,000 rows."},
+ {"q": "What does a full refresh do to a streaming table?",
+  "o": ["Reads only new files, like a normal update", "Truncates it, clears its checkpoint and re-reads all data the source still has", "Recomputes only the materialized views downstream", "Deletes the table permanently"], "c": 1,
+  "e": "Full refresh rebuilds streaming tables from scratch. If the source no longer has old data, that data is lost unless pipelines.reset.allowed = false protects the table."},
+ {"q": "Which files belong to a pipeline built in the Lakeflow Pipelines Editor?",
+  "o": ["Every notebook in the workspace folder", "The source files the pipeline settings include, for example every .sql and .py under the transformations folder", "Only the first file, which imports the others", "Files are not used: the code lives in the pipeline JSON"], "c": 1,
+  "e": "The pipeline's libraries (often a glob over a folder) list its source files. Exploration notebooks outside those folders are not part of the pipeline."}
+]

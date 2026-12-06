@@ -1,0 +1,95 @@
+/* Declarative Pipelines lab bench. Builds on ../delta-storyboard/style.css, ../optimization-storyboard/opt.css,
+   ../governance-storyboard/gov.css. Every class of this file starts with sd- so nothing collides. */
+#canvas { width: 1500px; height: 1100px; }
+#arrows { width: 1500px; height: 1100px; }
+:root { --sdst: #2a6fb0; --sdmv: #6b4fb3; --sdok: #2f8a57; --sdbad: #bf3b2f; --sdwarn: #c99a1b; }
+
+/* thumbs */
+.sd-th { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; font-family: var(--mono); font-size: 13px; }
+.sd-th span { background: #fff; border: 2px solid var(--ink); border-radius: 8px; padding: 3px 7px; }
+.sd-th span.st { border-color: var(--sdst); background: #e6f0fa; } .sd-th span.mv { border-color: var(--sdmv); background: #efe9ff; }
+.sd-th span.ok { border-color: var(--sdok); background: #e7f6ec; } .sd-th span.bad { border-color: var(--sdbad); background: #ffe6e1; }
+.sd-th span.warn { border-color: var(--sdwarn); background: #fff4dc; }
+.sd-th i { font-style: normal; font-family: var(--hand); font-size: 22px; color: var(--soft); }
+
+/* generic controls */
+.sd-ctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 6px 0 10px; }
+.sd-ctl .btn { font-size: 15px; padding: 5px 12px; }
+.sd-ctl label { font-size: 15px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.sd-lab { font-family: var(--hand); font-size: 21px; color: var(--soft); }
+.sd-seg { display: inline-flex; flex-wrap: wrap; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; background: #fff; }
+.sd-seg button { border: 0; border-right: 1.5px solid var(--ink); background: #fff; padding: 5px 11px; font-size: 14.5px; cursor: pointer; font-family: inherit; }
+.sd-seg button:last-child { border-right: 0; }
+.sd-seg button.sd-on { background: var(--ink); color: #fff; }
+.sd-seg.sm button { padding: 2px 8px; font-size: 13px; }
+.sd-g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.sd-g3 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; align-items: start; }
+@media (max-width: 900px) { .sd-g2, .sd-g3 { grid-template-columns: 1fr; } }
+.sd-box { background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 8px 10px; }
+.sd-box h4 { font-family: var(--hand); font-size: 23px; margin: 0 0 4px; line-height: 1; }
+.sd-small { font-size: 13.5px; color: #5b564c; }
+.sd-kv { display: inline-flex; gap: 6px; align-items: baseline; font-size: 14px; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 3px 10px; }
+.sd-kv b { font-family: var(--mono); font-size: 14px; }
+.sd-empty { color: #a59e8f; font-style: italic; font-size: 14px; }
+.sd-pop { animation: sdpop .8s ease-out; }
+@keyframes sdpop { 0% { box-shadow: 0 0 0 7px rgba(209,104,46,.35); } 100% { box-shadow: 0 0 0 0 rgba(209,104,46,0); } }
+pre.sd-json { background: #1f2329; color: #e6e1d6; border-radius: 10px; border: 2px solid var(--ink); padding: 8px 10px; font-family: var(--mono); font-size: 12.3px; line-height: 1.45; white-space: pre-wrap; margin: 0; max-height: 260px; overflow: auto; }
+pre.sd-json .k { color: #8fc3ff; } pre.sd-json .s { color: #9ad48f; } pre.sd-json .n { color: #ffb27a; }
+pre.code.sd-sql { font-size: 12.8px; }
+.sd-scroll { max-height: 300px; overflow: auto; border-radius: 10px; }
+table.dt2 tr.sd-bad td { background: #ffe6e1; } table.dt2 tr.sd-warn td { background: #fff4dc; } table.dt2 tr.sd-new td { background: #e7f6ec; }
+table.dt2 tr.sd-sel td { background: #fff1c9; } table.dt2 tr.sd-click { cursor: pointer; } table.dt2 tr.sd-click:hover td { background: #f6f1e6; }
+table.dt2 td.sd-null { color: #a59e8f; font-style: italic; }
+
+/* run simulator */
+.sd-files { display: flex; gap: 6px; flex-wrap: wrap; min-height: 34px; align-items: center; }
+.sd-file { font-family: var(--mono); font-size: 12.5px; border: 2px solid var(--ink); border-radius: 8px; padding: 3px 7px; background: #fff; }
+.sd-file.sd-read { background: #e7f6ec; border-color: var(--sdok); }
+.sd-file.sd-gone { background: repeating-linear-gradient(135deg, #fff, #fff 5px, #f1ece1 5px, #f1ece1 10px); color: #a59e8f; border-style: dashed; text-decoration: line-through; }
+.sd-file.sd-newf { animation: sdpop 1s ease-out; }
+.sd-pipe { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.sd-node { flex: 1; min-width: 150px; border: 2.5px solid var(--ink); border-radius: 14px; background: #fff; padding: 7px 10px; position: relative; transition: background .3s; }
+.sd-node.st { border-color: var(--sdst); } .sd-node.mv { border-color: var(--sdmv); } .sd-node.src { border-style: dashed; }
+.sd-node h5 { margin: 0; font-size: 15px; font-family: var(--mono); }
+.sd-node .sd-type { font-size: 12px; color: var(--soft); }
+.sd-node .sd-count { font-family: var(--hand); font-size: 30px; line-height: 1; margin-top: 2px; }
+.sd-node .sd-delta { font-size: 13px; font-weight: 700; }
+.sd-node .sd-delta.up { color: var(--sdok); } .sd-node .sd-delta.re { color: var(--sdmv); } .sd-node .sd-delta.zero { color: var(--soft); } .sd-node .sd-delta.lost { color: var(--sdbad); }
+.sd-node.sd-busy { background: #fff8e6; }
+.sd-arrow { align-self: center; font-family: var(--hand); font-size: 28px; color: var(--soft); }
+
+/* expectations */
+.sd-rule { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px dashed #e6dfcf; font-size: 14px; }
+.sd-rule code { font-family: var(--mono); font-size: 12.5px; }
+.sd-chip { display: inline-block; border-radius: 8px; padding: 0 6px; font-size: 11.5px; font-weight: 700; margin-left: 3px; }
+.sd-chip.sd-c-drop { background: #ffe6e1; color: #9b3a30; } .sd-chip.sd-c-warn { background: #fff4dc; color: #8a5a00; } .sd-chip.sd-c-fail { background: #3a1f1c; color: #fff; }
+.sd-banner { border-radius: 12px; padding: 8px 12px; font-size: 15px; margin-top: 8px; border: 2px solid var(--ink); }
+.sd-banner.ok { background: #e7f6ec; border-color: var(--sdok); } .sd-banner.bad { background: #ffe6e1; border-color: var(--sdbad); }
+
+/* event log */
+.sd-qb { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; }
+.sd-qb select { font-family: var(--mono); font-size: 12.5px; border: 1.5px solid var(--ink); border-radius: 8px; padding: 2px 4px; background: #fff; }
+.sd-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.sd-presets button { border: 2px solid #cfc6b0; background: #fff; border-radius: 12px; padding: 4px 9px; font-size: 13.5px; cursor: pointer; font-family: inherit; }
+.sd-presets button.sd-on { border-color: var(--accent); background: #fff4ea; }
+svg.sd-lin { width: 100%; height: auto; display: block; font-family: var(--mono); }
+svg.sd-lin rect { fill: #fff; stroke: var(--ink); stroke-width: 2; rx: 9; }
+svg.sd-lin rect.st { stroke: var(--sdst); } svg.sd-lin rect.mv { stroke: var(--sdmv); } svg.sd-lin rect.src { stroke-dasharray: 5 4; }
+svg.sd-lin text { font-size: 12px; } svg.sd-lin path { fill: none; stroke: #8f897c; stroke-width: 2; }
+
+/* cdc */
+.sd-ev { display: flex; flex-direction: column; gap: 4px; }
+.sd-e { display: grid; grid-template-columns: 36px 62px 1fr 48px; gap: 6px; align-items: center; font-size: 13px; padding: 3px 6px; border: 1.5px solid #e6dfcf; border-radius: 8px; background: #fff; font-family: var(--mono); }
+.sd-e.sd-done { opacity: .5; } .sd-e.sd-next { border-color: var(--accent); background: #fff4ea; }
+.sd-e.sd-late b { color: var(--sdbad); }
+.sd-op { font-weight: 700; } .sd-op.INSERT { color: var(--sdok); } .sd-op.UPDATE { color: var(--sdst); } .sd-op.DELETE { color: var(--sdbad); }
+
+/* modes timeline */
+svg.sd-tl { width: 100%; height: auto; display: block; font-family: var(--mono); }
+svg.sd-tl .sd-axis { stroke: #8f897c; stroke-width: 1.5; }
+svg.sd-tl text { font-size: 11px; fill: #5b564c; }
+svg.sd-tl .sd-cmp { fill: #d7ccef; stroke: var(--sdmv); stroke-width: 1.5; }
+svg.sd-tl .sd-cmp.fail { fill: #ffc9c0; stroke: var(--sdbad); }
+svg.sd-tl .sd-lat { stroke: var(--sdok); stroke-width: 2; }
+svg.sd-tl .sd-lat.wait { stroke: var(--sdbad); stroke-dasharray: 4 3; }
+svg.sd-tl .sd-now { stroke: var(--accent); stroke-width: 2.5; }

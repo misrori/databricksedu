@@ -1,0 +1,17 @@
+[
+ {"q": "The feed has `arrival_order` (the order events came in) and `sequence_num` (the true order in the CRM). Which column belongs in SEQUENCE BY?",
+  "o": ["arrival_order, because it reflects processing order", "sequence_num, because AUTO CDC must apply changes in the order they happened", "Neither: AUTO CDC orders events by itself", "Both, as SEQUENCE BY arrival_order, sequence_num"], "c": 1,
+  "e": "SEQUENCE BY must describe the true order of the changes in the source. Arrival order is exactly what can be wrong. If you need a tie-breaker, use SEQUENCE BY STRUCT(col1, col2)."},
+ {"q": "An UPDATE event arrives for customer 17, who was never inserted in the feed. What does an AUTO CDC SCD Type 1 flow do?",
+  "o": ["Inserts customer 17: every event that is not a delete is applied as an upsert", "Fails the update", "Drops the event and counts it as an expectation failure", "Waits until an INSERT for customer 17 arrives"], "c": 0,
+  "e": "AUTO CDC does not distinguish INSERT from UPDATE. Only the delete condition is special; everything else is an upsert by key."},
+ {"q": "How can you test that an SCD Type 1 target built by AUTO CDC is correct, independently of the pipeline?",
+  "o": ["Count the rows of the bronze table", "Run a full refresh and compare row counts", "Compute the latest event per key by the sequence column with row_number(), drop keys whose latest event is a delete, and compare with EXCEPT in both directions", "Check DESCRIBE HISTORY of the target"], "c": 2,
+  "e": "That query is the definition of SCD Type 1. Empty EXCEPT results in both directions mean the tables are equal."},
+ {"q": "The flow uses `SEQUENCE BY sequence_num` (a BIGINT) and `STORED AS SCD TYPE 2`. What type are `__START_AT` and `__END_AT`?",
+  "o": ["TIMESTAMP, always", "DATE", "STRING", "BIGINT: they take the type of the SEQUENCE BY column"], "c": 3,
+  "e": "The validity columns hold values of the sequence column. To query the history as of a date, translate the date into a sequence value first, or sequence by a timestamp."},
+ {"q": "Sequencing by arrival order instead of the true order made only one current customer wrong in the lab. What is the main lesson?",
+  "o": ["Arrival order is good enough for SCD Type 1", "Wrong sequencing produces rare, silent errors that no rule catches, so the sequence column must be the source's true order", "AUTO CDC detects wrong sequencing and fails", "Only SCD Type 2 needs a sequence column"], "c": 1,
+  "e": "Nothing fails and the counts look right; one customer simply has a wrong tier. That is why the choice of SEQUENCE BY matters, and why an independent check like Task 4 is worth having."}
+]

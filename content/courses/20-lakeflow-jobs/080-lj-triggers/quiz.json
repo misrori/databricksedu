@@ -1,0 +1,17 @@
+[
+ {"q": "Which Quartz cron expression runs a job every day at 02:00?",
+  "o": ["`0 2 * * *`", "`0 0 2 * * ?`", "`2 0 0 * * ?`", "`* * 2 * * *`"],
+  "c": 1, "e": "Quartz starts with seconds: second 0, minute 0, hour 2, every day of the month, every month, and `?` for day of week. `0 2 * * *` is Unix cron with five fields."},
+ {"q": "A shop system drops CSV files into a Unity Catalog volume at unpredictable times. The job should run only when new files are there. What do you configure?",
+  "o": ["A schedule every 5 minutes", "A continuous job", "A table update trigger on the volume", "A file arrival trigger on the volume folder"],
+  "c": 3, "e": "A file arrival trigger watches a volume or external location path and starts a run when new files arrive. A schedule runs even when nothing arrived, and a continuous job keeps compute busy all the time."},
+ {"q": "The finance team's job must start as soon as the data engineering team commits new rows to `gold.daily_revenue`, which happens at different times each night. Best option?",
+  "o": ["A table update trigger on `gold.daily_revenue`", "A schedule one hour after the usual finish time", "A file arrival trigger on the table's storage path", "Run now from the upstream notebook"],
+  "c": 0, "e": "A table update trigger starts the job when the Unity Catalog table gets a commit. A fixed schedule \"usually after\" the upstream job breaks the day the upstream job is late."},
+ {"q": "A job has a file arrival trigger in the PAUSED state. What happens when you press Run now?",
+  "o": ["Nothing: a paused job cannot run", "The trigger is resumed first", "The job runs once; the trigger stays paused", "The run waits until a file arrives"],
+  "c": 2, "e": "Pausing stops the automatic trigger or schedule only. Manual runs (Run now, the API) still start, and `{{job.trigger.type}}` is then `one_time`."},
+ {"q": "Which statement about continuous jobs is true?",
+  "o": ["They run on a Quartz schedule with seconds precision", "There is always one active run; when it ends, the next starts, and failures restart with a back-off", "They need a file arrival trigger", "They allow many concurrent runs by default"],
+  "c": 1, "e": "A continuous job keeps exactly one run active and starts a new run when the previous one ends, backing off exponentially after failures. You pause and resume it instead of scheduling it."}
+]

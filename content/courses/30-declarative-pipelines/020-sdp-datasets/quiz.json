@@ -1,0 +1,17 @@
+[
+ {"q": "New JSON files land in a volume every 10 minutes. Each file must be loaded once into a bronze table. Which statement fits?",
+  "o": ["CREATE OR REFRESH MATERIALIZED VIEW bronze AS SELECT * FROM read_files(...)", "CREATE OR REFRESH STREAMING TABLE bronze AS SELECT * FROM STREAM read_files(...)", "CREATE TEMPORARY VIEW bronze AS SELECT * FROM read_files(...)", "CREATE VIEW bronze AS SELECT * FROM STREAM read_files(...)"], "c": 1,
+  "e": "A streaming table with a STREAM source reads each new file once and appends it. A materialized view would re-read the whole folder; views store nothing."},
+ {"q": "Silver rows are sometimes corrected after they were written. The gold revenue per day must reflect the corrections. Which dataset type should gold be?",
+  "o": ["A streaming table reading STREAM(silver)", "A materialized view reading silver", "A temporary view", "It is not possible in a pipeline"], "c": 1,
+  "e": "A materialized view always holds the result of its query over all of its input, so corrections flow through. A streaming table only processes new appended rows."},
+ {"q": "What is true about CREATE TEMPORARY VIEW in a pipeline?",
+  "o": ["It is stored as a Delta table", "It is published to Unity Catalog for other users", "It exists only inside the pipeline as a named query, and stores nothing", "It must use the STREAM keyword"], "c": 2,
+  "e": "A temporary view is a pipeline-scoped helper. A CREATE VIEW is published to Unity Catalog; neither stores data."},
+ {"q": "A streaming table query reads `FROM sdp_orders_bronze` without STREAM. What is the problem?",
+  "o": ["Nothing, STREAM is optional", "The source is read as a batch, but a streaming table needs a streaming source", "The table becomes a temporary view", "It reads only the latest file"], "c": 1,
+  "e": "Streaming tables read their source with STREAM(name) or STREAM read_files(...). Without it the query is a batch query."},
+ {"q": "In Python, how do you define a materialized view with the current API?",
+  "o": ["import dlt and @dlt.view", "from pyspark import pipelines as dp and @dp.materialized_view on a function that returns a batch DataFrame", "@dp.table on a function that returns spark.readStream", "spark.sql('CREATE MATERIALIZED VIEW ...') inside a notebook cell"], "c": 1,
+  "e": "The current module is pyspark.pipelines (dp). @dp.materialized_view returns a batch DataFrame; @dp.table with a streaming DataFrame defines a streaming table. import dlt is the older API."}
+]

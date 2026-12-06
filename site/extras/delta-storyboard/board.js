@@ -800,6 +800,6 @@
   };
 
   window.SB = { open: open, openScene: openScene, quiz: quiz, ask: ask };
-  function init() { drawBoard(); fit(); updateScore(); var m = /#(\w+)/.exec(location.hash); if (m) openScene(m[1]); }
+  function init() { drawBoard(); fit(); updateScore(); var m = /#([\w-]+)/.exec(location.hash); if (m) openScene(m[1]); if (cur < 0 && window.SB_EMBED) open(0, 0); }
   if (document.readyState === 'complete') init(); else window.addEventListener('load', init);
 })();

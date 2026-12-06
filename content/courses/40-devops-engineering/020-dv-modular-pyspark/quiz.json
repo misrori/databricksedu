@@ -1,0 +1,22 @@
+[
+ {"q": "Which version of `add_net_amount` can be unit tested without any table in the workspace?",
+  "o": ["`def add_net_amount(orders): return orders.join(spark.table('dim_product'), 'product_id')`", "`def add_net_amount(orders, products): return orders.join(products, 'product_id')`", "`def add_net_amount(): return spark.sql('SELECT ... FROM orders JOIN dim_product')`", "All three, if the test runs on serverless"],
+  "c": 1,
+  "e": "Only the second one gets every input as an argument. A test passes in two hand-made products and checks the result."},
+ {"q": "Where should the code that reads the landing CSV and writes `dv_orders_silver` live?",
+  "o": ["Inside `clean_orders`, so that one call does everything", "In `conftest.py`", "In a thin notebook (or job entry point) at the edge, which calls the pure functions", "In a SQL view"],
+  "c": 2,
+  "e": "Reading and writing are the edges. A thin notebook takes parameters, reads, calls the tested functions and writes. The logic stays testable."},
+ {"q": "You edit `transforms.py` in the workspace editor and rerun the notebook cell that calls `transforms.clean_orders`. The old behaviour remains. Why?",
+  "o": ["Workspace files are cached for one hour", "The module was imported once in this Python session; reload it with `importlib.reload` or enable autoreload", "Serverless compute cannot read changed files", "You must restart the SQL warehouse"],
+  "c": 1,
+  "e": "Python keeps imported modules in `sys.modules`. `importlib.reload(transforms)` or `%autoreload 2` picks up the new code."},
+ {"q": "What does `raw.transform(transforms.add_net_amount, products)` do?",
+  "o": ["Calls `transforms.add_net_amount(raw, products)` and returns its DataFrame", "Registers a UDF", "Runs the function once per row", "Writes `raw` to a table called products"],
+  "c": 0,
+  "e": "`DataFrame.transform(func, *args)` calls `func(df, *args)`. It lets you chain pure functions left to right."},
+ {"q": "A teammate shares helper functions with `%run ./helpers` in every notebook. What is the main drawback for testing?",
+  "o": ["`%run` does not work on serverless", "`%run` runs the notebook in a new cluster", "Nothing: `%run` and `import` are the same", "The helpers live in a notebook, so pytest cannot import them; put them in a `.py` module instead"],
+  "c": 3,
+  "e": "`%run` inlines a notebook into another notebook. pytest and other Python code can only import `.py` files, so testable code belongs in modules."}
+]

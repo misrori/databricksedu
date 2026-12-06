@@ -1,0 +1,22 @@
+[
+ {"q": "A test reads last night's `dv_orders_silver` in the dev catalog and checks that `order_id` is unique. What kind of test is it?",
+  "o": ["A unit test", "An integration test / data quality check", "A system test of the whole job", "A schema test"],
+  "c": 1,
+  "e": "It runs on a real table produced by real compute, so it is an integration-level data check. A unit test would build its rows by hand."},
+ {"q": "The `quality_checks` task calls `quality.run_checks(results, fail=True)` and one check has 3 failed rows. What happens to the `gold_pipeline` task that depends on it?",
+  "o": ["It runs, with a warning", "It runs, but drops the 3 rows", "It does not run: the checks task raised, so the dependent task is upstream failed", "It is retried three times"],
+  "c": 2,
+  "e": "`run_checks` raises an AssertionError, the notebook task fails, and tasks that depend on it (with the default Run if: all succeeded) do not start."},
+ {"q": "Order 70011 is valid in every column but references product 41, which does not exist. Why does `add_net_amount` use a left join instead of an inner join?",
+  "o": ["Left joins are faster", "Inner joins are not allowed in pure functions", "To get a NULL category for every order", "So the order is kept with NULL amounts and the foreign key check can report it, instead of losing it silently"],
+  "c": 3,
+  "e": "An inner join would remove the row and nobody would notice the missing revenue. Keeping it makes the orphan visible to `check_foreign_key`."},
+ {"q": "A table has `CONSTRAINT dv_qty_positive CHECK (quantity > 0)`. An INSERT of 500 rows contains one row with quantity -2. What is the result?",
+  "o": ["The whole INSERT fails and no rows are added", "499 rows are added and one is dropped", "All 500 rows are added and a warning is logged", "The bad row is written to a quarantine table"],
+  "c": 0,
+  "e": "Delta checks constraints per transaction. One violating row rejects the entire write."},
+ {"q": "In a Lakeflow Spark Declarative Pipeline you want bad rows removed from the table but counted in the metrics, while the update continues. Which clause?",
+  "o": ["`EXPECT (...)` with no action", "`EXPECT (...) ON VIOLATION FAIL UPDATE`", "`EXPECT (...) ON VIOLATION DROP ROW`", "`CHECK (...)`"],
+  "c": 2,
+  "e": "DROP ROW removes violating rows and records them in the event log. No action keeps them (warn), FAIL UPDATE stops the update."}
+]

@@ -1,0 +1,22 @@
+[
+ {"q": "You read a pipe-delimited CSV with `read_files(path, format => 'csv')` and get one column named `_c0`. What do you add?",
+  "o": ["`header => true` only", "`sep => '|'` and `header => true`", "`inferColumnTypes => true`", "`multiLine => true`"],
+  "c": 1,
+  "e": "The default delimiter is a comma and the default header is false. With sep and header the fields split and get their names."},
+ {"q": "How do you add the source file name to every row of a bronze table built from files?",
+  "o": ["`input_file()` in the FROM clause", "Select `_metadata.file_name`; it is not included in `*`", "It is added automatically as a column", "Set `addFileName => true`"],
+  "c": 1,
+  "e": "_metadata is a hidden column of every file source. It must be selected explicitly, for example _metadata.file_name AS source_file."},
+ {"q": "A folder gets one new file per day. A job runs `CREATE OR REPLACE TABLE t AS SELECT * FROM read_files(folder)` daily. What is true?",
+  "o": ["It loads only the new file", "It re-reads every file each day; the result is correct but the cost grows", "It creates duplicates", "It fails once the table exists"],
+  "c": 1,
+  "e": "CTAS has no memory of earlier runs. CREATE OR REPLACE rebuilds the table from all files, so the work grows with the folder."},
+ {"q": "One value in a numeric CSV column is `n/a`. You read the file without a schema. What type is inferred for the column?",
+  "o": ["DOUBLE, with NULL for n/a", "STRING", "The read fails", "VARIANT"],
+  "c": 1,
+  "e": "Inference picks the narrowest type that fits every value. n/a does not fit a number, so the column becomes STRING."},
+ {"q": "Why can you not write `CREATE TABLE t (id INT, name STRING) AS SELECT ...`?",
+  "o": ["CTAS infers the schema from the query; cast in the SELECT instead", "Column lists need USING DELTA", "INT is not allowed in Delta", "You can; it is the usual way"],
+  "c": 0,
+  "e": "A CTAS takes its schema from the query result. Control types with CAST in the SELECT or with a schema in read_files."}
+]

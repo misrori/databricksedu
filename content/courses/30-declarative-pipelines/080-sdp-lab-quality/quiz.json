@@ -1,0 +1,17 @@
+[
+ {"q": "Silver drops readings with `CONSTRAINT valid_temperature EXPECT (temperature IS NOT NULL AND temperature BETWEEN -60 AND 60) ON VIOLATION DROP ROW`. Which WHERE clause gives a quarantine table that holds exactly the dropped readings?",
+  "o": ["WHERE temperature NOT BETWEEN -60 AND 60", "WHERE temperature IS NULL", "WHERE NOT (temperature IS NOT NULL AND temperature BETWEEN -60 AND 60)", "WHERE temperature > 60"], "c": 2,
+  "e": "The quarantine uses the exact negation of the rule. `NOT BETWEEN` alone misses the NULL temperatures, because NULL NOT BETWEEN ... is NULL and the row is filtered out of both tables."},
+ {"q": "You add a new file quarantine.sql with a streaming table to an existing pipeline whose bronze table already has 4,999 rows. What does the first update after the change write into the quarantine table?",
+  "o": ["Nothing: the quarantine only sees files that land after it was created", "The bad readings of all rows already in bronze, because a new streaming table starts reading its source from the beginning", "Only the bad readings of the newest file", "The update fails until you run a full refresh"], "c": 1,
+  "e": "A new streaming table has no checkpoint yet, so its first update reads the whole source. The existing tables keep their checkpoints and read nothing new."},
+ {"q": "Bronze has 4,999 readings, silver 4,906, quarantine 93, and `valid_temperature` reports 93 failed records. What does this prove?",
+  "o": ["Every reading landed in exactly one of silver and quarantine, and the quarantine matches the rule's metric", "Some readings were counted twice", "The warn rule valid_status dropped rows", "The quarantine must be a materialized view"], "c": 0,
+  "e": "bronze = silver + quarantine shows that no row was lost or duplicated, and the failed count in the event log matches the quarantine rows, so both use the same rule."},
+ {"q": "Which event log query gives the number of passed and failed records of every expectation?",
+  "o": ["SELECT * FROM system.expectations", "Filter event_type = 'update_progress' and read details:update_progress.state", "DESCRIBE HISTORY sdp_lab_readings_silver", "Filter event_type = 'flow_progress', parse details:flow_progress.data_quality.expectations with from_json and explode it"], "c": 3,
+  "e": "The expectation results are a JSON array in flow_progress events. from_json turns it into an array of structs, explode gives one row per expectation and update."},
+ {"q": "A firmware bug makes every sensor report `temperature = 0`. Which statement is true for the lab pipeline?",
+  "o": ["valid_temperature drops all readings", "None of the rules fails, because 0 is a valid value; only a new rule such as a warn on temperature <> 0 would show it", "valid_device fails the update", "The quarantine catches the readings"], "c": 1,
+  "e": "Expectations only check what you wrote. 0 is between -60 and 60, so every rule passes and the bad data reaches gold. A warn rule makes such drifts visible in the event log without stopping the pipeline."}
+]

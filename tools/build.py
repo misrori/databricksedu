@@ -24,6 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "src"))
 import render  # noqa: E402
+# sim blocks are checked against site/extras in the repo; an sdist has no site/, so the wheel build skips that check
+render.EXTRAS_DIR = (ROOT / "site" / "extras") if (ROOT / "site" / "extras").is_dir() else None
 from databricksedu import data as edu_data  # noqa: E402
 
 CONTENT = ROOT / "content"
@@ -31,6 +33,7 @@ PKG = ROOT / "src" / "databricksedu"
 OUT = PKG / "_content"
 ASSETS_SRC = ROOT / "tools" / "assets"
 LEVELS = {"Beginner", "Intermediate", "Advanced"}
+KINDS = {"lesson", "demo", "lab", "exam"}
 DATASETS = {name: edu_data.describe(name) for name in edu_data.NAMES}
 
 
@@ -51,8 +54,8 @@ def dataset_cells(name):
     counts = "\nUNION ALL ".join("SELECT '%s' AS table_name, count(*) AS row_count FROM %s" % (t["name"], t["name"])
                                  for t in desc["tables"])
     return [
-        {"k": "py", "t": "🗃️ Create the demo tables in your catalog and schema", "c": setup},
-        {"k": "sql", "t": "✅ Check the row counts", "c": counts + ";"},
+        {"k": "py", "t": "🗃️ Create the demo tables in your catalog and schema", "c": setup, "setup": name},
+        {"k": "sql", "t": "✅ Check the row counts", "c": counts + ";", "check": name},
     ]
 
 
@@ -110,10 +113,11 @@ def section_cells(sec, num):
         if b[0] == "md":
             cells.append(md_cell(head + render.md_to_html(b[1], DS_HTML)))
         elif b[0] == "dataset":
-            cells.append(md_cell(head + render.dataset_html(DATASETS[b[1]])
-                                 + '<div class="tryit"><span style="font-size:22px">🧪</span><div><b>Set up the demo data in '
-                                 'one cell.</b> Fill in your catalog and schema in the next cell and run it. It creates '
-                                 'the tables and prints what it made: rows, size and columns.</div></div>'))
+            cells.append(dict(md_cell(head + render.dataset_html(DATASETS[b[1]])
+                                      + '<div class="tryit"><span style="font-size:22px">🧪</span><div><b>Set up the demo data in '
+                                      'one cell.</b> Fill in your catalog and schema in the next cell and run it. It creates '
+                                      'the tables and prints what it made: rows, size and columns.</div></div>'),
+                              setup_md=b[1], head=head))
             cells += dataset_cells(b[1])
         else:
             if head:
@@ -149,12 +153,22 @@ def build_module(folder, cat):
     meta.setdefault("minutes", 8)
     meta.setdefault("tags", [])
     meta.setdefault("group", "")
+    meta.setdefault("kind", "lesson")
+    if meta["kind"] not in KINDS:
+        raise BuildError("kind must be one of %s" % ", ".join(sorted(KINDS)))
     if meta["level"] not in LEVELS:
         raise BuildError("level must be one of %s" % ", ".join(sorted(LEVELS)))
     if not isinstance(meta["tags"], list):
         raise BuildError("tags must be a list like [Delta Lake, Parquet]")
     if not body.startswith("# "):
         raise BuildError("the body must start with a '# Title' line")
+    if "<!--HELPERS-->" in body:
+        # a course lesson pulls in the course's shared helper cell (content/courses/<course>/helpers.py)
+        helpers = folder.parent / "helpers.py"
+        if not helpers.exists():
+            raise BuildError("<!--HELPERS--> needs %s" % helpers.relative_to(ROOT))
+        code = helpers.read_text(encoding="utf-8").rstrip()
+        body = body.replace("<!--HELPERS-->", "```python run\n" + code + "\n```")
 
     quiz = None
     qfile = folder / "quiz.json"
@@ -185,7 +199,7 @@ def build_module(folder, cat):
         '<div class="present"><span class="big">🎞️</span><div><b>Animated presentation</b><br><span>Run the next two '
         'cells to open the slides for this module right here in the notebook.</span></div></div>'))
     lecture.append({"k": "pip"})
-    lecture.append({"k": "py", "t": "🎞️ Open the animated presentation",
+    lecture.append({"k": "py", "t": "🎞️ Open the animated presentation", "present": 1,
                     "c": 'import databricksedu\n\ndatabricksedu.present("%s")' % mid})
     exercises, used, demo = [], [], False
     num = 0
@@ -223,8 +237,8 @@ def build_module(folder, cat):
                                        "solution. Try first, then compare."))]
         ex.append({"k": "pip"})
         for name in used:
-            ex.append(md_cell(render.section_head("🧪 Set up the demo data", 0).replace(">00<", ">▶<")
-                              + render.dataset_html(DATASETS[name])))
+            ex.append(dict(md_cell(render.section_head("🧪 Set up the demo data", 0).replace(">00<", ">▶<")
+                                   + render.dataset_html(DATASETS[name])), setup_md=name, head=""))
             ex += dataset_cells(name)
         for cells in exercises:
             ex += cells
@@ -234,13 +248,131 @@ def build_module(folder, cat):
     entry = {"id": mid, "order": order, "title": meta["title"], "summary": meta["summary"], "icon": meta["icon"],
              "level": meta["level"], "minutes": meta["minutes"], "tags": meta["tags"], "group": meta["group"],
              "slides": len(slides) + (1 if quiz else 0), "quiz": len(quiz or []), "exercises": len(exercises),
-             "demo": demo, "datasets": used, "notebooks": [n["name"] for n in notebooks]}
+             "demo": demo, "datasets": used, "notebooks": [n["name"] for n in notebooks], "kind": meta["kind"]}
     web = {"slides": slides, "quiz": quiz or [], "md": body}
     nb = {"notebooks": notebooks, "md": body}
     return entry, web, nb
 
 
+# ------------------------------------------------------------------ academy: tracks and courses
+COURSES = CONTENT / "courses"
+SETUP_KEYS = {"schema", "volume", "datasets", "files", "extra_files", "notes"}
+
+
+def course_folders():
+    return sorted(p for p in COURSES.iterdir() if (p / "course.json").exists()) if COURSES.exists() else []
+
+
+def build_course(folder, library):
+    """content/courses/<NN-id>/course.json + lesson folders -> (course entry, [(entry, web, nb)])."""
+    spec = json.loads((folder / "course.json").read_text(encoding="utf-8"))
+    cid = re.sub(r"^\d+-", "", folder.name)
+    for key in ("title", "summary", "track", "items"):
+        if not spec.get(key):
+            raise BuildError("course.json needs %r" % key)
+    setup = dict(spec.get("setup") or {})
+    unknown = set(setup) - SETUP_KEYS
+    if unknown:
+        raise BuildError("setup: unknown key(s) %s (use %s)" % (", ".join(sorted(unknown)), ", ".join(sorted(SETUP_KEYS))))
+    for name in setup.get("datasets", []):
+        if name not in DATASETS:
+            raise BuildError("setup.datasets: unknown dataset %r" % name)
+    for f in setup.get("files", []):
+        if f.get("dataset") not in DATASETS or not f.get("folder"):
+            raise BuildError("setup.files entries need a dataset (one of %s) and a folder" % ", ".join(DATASETS))
+        if f.get("fmt", "csv") not in ("csv", "json"):
+            raise BuildError("setup.files: fmt must be csv or json")
+    for f in setup.get("extra_files", []):
+        if not f.get("path") or "text" not in f:
+            raise BuildError("setup.extra_files entries need path and text")
+    cat = {"id": cid, "title": spec["title"], "icon": spec.get("icon", "🎓"), "cta": False}
+    built, items, minutes = [], [], 0
+    for ref in spec["items"]:
+        if ref.startswith("module:"):
+            mid = ref[7:]
+            if mid not in library:
+                raise BuildError("item %r: no library module %r" % (ref, mid))
+            entry = library[mid]
+            items.append({"id": mid, "kind": entry.get("kind", "lesson"), "local": False})
+        else:
+            lf = folder / ref
+            if not (lf / "module.md").exists():
+                raise BuildError("item %r: no lesson folder %s/module.md" % (ref, ref))
+            try:
+                entry, web, nb = build_module(lf, cat)
+            except (BuildError, render.VizError, ValueError, KeyError) as exc:
+                raise BuildError("%s: %s: %s" % (ref, type(exc).__name__, exc))
+            built.append((entry, web, nb))
+            items.append({"id": entry["id"], "kind": entry["kind"], "local": True})
+        minutes += int(entry["minutes"])
+        for name in entry.get("datasets", []):
+            setup.setdefault("datasets", [])
+            if name not in setup["datasets"]:
+                setup["datasets"].append(name)
+    for n, it in enumerate(items, 1):
+        it["n"] = n
+    setup.setdefault("schema", "dbxedu_" + re.sub(r"[^a-z0-9]+", "_", cid.lower()))
+    setup.setdefault("volume", "landing")
+    setup["notes_html"] = render.md_to_html(setup.get("notes", ""), DS_HTML) if setup.get("notes") else ""
+    course = {"id": cid, "order": int(re.match(r"^(\d+)-", folder.name).group(1)) if re.match(r"^\d+-", folder.name) else 999,
+              "title": spec["title"], "short": spec.get("short", spec["title"]), "icon": spec.get("icon", "🎓"),
+              "level": spec.get("level", "Beginner"), "hours": spec.get("hours", round(minutes / 60.0, 1)),
+              "minutes": minutes, "summary": spec["summary"], "track": spec["track"],
+              "about_html": render.md_to_html(spec.get("about", "")) if spec.get("about") else "",
+              "outcomes": spec.get("outcomes", []), "prerequisites": spec.get("prerequisites", []),
+              "setup": setup, "items": items, "modules": [b[0] for b in built],
+              "storyboards": spec.get("storyboards", []), "exam": spec.get("exam", ""), "links": spec.get("links", [])}
+    files_dir = folder / "files"
+    course["workspace_files"] = {}
+    if files_dir.exists():
+        for f in sorted(files_dir.rglob("*")):
+            if f.is_file() and not f.name.startswith(".") and "__pycache__" not in f.parts:
+                course["workspace_files"][f.relative_to(files_dir).as_posix()] = f.read_text(encoding="utf-8")
+    return course, built
+
+
+def build_academy(library, write):
+    """-> (tracks, courses, errors). write(entry, web, nb) stores one built lesson."""
+    acad = CONTENT / "academy.json"
+    tracks = json.loads(acad.read_text(encoding="utf-8"))["tracks"] if acad.exists() else []
+    courses, errors = [], []
+    for folder in course_folders():
+        try:
+            course, built = build_course(folder, library)
+        except (BuildError, ValueError, KeyError) as exc:
+            errors.append("%s: %s" % (folder.relative_to(ROOT), exc))
+            continue
+        for entry, web, nb in built:
+            if entry["id"] in library:
+                errors.append("%s: lesson id %r is already used" % (folder.relative_to(ROOT), entry["id"]))
+                continue
+            library[entry["id"]] = entry
+            write(entry, web, nb)
+        courses.append(course)
+    known = {t["id"] for t in tracks}
+    for c in courses:
+        if c["track"] not in known:
+            errors.append("course %s: unknown track %r (add it to content/academy.json)" % (c["id"], c["track"]))
+    by_id = {c["id"]: c for c in courses}
+    for t in tracks:
+        for cid in t.get("courses", []):
+            if cid not in by_id:
+                errors.append("track %s lists unknown course %r" % (t["id"], cid))
+        listed = t.get("courses", [])
+        extra = sorted((c for c in courses if c["track"] == t["id"] and c["id"] not in listed), key=lambda c: c["order"])
+        t["courses"] = [cid for cid in listed if cid in by_id] + [c["id"] for c in extra]
+    return tracks, courses, errors
+
+
 # ------------------------------------------------------------------ whole build
+def write_module(entry, web, nb):
+    raw = json.dumps(web, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    (OUT / "web" / (entry["id"] + ".b64")).write_bytes(base64.b64encode(gzip.compress(raw, 9, mtime=0)))
+    (OUT / "nb" / (entry["id"] + ".json.gz")).write_bytes(
+        gzip.compress(json.dumps(nb, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), 9, mtime=0))
+    return len(raw)
+
+
 def module_folders(cat_dir):
     return sorted(p for p in cat_dir.iterdir() if p.is_dir() and (p / "module.md").exists())
 
@@ -269,9 +401,34 @@ def write_assets():
 def check(paths):
     cats = {c["id"]: c for c in json.loads((CONTENT / "categories.json").read_text(encoding="utf-8"))}
     failed = 0
+    library = None
     for p in paths:
         folder = Path(p).resolve()
         cat = cats.get(folder.parent.name)
+        if (folder / "course.json").exists():
+            if library is None:
+                library = {}
+                for c in cats.values():
+                    for mf in (module_folders(CONTENT / c["id"]) if (CONTENT / c["id"]).exists() else []):
+                        try:
+                            e = build_module(mf, c)[0]
+                            library[e["id"]] = e
+                        except Exception:
+                            pass
+            try:
+                course, built = build_course(folder, dict(library))
+                print("OK   course %-33s %2d items, %d own lessons, ~%d min, datasets %s"
+                      % (course["id"], len(course["items"]), len(built), course["minutes"], course["setup"].get("datasets")))
+                for entry, web, nb in built:
+                    print("       %-38s %-6s %2d slides, %2d quiz, %d exercises, %d KB"
+                          % (entry["id"], entry["kind"], entry["slides"], entry["quiz"], entry["exercises"], len(json.dumps(web)) // 1024))
+            except (BuildError, render.VizError, ValueError, KeyError) as exc:
+                failed += 1
+                print("FAIL course %s: %s" % (folder.name, exc))
+            continue
+        if cat is None and (folder.parent / "course.json").exists():
+            spec = json.loads((folder.parent / "course.json").read_text(encoding="utf-8"))
+            cat = {"id": folder.parent.name, "title": spec.get("title", folder.parent.name), "cta": False}
         try:
             if cat is None:
                 raise BuildError("parent folder %r is not a category in content/categories.json" % folder.parent.name)
@@ -292,7 +449,7 @@ def main():
     (OUT / "web").mkdir(parents=True)
     (OUT / "nb").mkdir(parents=True)
     write_assets()
-    seen, catalog, errors, total = {}, [], [], 0
+    seen, catalog, errors, total, library = {}, [], [], 0, {}
     for cat in cats:
         entries = []
         cat_dir = CONTENT / cat["id"]
@@ -307,23 +464,26 @@ def main():
                 errors.append("%s: module id %r is already used by %s" % (rel, entry["id"], seen[entry["id"]]))
                 continue
             seen[entry["id"]] = rel
-            raw = json.dumps(web, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-            (OUT / "web" / (entry["id"] + ".b64")).write_bytes(base64.b64encode(gzip.compress(raw, 9, mtime=0)))
-            (OUT / "nb" / (entry["id"] + ".json.gz")).write_bytes(
-                gzip.compress(json.dumps(nb, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), 9, mtime=0))
-            total += len(raw)
+            total += write_module(entry, web, nb)
             entries.append(entry)
+            library[entry["id"]] = entry
         entries.sort(key=lambda e: (e["order"], e["title"]))
         for pos, e in enumerate(entries, 1):
             e["n"] = pos
         if entries:
             catalog.append(dict(cat, modules=entries))
-    (OUT / "catalog.json").write_text(json.dumps({"categories": catalog}, ensure_ascii=False, indent=1) + "\n",
-                                      encoding="utf-8")
+    tracks, courses, cerr = build_academy(library, write_module)
+    errors += cerr
+    (OUT / "catalog.json").write_text(json.dumps({"categories": catalog, "tracks": tracks, "courses": courses},
+                                                 ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     n = sum(len(c["modules"]) for c in catalog)
     print("built %d modules in %d categories (%d KB of slides before compression)" % (n, len(catalog), total // 1024))
     for c in catalog:
         print("  %-22s %d" % (c["id"], len(c["modules"])))
+    print("academy: %d tracks, %d courses" % (len(tracks), len(courses)))
+    for c in courses:
+        print("  %-28s %-18s %2d items, %d lessons of its own, ~%d min" % (c["id"], c["track"], len(c["items"]),
+                                                                          len(c["modules"]), c["minutes"]))
     if errors:
         print("\n%d module(s) FAILED:" % len(errors))
         for e in errors:

@@ -1,0 +1,22 @@
+[
+ {"q": "The prod job must email on-call when it fails, and Anna when her dev copy fails. Where is this best configured?",
+  "o": ["In the Jobs UI of each environment, by hand", "In a SQL alert that reads the job's logs", "In the bundle: `email_notifications.on_failure: [\"${var.notify}\"]`, with `notify` set per target", "In the GitHub Actions workflow"],
+  "c": 2,
+  "e": "Notifications are part of the job definition. A variable makes the same YAML page the right person per target, and every deploy keeps it in place."},
+ {"q": "Which setting warns when a run of the job takes longer than one hour, without failing it?",
+  "o": ["A `health` rule on `RUN_DURATION_SECONDS` with `on_duration_warning_threshold_exceeded` notifications", "`timeout_seconds: 3600`", "`max_concurrent_runs: 1`", "`max_retries: 1`"],
+  "c": 0,
+  "e": "A health rule plus the duration-warning notification only alerts. timeout_seconds would cancel the run, which is a different decision."},
+ {"q": "The team wants every failed run of every job in the last 30 days, in one query. Where do they look?",
+  "o": ["The run page of each job", "The pipeline event log", "`databricks bundle summary`", "`system.lakeflow.job_run_timeline`, joined to `system.lakeflow.jobs` for names"],
+  "c": 3,
+  "e": "The lakeflow system tables keep job and task run history for the account. The latest row of system.lakeflow.jobs gives the name and tags."},
+ {"q": "Finance asks for DBUs spent per project last month. The jobs carry a `project` tag. What do you query?",
+  "o": ["`system.billing.usage` grouped by `usage_metadata.job_id`, joined to the jobs' tags (or grouped by `custom_tags`)", "`system.lakeflow.job_task_run_timeline` durations only", "`DESCRIBE HISTORY` of each table", "The `information_schema` of the catalog"],
+  "c": 0,
+  "e": "Usage records carry the job id and custom tags. Grouping them by project, and multiplying by list_prices, answers cost questions."},
+ {"q": "Someone added a webhook notification to the prod job in the UI. The next CI deploy runs. What happens?",
+  "o": ["The webhook stays: the UI always wins", "The deploy fails with a conflict", "The deploy overwrites the job settings with the bundle's YAML, so the webhook disappears unless it is in the YAML", "The job is deleted and recreated"],
+  "c": 2,
+  "e": "A bundle-managed resource is owned by its YAML. Changes made by hand drift away from it and are overwritten on the next deploy; prod jobs in production mode should be changed only through Git."}
+]

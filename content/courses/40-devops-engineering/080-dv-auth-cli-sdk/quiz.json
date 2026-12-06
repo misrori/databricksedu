@@ -1,0 +1,22 @@
+[
+ {"q": "A GitHub Actions workflow deploys to production every night. Which credential should it use?",
+  "o": ["The PAT of the team lead, stored as a GitHub secret", "OAuth U2M: `databricks auth login` as the first step of the workflow", "OAuth M2M: a service principal's client id and OAuth secret, stored as GitHub secrets", "No credential: the workspace trusts github.com"],
+  "c": 2,
+  "e": "Automation should not depend on a person. A service principal has its own identity and permissions, and M2M OAuth turns its client id and secret into short-lived tokens. U2M needs a browser."},
+ {"q": "Anna runs `databricks auth login --host https://... --profile dev`. What ends up in `~/.databrickscfg`?",
+  "o": ["A profile `[dev]` with `host` and `auth_type = databricks-cli`; the OAuth tokens are kept in a separate cache", "A new PAT in clear text", "Her password, encrypted", "Nothing: U2M does not use the config file"],
+  "c": 0,
+  "e": "The U2M login writes a profile that points to the CLI's OAuth flow. No long-lived secret is written to the file; access tokens last about an hour and are refreshed automatically."},
+ {"q": "In a Databricks notebook you write `w = WorkspaceClient()` with no arguments. How does it authenticate?",
+  "o": ["It fails: a host and a token are required", "It uses the notebook's own context (notebook-native authentication) as the current user", "It uses the DEFAULT profile of `~/.databrickscfg` in your home folder", "It authenticates as the workspace admin"],
+  "c": 1,
+  "e": "Inside a notebook the SDK picks up credentials from the runtime, so calls run as you, with your permissions, and no token is stored anywhere."},
+ {"q": "A PAT used by five scripts expires. Which statement is true?",
+  "o": ["The PAT renews itself like an OAuth refresh token", "Only the first script fails", "Nothing happens until the user logs out", "Every script fails with an invalid-token error until someone creates a new PAT and updates all five places"],
+  "c": 3,
+  "e": "A PAT is a static secret with an expiry date. Each copy must be replaced by hand, which is one reason OAuth is preferred."},
+ {"q": "Which order does Databricks unified authentication use to find credentials?",
+  "o": ["Profile file, then environment variables, then arguments", "Environment variables only", "Explicit arguments in code, then environment variables, then a profile in `.databrickscfg`", "Whatever was used last"],
+  "c": 2,
+  "e": "Explicit configuration wins, then `DATABRICKS_*` environment variables (typical in CI), then the profile file. The CLI, the SDKs and bundles share this order."}
+]

@@ -3,6 +3,7 @@
     python tools/build.py && python -m pytest
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -125,3 +126,65 @@ def test_files_adds_new_files_with_new_ids(tmp_path, monkeypatch):
     assert len(ids) == 1500 and len(set(ids)) == 1500
     assert (Path(base) / "dim_customer" / "dim_customer.csv").exists()
     assert any("CREATE VOLUME IF NOT EXISTS" in q for q in spark.log)
+
+
+_COURSE = {"id": "demo-course", "title": "Demo course", "short": "Demo", "icon": "🎓", "summary": "s", "track": "t",
+           "items": [], "modules": [],
+           "setup": {"schema": "dbxedu_demo", "volume": "landing", "datasets": ["retail"],
+                     "files": [{"dataset": "retail", "folder": "orders_csv", "fmt": "csv", "n_files": 2, "rows_per_file": 100}],
+                     "extra_files": [{"path": "raw/bad.csv", "text": "id,price\n1,$1.00\n"}], "notes_html": "<p>n</p>"}}
+
+
+def test_classroom_setup_builds_once_and_lands_more(tmp_path, monkeypatch):
+    from databricksedu import catalog, classroom
+    from databricksedu.data import _load
+    monkeypatch.setattr(_load, "VOLUMES_ROOT", str(tmp_path))
+    monkeypatch.setattr(catalog, "course", lambda cid: _COURSE)
+
+    class _S(_FakeSpark):
+        def sql(self, q):
+            self.log.append(q)
+            if "current_catalog" in q:
+                return _FakeDFRow("main")
+            return _FakeDF()
+
+    spark = _S()
+    da = classroom.setup("demo-course", None, None, quiet=True, spark=spark)
+    assert (da.catalog, da.schema, da.volume) == ("main", "dbxedu_demo", "landing")
+    assert any(q.startswith("CREATE SCHEMA IF NOT EXISTS") for q in spark.log)
+    assert sum(q.startswith("CREATE TABLE") for q in spark.log) == 3
+    folder = Path(da.path("orders_csv", "fact_orders"))
+    assert len(list(folder.iterdir())) == 2
+    assert Path(da.path("raw", "bad.csv")).read_text().startswith("id,price")
+    # second run: tables "exist", marker present -> nothing is rebuilt
+    spark2 = _S(existing=["dim_customer", "dim_product", "fact_orders"])
+    classroom.setup("demo-course", "main", "dbxedu_demo", quiet=True, spark=spark2)
+    assert not any(q.startswith("CREATE TABLE") for q in spark2.log)
+    da.land("orders_csv", n_files=1, quiet=True)
+    assert len(list(folder.iterdir())) == 3
+    assert "orders_csv" in da.report_html() and da.checkpoint("x").endswith("/landing/_checkpoints/x")
+
+
+class _FakeDFRow(_FakeDF):
+    def __init__(self, v):
+        _FakeDF.__init__(self)
+        self.v = v
+
+    def first(self):
+        return [self.v]
+
+
+def test_courses_build_into_notebooks():
+    from databricksedu import catalog, workspace
+    courses = catalog.courses()
+    assert catalog.tracks() and courses
+    for c in courses:
+        folder, files = workspace.course_files(c, catalog="main")
+        names = [r for r, k, t in files]
+        assert "%s/00 - Classroom Setup" % folder in names and not any("Includes" in n for n in names)
+        for rel, kind, text in files:
+            if kind == "notebook":
+                assert "classroom.connect(CATALOG, SCHEMA, VOLUME" in text, rel
+                # no %run cell (a lesson may still explain %run in its text)
+                assert not re.search(r"^(# MAGIC )?%run\b", text, re.M), rel
+                assert 'data.create("' not in text or "FILL_IN" not in text, rel

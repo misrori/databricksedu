@@ -1,0 +1,22 @@
+[
+ {"q": "Two CSV files in one folder have different columns: the second adds `promo`. You read the folder with read_files and a header. What do the rows of the first file show in `promo`?",
+  "o": ["The read fails", "NULL", "The value of the next column", "An empty string"],
+  "c": 1,
+  "e": "read_files infers one schema for all files and matches CSV columns by header name. Rows of files without the column get NULL."},
+ {"q": "A price `19,90` arrives in a column hinted as DOUBLE. What lands in the bronze table?",
+  "o": ["19.9", "1990", "NULL in the column, and `19,90` in `_rescued_data`", "The row is dropped"],
+  "c": 2,
+  "e": "The value does not parse as a DOUBLE, so the column is NULL and the original text is rescued as JSON."},
+ {"q": "Which expression repairs a decimal-comma price from the rescued column?",
+  "o": ["`cast(_rescued_data AS DOUBLE)`", "`try_cast(replace(_rescued_data:list_price, ',', '.') AS DOUBLE)`", "`_rescued_data.list_price::DOUBLE`", "`to_number(list_price)`"],
+  "c": 1,
+  "e": "Extract the field with the colon syntax, replace the comma with a dot, then try_cast so that values like n/a give NULL instead of an error."},
+ {"q": "Why keep the repair in a query or in silver, instead of fixing the bronze table in place?",
+  "o": ["Bronze tables are read-only", "Bronze should keep what arrived, so a wrong repair can be redone later", "UPDATE is not allowed on Delta tables", "Repairs need a SQL warehouse"],
+  "c": 1,
+  "e": "Bronze is the record of what arrived. If the repair logic is wrong, silver can be rebuilt from the untouched bronze data."},
+ {"q": "Which query tells you how many rows of each file needed rescuing?",
+  "o": ["`SELECT count(*) FROM t WHERE _rescued_data = ''`", "`SELECT source_file, count_if(_rescued_data IS NOT NULL) FROM t GROUP BY source_file`", "`DESCRIBE HISTORY t`", "`SELECT * FROM t VERSION AS OF 0`"],
+  "c": 1,
+  "e": "A NULL _rescued_data means the row was clean. Group by the lineage column to see which file brought the problems."}
+]

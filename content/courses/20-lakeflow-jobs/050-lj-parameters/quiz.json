@@ -1,0 +1,17 @@
+[
+ {"q": "Job parameter `env` = `dev`. Task `load` has a task parameter `env` = `prod`. You click **Run now**. What does `dbutils.widgets.get(\"env\")` return in `load`?",
+  "o": ["`prod`, the task parameter is more specific", "`dev`, the job parameter wins over a task parameter with the same key", "An error about a duplicate key", "An empty string"],
+  "c": 1, "e": "Job parameters are pushed down to every task and take precedence over task parameters with the same key."},
+ {"q": "You want one run of a nightly job to process `2026-03-01` without changing the job definition. What do you do?",
+  "o": ["Edit the job parameter default, run, and change it back", "Clone the job", "Change the widget default in the notebook", "**Run now with different settings** (or `run_now(job_parameters={\"run_date\": \"2026-03-01\"})`)"],
+  "c": 3, "e": "A run override changes job parameters for that run only. The stored definition and the next scheduled runs are unaffected."},
+ {"q": "Task `quality_check` calls `dbutils.jobs.taskValues.set(key=\"bad_rows\", value=42)`. Which parameter value passes it to a later task?",
+  "o": ["`{{tasks.quality_check.values.bad_rows}}`", "`{{job.parameters.bad_rows}}`", "`{{task.values.bad_rows}}`", "`{{quality_check.bad_rows}}`"],
+  "c": 0, "e": "Task values are referenced as `{{tasks.<task_key>.values.<key>}}`. Only tasks that run after the setting task can read them."},
+ {"q": "A job runs every night at 00:30 Budapest time (UTC+1 in winter). A task parameter uses `{{job.start_time.iso_date}}`. Which date does the task get?",
+  "o": ["Today's local date", "The previous day's date, because the value is in UTC", "The date the job was created", "Nothing: dates must be job parameters"],
+  "c": 1, "e": "The time references are resolved in UTC. 00:30 in UTC+1 is 23:30 UTC of the previous day."},
+ {"q": "What should you store in a task value?",
+  "o": ["The full DataFrame of bad rows", "A pickled model", "A small JSON-serializable result such as a count, a flag or a table name", "The notebook source"],
+  "c": 2, "e": "Task values are for small results (the JSON form is limited to 48 KiB). Pass large data through a table and send its name."}
+]

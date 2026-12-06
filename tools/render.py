@@ -9,6 +9,7 @@ Conventions understood in a module.md (see CONTENT_GUIDE.md):
   ```python solution / ...       collapsed solution
   ```viz <type>                  animated visualization (flow, files, table, code, compare, timeline, layers, tree, html)
   ```dataset <name>              the "generate data -> pick catalog.schema -> CREATE TABLE" setup block
+  ```sim <storyboard>#<scene>    an interactive storyboard frame (simulator) in an iframe; body: title/height/caption
   **The one idea to remember:**  highlighted idea card
   > quote                        callout card
   - ❌ ... / - ✅ ...             red / green list items
@@ -26,6 +27,8 @@ from pygments.util import ClassNotFound
 FENCE = re.compile(r"^```([^\n]*)\n(.*?)^```[ \t]*$", re.S | re.M)
 _FMT = HtmlFormatter(nowrap=True, noclasses=True, style="github-dark")
 COLORS = {"bronze", "silver", "gold", "red", "blue", "teal", "purple", "amber", "green", "navy", "gray", "pink"}
+SITE_URL = "https://misrori.github.io/databricksedu/"
+EXTRAS_DIR = None            # set by build.py: site/extras, used to check that a sim block points to a real frame
 VIZ_TYPES = {"flow", "files", "table", "code", "compare", "timeline", "layers", "tree", "html"}
 
 ICONS = [
@@ -140,6 +143,7 @@ def code_html(code, lang, tag=""):
 
 
 def enhance(h):
+    h = re.sub(r"<blockquote>(\s*<p>(?:🎯\s*)?<strong>Exam tip)", r'<blockquote class="callout exam">\1', h)
     h = h.replace("<blockquote>", '<blockquote class="callout">')
     h = re.sub(r"<li>(\s*(?:<p>)?)❌", r'<li class="bad">\1❌', h)
     h = re.sub(r"<li>(\s*(?:<p>)?)✅", r'<li class="good">\1✅', h)
@@ -162,6 +166,8 @@ def md_to_html(text, datasets=None):
             stash.append(viz_html(tag, m.group(2)))
         elif lang == "dataset":
             stash.append(datasets[tag] if datasets is not None else "")
+        elif lang == "sim":
+            stash.append(sim_html(tag, m.group(2)))
         else:
             stash.append(code_html(m.group(2), lang, tag))
         return "\n\nDBXBLOCK%dX\n\n" % (len(stash) - 1)
@@ -194,6 +200,48 @@ def split_blocks(section_md):
 
 def fence_infos(md):
     return [m.group(1).strip().split() for m in FENCE.finditer(md)]
+
+
+# ------------------------------------------------------------------ interactive simulators
+def parse_sim(target, body):
+    """'delta-storyboard#sim' + 'title: ...' lines -> dict. Checks the storyboard and the frame exist."""
+    if "#" not in target:
+        raise VizError("sim block needs <storyboard>#<frame>, for example ```sim delta-storyboard#sim")
+    board, scene = target.split("#", 1)
+    opts = {}
+    for line in body.splitlines():
+        if line.strip():
+            if ":" not in line:
+                raise VizError("sim block lines look like 'title: ...', 'height: 640' or 'caption: ...': %r" % line)
+            k, v = line.split(":", 1)
+            opts[k.strip().lower()] = v.strip()
+    unknown = set(opts) - {"title", "height", "caption"}
+    if unknown:
+        raise VizError("sim block: unknown option(s) %s (use title, height, caption)" % ", ".join(sorted(unknown)))
+    if EXTRAS_DIR is not None:
+        folder = EXTRAS_DIR / board
+        if not (folder / "index.html").exists():
+            raise VizError("sim block: no storyboard %r in site/extras" % board)
+        code = "".join(f.read_text(encoding="utf-8") for f in folder.glob("*.js"))
+        if not re.search(r"id:\s*'%s'" % re.escape(scene), code):
+            raise VizError("sim block: storyboard %r has no frame %r" % (board, scene))
+    try:
+        height = int(opts.get("height", 640))
+    except ValueError:
+        raise VizError("sim block: height must be a number of pixels")
+    return {"board": board, "scene": scene, "title": opts.get("title", ""), "height": max(360, min(height, 1100)),
+            "caption": opts.get("caption", "")}
+
+
+def sim_html(target, body):
+    d = parse_sim(target, body)
+    full = "%sextras/%s/#%s" % (SITE_URL, d["board"], d["scene"])
+    src = "%sextras/%s/?embed=one#%s" % (SITE_URL, d["board"], d["scene"])
+    return ('<div class="simbox"><div class="simhead"><span class="simtag">🎮 Try it</span><b>%s</b>'
+            '<a href="%s">open full screen ↗</a></div>'
+            '<iframe class="simframe" src="%s" loading="lazy" style="height:%dpx" title="%s"></iframe>%s</div>'
+            % (md_inline(d["title"] or "Interactive simulator"), full, src, d["height"], _html.escape(d["title"]),
+               '<div class="simcap">%s</div>' % md_inline(d["caption"]) if d["caption"] else ""))
 
 
 # ------------------------------------------------------------------ page parts

@@ -4,6 +4,7 @@ import json
 import re
 
 from . import catalog
+from . import catalog as _catalog_mod
 
 DEFAULT_FOLDER = "databricksedu"
 
@@ -55,6 +56,8 @@ def notebook_source(cells):
             parts.append(_magic(_sandbox(cell)))
         elif kind == "pip":
             parts.append("# DBTITLE 1,Run this first: install databricksedu\n# MAGIC %pip install -q databricksedu")
+        elif kind == "magic":
+            parts.append(title + _magic(cell["c"]))
         elif kind == "sql":
             parts.append(title + _magic("%sql\n" + cell["c"]))
         else:
@@ -168,5 +171,206 @@ def _show_links(results):
     from .app import display_html
     try:
         display_html(links_html(results), fallback_browser=False)
+    except Exception:
+        pass
+
+
+# ------------------------------------------------------------------ courses
+def _setup_code(course, catalog=None, schema=None, volume=None):
+    """The visible setup cell: config + one call per thing it creates."""
+    s = course["setup"]
+    lines = ["from databricksedu import classroom, data", "",
+             "# Your lab environment: change these if you want another place",
+             'CATALOG = %s   # None = the default catalog of your workspace' % ('"%s"' % catalog if catalog else "None"),
+             'SCHEMA  = "%s"   # created if it does not exist' % (schema or s["schema"]),
+             'VOLUME  = "%s"   # raw files and stream checkpoints' % (volume or s.get("volume", "landing")), "",
+             'DA = classroom.connect(CATALOG, SCHEMA, VOLUME, course="%s")   # CREATE SCHEMA / VOLUME IF NOT EXISTS, then USE them'
+             % course["id"]]
+    from . import data as _data
+    for name in s.get("datasets", []):
+        tabs = ", ".join(t["name"] for t in _data.describe(name)["tables"])
+        lines.append('DA.tables("%s")   # Delta tables: %s' % (name, tabs))
+    for f in s.get("files", []):
+        args = '"%s", folder="%s", n_files=%d' % (f["dataset"], f["folder"], int(f.get("n_files", 1)))
+        if f.get("fmt", "csv") != "csv":
+            args += ', fmt="%s"' % f["fmt"]
+        if f.get("rows_per_file"):
+            args += ", rows_per_file=%d" % int(f["rows_per_file"])
+        lines.append("DA.files(%s)   # raw %s files in <volume>/%s/" % (args, f.get("fmt", "csv").upper(), f["folder"]))
+    if s.get("extra_files"):
+        lines.append("DA.hand_made_files()   # %s" % ", ".join(f["path"] for f in s["extra_files"]))
+    lines += ["", "CATALOG, SCHEMA, VOLUME_PATH = DA.catalog, DA.schema, DA.volume_path"]
+    return "\n".join(lines)
+
+
+def _setup_md(course):
+    s = course["setup"]
+    items = ['<li><code>classroom.connect(...)</code> creates your schema and volume if they are missing and makes them the '
+             'current ones, so plain table names work.</li>']
+    if s.get("datasets"):
+        items.append('<li><code>DA.tables(...)</code> generates the demo tables (%s) with a fixed seed, so your numbers match '
+                     'the lesson.</li>' % ", ".join(_html_escape(d) for d in s["datasets"]))
+    if s.get("files"):
+        items.append('<li><code>DA.files(...)</code> writes raw files into the volume, like a source system delivering them. '
+                     '<code>DA.land(folder)</code> later drops a new batch.</li>')
+    if s.get("extra_files"):
+        items.append('<li><code>DA.hand_made_files()</code> writes small hand-made files (bad rows, nested JSON, ...) the '
+                     'lessons use.</li>')
+    return ('<div class="sec-head"><span class="sec-num">▶</span><span class="sec-icon">🏫</span><h2>Lab environment</h2></div>'
+            '<p>The next cell prepares everything this notebook needs. Every call is safe to re-run: the first run creates, '
+            'later runs only check (a second).</p><ul>%s</ul>' % "".join(items))
+
+
+def _course_cells(cells, course, setup_code):
+    """A module's notebook cells, adapted to a course: no per-module data setup, the visible lab setup instead."""
+    out, done = [], False
+    block = [{"k": "md", "h": _setup_md(course)}, {"k": "py", "t": "🏫 Lab environment: catalog, schema, volume and data",
+                                                  "c": setup_code}]
+    for cell in cells:
+        if cell.get("setup"):
+            continue                                    # data.create(... FILL_IN ...) is done by the setup cell
+        if cell.get("setup_md"):
+            name = cell["setup_md"]
+            out.append({"k": "md", "h": cell.get("head", "") + (
+                '<div class="tryit"><span style="font-size:22px">🏫</span><div><b>The data is ready.</b> The lab '
+                'setup cell at the top of this notebook created the <code>%s</code> tables in your schema. Plain table '
+                'names work in the next cells.</div></div>' % _html_escape(name))})
+            continue
+        out.append(cell)
+        if cell["k"] == "pip" and not done:
+            out += block
+            done = True
+    if not done:
+        out[1:1] = [{"k": "pip"}] + block
+    return out
+
+
+def _html_escape(s):
+    import html
+    return html.escape(str(s))
+
+
+def _overview_notebook(course, setup_code):
+    s = course["setup"]
+    hero = ('<div class="hero"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="hero-in">'
+            '<div class="kicker">%s · start here</div><h1><span class="hero-icon">🏫</span>Classroom Setup</h1>'
+            '<p class="sub">Run this notebook first. It creates your lab environment (a schema, a volume for raw files) and '
+            'all the data of the course, and shows what was made. Every other notebook starts with the same setup cell, '
+            'so you can also open any lesson directly.</p></div></div>' % _html_escape(course["title"]))
+    return [
+        {"k": "md", "h": hero},
+        {"k": "pip"},
+        {"k": "md", "h": _setup_md(course)},
+        {"k": "py", "t": "🏫 Lab environment: catalog, schema, volume and data", "c": setup_code},
+        {"k": "md", "h": '<div class="sec-head"><span class="sec-num">02</span><span class="sec-icon">🗃️</span><h2>What we '
+                         'generated, and why</h2></div><p>The report lists every table with its row count and every raw file '
+                         'in the volume.</p>' + (s.get("notes_html") or "")},
+        {"k": "py", "t": "📋 Show the tables and files of the course", "c": "DA.report()"},
+        {"k": "md", "h": '<div class="sec-head"><span class="sec-num">03</span><span class="sec-icon">🛠️</span><h2>Handy '
+                         'helpers</h2></div><ul><li><code>DA.land("folder")</code> drops new files into a landing folder, as if '
+                         'the source system delivered another batch.</li><li><code>DA.reset()</code> rebuilds all tables and files '
+                         'from scratch.</li><li><code>DA.cleanup()</code> removes the course tables and files; '
+                         '<code>DA.cleanup(drop_schema=True)</code> drops the whole schema.</li></ul>'},
+        {"k": "py", "t": "♻️ Optional: rebuild everything from scratch", "c": "# DA.reset()"},
+    ]
+
+
+def course_files(course, catalog=None, schema=None, volume=None):
+    """[(relative path, kind, text)] for a whole course, under a folder named after it."""
+    folder = _safe(course["title"])
+    code = _setup_code(course, catalog, schema, volume)
+    out = [("%s/00 - Classroom Setup" % folder, "notebook", notebook_source(_overview_notebook(course, code)))]
+    for it in course["items"]:
+        entry = catalog_entry(it["id"])
+        bundle = _catalog_mod.notebook_bundle(it["id"])
+        kind = it.get("kind", "lesson")
+        title = re.sub(r"^(demo|lab|lesson|final exam|exam)\s*:\s*", "", entry["title"], flags=re.I)
+        for k, nb in enumerate(bundle["notebooks"]):
+            if kind == "exam":
+                name = "%02d - Final Exam - %s" % (it["n"], title)
+            elif k == 0:
+                label = {"lab": "Lab", "demo": "Demo"}.get(kind, "Lesson")
+                name = "%02d - %s - %s" % (it["n"], label, title)
+            else:
+                name = "%02dL - Lab - %s" % (it["n"], title)
+            out.append(("%s/%s" % (folder, _safe(name)), "notebook", notebook_source(_course_cells(nb["cells"], course, code))))
+    for rel, text in sorted((course.get("workspace_files") or {}).items()):
+        out.append(("%s/%s" % (folder, rel), "file", text))
+    readme = ["# %s" % course["title"], "", course["summary"], "",
+              "Start with **00 - Classroom Setup**, then work through the numbered notebooks.", ""]
+    readme += ["- %02d %s" % (it["n"], catalog_entry(it["id"])["title"]) for it in course["items"]]
+    out.append(("%s/README.md" % folder, "file", "\n".join(readme) + "\n"))
+    return folder, out
+
+
+def catalog_entry(module_id):
+    return _catalog_mod.module_entry(module_id)
+
+
+def install_course(course_id, catalog=None, schema=None, volume=None, target=None, overwrite=True, clients=None,
+                   quiet=False):
+    """Copy a whole course into your workspace, ready to run.
+
+        databricksedu.install_course("lakeflow-connect")
+        databricksedu.install_course("lakeflow-connect", catalog="main", schema="my_connect_lab")
+
+    catalog / schema / volume   written into the setup cell of every notebook (default: current catalog, course schema)
+    target                      workspace folder (default /Workspace/Users/<you>/databricksedu)
+    Open "00 - Classroom Setup" first: it generates the course data.
+    """
+    from databricks.sdk.service.workspace import ImportFormat, Language
+    from . import catalog as _cat
+
+    course = _cat.course(course_id)
+    clients = clients or connect()
+    base = (target or "/Workspace/Users/%s/%s" % (clients.user, DEFAULT_FOLDER)).rstrip("/")
+    folder, files = course_files(course, catalog, schema, volume)
+    full = "%s/%s" % (base, folder)
+    saved = []
+    for rel, kind, text in files:
+        path = "%s/%s" % (base, rel)
+        parent = path.rsplit("/", 1)[0]
+        clients.call(lambda w: w.workspace.mkdirs(parent))
+        payload = base64.b64encode(text.encode("utf-8")).decode("ascii")
+        if kind == "notebook":
+            clients.call(lambda w: w.workspace.import_(path=path, content=payload, format=ImportFormat.SOURCE,
+                                                       language=Language.PYTHON, overwrite=overwrite))
+        else:
+            try:
+                clients.call(lambda w: w.workspace.import_(path=path, content=payload, format=ImportFormat.AUTO,
+                                                           overwrite=overwrite))
+            except Exception:
+                try:
+                    clients.call(lambda w: w.workspace.upload(path, text.encode("utf-8"), format=ImportFormat.AUTO,
+                                                              overwrite=overwrite))
+                except Exception as exc:
+                    print("  could not copy %s (%s)" % (rel, exc))
+                    continue
+        saved.append(path)
+    url = start_url = None
+    try:
+        oid = clients.call(lambda w: w.workspace.get_status(full).object_id)
+        url = "%s/browse/folders/%s" % (clients.host, oid) if clients.host else None
+        sid = clients.call(lambda w: w.workspace.get_status(full + "/00 - Classroom Setup").object_id)
+        start_url = "%s/editor/notebooks/%s" % (clients.host, sid) if clients.host else None
+    except Exception:
+        pass
+    result = {"title": course["title"], "folder": full, "url": url, "start": start_url, "files": saved}
+    if not quiet:
+        print("installed  %s  ->  %s  (%d notebooks)" % (course["title"], full, len([f for f in files if f[1] == "notebook"])))
+        _show_course(result)
+    return result
+
+
+def _show_course(r):
+    from .app import display_html
+    link = lambda u, t: '<a href="%s" target="_blank">%s</a>' % (u, t) if u else t
+    h = ('<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;padding:12px 16px;border-radius:12px;'
+         'background:#ECFDF3;border:1px solid #A7F3D0;color:#065F46"><b>🎓 %s is in your workspace.</b><br>'
+         'Folder: %s<br>▶ Next: open %s and run it. It creates your schema, volume and the course data.</div>'
+         % (_html_escape(r["title"]), link(r["url"], _html_escape(r["folder"])),
+            link(r["start"], "<b>00 - Classroom Setup</b>")))
+    try:
+        display_html(h, fallback_browser=False, framed=False)
     except Exception:
         pass

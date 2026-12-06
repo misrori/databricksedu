@@ -1,0 +1,22 @@
+[
+ {"q": "An Auto Loader stream has no explicit schema and no `schemaEvolutionMode`. A file with a new column lands. What happens on the next run?",
+  "o": ["The column is ignored and the stream succeeds", "The column goes to `_rescued_data` and the stream succeeds", "The stream stops with an error, saves a new schema version, and loads the column after a restart", "The stream fails on every run until someone edits the schema"],
+  "c": 2,
+  "e": "Without a schema the default mode is addNewColumns. It fails once on purpose, writes the evolved schema to the schema location, and the restarted stream includes the column."},
+ {"q": "Which mode keeps the table schema unchanged and still keeps the values of new columns?",
+  "o": ["`rescue`", "`none`", "`failOnNewColumns`", "`addNewColumns`"],
+  "c": 0,
+  "e": "rescue never evolves the schema; values of unknown columns are stored as JSON in _rescued_data, and the stream keeps running."},
+ {"q": "A Python Auto Loader stream reads CSV files with a header. Every column of the bronze table is STRING. Which option gives real types while still inferring?",
+  "o": ["`cloudFiles.schemaEvolutionMode = addNewColumns`", "`mergeSchema = true`", "`cloudFiles.useNotifications = true`", "`cloudFiles.inferColumnTypes = true`"],
+  "c": 3,
+  "e": "For CSV and JSON, Auto Loader infers STRING columns by default. inferColumnTypes makes it infer INT, DOUBLE, DATE and so on; schemaHints pin individual columns."},
+ {"q": "A file has `\"n/a\"` in a column the saved schema says is DOUBLE. The mode is addNewColumns. What happens?",
+  "o": ["A new STRING column is added", "The value becomes NULL and the original text is kept in `_rescued_data`", "The stream fails until the file is removed", "The column type changes to STRING"],
+  "c": 1,
+  "e": "Schema evolution is about new columns. A value that does not fit its type never changes the schema; it is rescued."},
+ {"q": "Where does Auto Loader keep the versions of the schema it inferred and evolved?",
+  "o": ["In the Delta table's properties", "In the landing folder, next to the files", "In `_schemas/` under the `cloudFiles.schemaLocation` folder", "In the SQL warehouse cache"],
+  "c": 2,
+  "e": "Each version is a file in <schemaLocation>/_schemas/ (0, 1, 2...). The schema location is often the same folder as the checkpoint."}
+]

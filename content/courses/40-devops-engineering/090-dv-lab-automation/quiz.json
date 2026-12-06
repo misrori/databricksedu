@@ -1,0 +1,57 @@
+[
+ {
+  "q": "A deploy script calls `w.jobs.create(name=\"retail_nightly\", ...)` every time it runs. After five runs, what is in the workspace?",
+  "o": [
+   "One job: create overwrites a job with the same name",
+   "Five jobs named retail_nightly: job names are not unique",
+   "An error from the second run on",
+   "One job with five versions"
+  ],
+  "c": 1,
+  "e": "Jobs are identified by job_id, not by name. An idempotent script looks the job up first (and updates or deletes it), or a bundle manages it."
+ },
+ {
+  "q": "You want to change the tags of an existing job and keep its run history. Which call fits?",
+  "o": [
+   "`w.jobs.delete` then `w.jobs.create`",
+   "`w.jobs.run_now` with new tags",
+   "`w.jobs.update` (or `w.jobs.reset`) on the same job_id",
+   "`w.jobs.submit`"
+  ],
+  "c": 2,
+  "e": "update changes the fields you send, reset replaces all settings. Both keep the job id and its history. Delete-and-create gives a new id."
+ },
+ {
+  "q": "In the SDK, `w.jobs.run_now(job_id=42)` returns at once. How do you wait for the run to finish?",
+  "o": [
+   "Call `.result()` on the returned waiter",
+   "Add `wait=True` to the job settings",
+   "It is impossible in the SDK; use the CLI",
+   "Call `time.sleep(600)`"
+  ],
+  "c": 0,
+  "e": "Long-running SDK calls return a waiter. `.result()` polls the run until it reaches a terminal state and returns the run object."
+ },
+ {
+  "q": "A notebook needs to call a REST endpoint the SDK has no method for. What is the simplest way that reuses the notebook's identity?",
+  "o": [
+   "Create a PAT and paste it into the notebook",
+   "Use `%sh curl`",
+   "Store your password in a secret scope",
+   "`w.api_client.do(\"GET\", \"/api/2.2/...\")`, or `requests` with `headers=w.config.authenticate()`"
+  ],
+  "c": 3,
+  "e": "The SDK client already knows how to authenticate. api_client.do sends any request with it, and config.authenticate() returns the header for other HTTP libraries."
+ },
+ {
+  "q": "Why does the lab put tags such as `project=retail` and `owner=<user>` on the job?",
+  "o": [
+   "Tags make the job run faster",
+   "Tags are required for serverless jobs",
+   "So runs and cost can be grouped by project and owner: billing usage records carry the job id, and the job's tags are in the system tables",
+   "Tags replace job permissions"
+  ],
+  "c": 2,
+  "e": "Usage in system.billing.usage carries usage_metadata.job_id; join it to system.lakeflow.jobs (which stores the job's tags) to attribute cost. On classic job compute the tags are also copied into custom_tags."
+ }
+]

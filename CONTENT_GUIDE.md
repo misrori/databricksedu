@@ -307,3 +307,125 @@ Five questions that test understanding, each with 4 options:
 ```
 
 `c` is the 0-based index of the correct option. Vary the position of the correct answer.
+
+---
+
+# Academy courses
+
+The website and `databricksedu.start()` open on the **Academy**: tracks (Data Engineering, Machine Learning,
+Generative AI) hold **courses** of about four hours. A course is installed in one call:
+
+```python
+%pip install databricksedu
+import databricksedu
+databricksedu.install_course("lakeflow-connect")            # optional: catalog="main", schema="my_lab"
+```
+
+That creates `/Workspace/Users/<you>/databricksedu/<Course title>/` with:
+
+```
+00 - Classroom Setup            run first: creates schema, volume, tables and raw files, shows a report
+01 - Lesson - <title>           one notebook per lesson (kind: lesson | demo)
+01L - Lab - <title>             the lesson's "## Exercise ..." sections, if any
+02 - Lab - <title>              a lesson of kind: lab (tasks with todo + solution cells, all in one notebook)
+...
+NN - Final Exam - <title>       kind: exam (exam tips + a long quiz)
+<files/...>                     anything under the course's files/ folder (pipeline sources, databricks.yml, tests)
+README.md
+```
+
+## Files of a course
+
+```
+content/academy.json                                  tracks: id, title, icon, desc, courses (ids, in order), exam, storyboards
+content/courses/<NN-course-id>/course.json            the course
+content/courses/<NN-course-id>/<NNN-slug>/module.md   a lesson of this course (same format as a library module)
+content/courses/<NN-course-id>/<NNN-slug>/quiz.json   its quiz (5 questions; 15-25 for kind: exam)
+content/courses/<NN-course-id>/files/...              optional workspace files copied next to the notebooks
+```
+
+`course.json`:
+
+```json
+{"title": "Data Ingestion with Lakeflow Connect", "short": "Lakeflow Connect", "icon": "🔌",
+ "level": "Beginner", "track": "data-engineering", "hours": 4,
+ "summary": "One or two sentences for the course card.",
+ "about": "Markdown: what the course is, who it is for.",
+ "outcomes": ["what you can do afterwards", "..."],
+ "prerequisites": ["..."],
+ "setup": {
+   "schema": "dbxedu_connect",                  default schema (the learner may change it)
+   "volume": "landing",                          default volume
+   "datasets": ["retail"],                       Delta tables created with data.create (seed 42)
+   "files": [{"dataset": "retail", "folder": "orders_csv", "fmt": "csv", "n_files": 3}],
+                                                 raw files: <volume>/<folder>/<table>/part_0001.csv ... + the small tables
+   "extra_files": [{"path": "raw/products_bad.csv", "text": "id,name,price\n1,Pen,$1.00\n"}],
+                                                 hand-written files (malformed rows, nested JSON, ...)
+   "notes": "Markdown shown in 00 - Classroom Setup: what we generated and why, which lesson uses what."},
+ "items": ["010-why-ingestion", "module:auto-loader-copy-into", "020-...", "990-final-exam"],
+ "storyboards": ["lakeflow-storyboard", "ingestion-storyboard"],
+ "exam": "exam-data-engineer-associate"}
+```
+
+`items` are lesson folders of the course, or `module:<id>` to reuse a library module as it is. Lesson ids
+(folder name without the number) must be unique across the whole site: prefix them (`lc-`, `lj-`, `sdp-`, `dv-`).
+
+Lesson front matter adds `kind`: `lesson` (default), `demo`, `lab` or `exam`.
+
+## Runnable cells in a course
+
+Every installed notebook starts with a visible, explained setup cell generated from `setup`:
+
+```python
+CATALOG, SCHEMA, VOLUME = None, "dbxedu_connect", "landing"
+DA = classroom.connect(CATALOG, SCHEMA, VOLUME, course="lakeflow-connect")   # schema + volume, USE them
+DA.tables("retail")                                  # Delta tables (kept if they exist)
+DA.files("retail", folder="orders_csv", n_files=3)   # raw files in the volume (kept if they exist)
+DA.hand_made_files()                                 # setup.extra_files
+```
+
+So when your first cell runs you can rely on:
+
+- `CATALOG`, `SCHEMA`, `VOLUME` (names), `VOLUME_PATH` (`/Volumes/<catalog>/<schema>/<volume>`), `spark`, `data`
+- the current catalog and schema are set: **use plain table names**
+- the tables of `setup.datasets`, and the files of `setup.files` / `setup.extra_files` under `VOLUME_PATH`
+- `DA.path("orders_csv", "fact_orders")` a path in the volume, `DA.checkpoint("lc_orders")` a checkpoint folder,
+  `DA.land("orders_csv", n_files=1)` drops NEW files into a landing folder (new rows, new ids), `DA.table("x")`
+  the fully qualified name.
+
+Do **not** use a ```` ```dataset ```` block in course lessons (the setup does that). Library modules used with
+`module:` keep theirs; in a course their data cells are replaced automatically.
+
+A course may create jobs, pipelines and other workspace objects through the Databricks SDK
+(`from databricks.sdk import WorkspaceClient; w = WorkspaceClient()` works in a notebook without a token) when that
+is the point of the lesson. Name them with a prefix and the user (`f"dbxedu_lj_{user}_nightly"`), make the cell
+re-runnable (find and update, or delete then create) and add a clean-up cell. Anything that needs an admin or a
+paid endpoint stays display-only.
+
+## Interactive simulators in a lesson: the `sim` block
+
+````markdown
+```sim delta-storyboard#sim
+title: Delta table simulator
+height: 680
+caption: Run CREATE TABLE, INSERT and DELETE, then open the JSON commit and the Parquet file.
+```
+````
+
+It embeds one frame of a storyboard (`site/extras/<storyboard>/`, frame id from its scenes) in an iframe: in the
+slides, the document view and the notebook. Use it under the Markdown that explains the idea: explain, then let
+the learner play. The build checks that the storyboard and the frame exist.
+
+## Exam tips
+
+`> 🎯 **Exam tip:** ...` renders as an orange exam callout. Put one or two in a lesson where the exam likes to trick
+people. The course ends with a lesson of `kind: exam`: a short "what the exam asks about this topic" section,
+traps, and a quiz.json of 15-25 exam-style questions (scenario questions, one right answer, a teaching explanation).
+
+Validate a course (writes nothing): `python3 tools/build.py --check content/courses/<NN-course-id>`.
+
+## Shared helper cell of a course
+
+Put `<!--HELPERS-->` on its own line in a lesson to insert `content/courses/<NN-course-id>/helpers.py` there as a
+runnable Python cell (one source for every lesson that needs it, e.g. `make_pipeline`, `run_pipeline`,
+`find_pipeline` in the Declarative Pipelines course). The build fails if the course has no `helpers.py`.

@@ -1,0 +1,22 @@
+[
+ {"q": "What is the path of the file `orders.csv` in the volume `landing` of schema `bronze` in catalog `shop`?",
+  "o": ["`/shop/bronze/landing/orders.csv`", "`/Volumes/shop/bronze/landing/orders.csv`", "`dbfs:/Volumes/landing/orders.csv`", "`s3://shop.bronze.landing/orders.csv`"],
+  "c": 1,
+  "e": "Volume paths always have the form /Volumes/<catalog>/<schema>/<volume>/<path>."},
+ {"q": "You drop an external volume. What happens to its files?",
+  "o": ["They are deleted at once", "They are deleted after 7 days", "They stay in the cloud storage location", "They move to the managed storage"],
+  "c": 2,
+  "e": "Dropping an external volume (or table) removes only the Unity Catalog object. The files at the external location stay."},
+ {"q": "Which privilege lets a user read files in a volume?",
+  "o": ["SELECT", "READ VOLUME", "USE STORAGE", "READ FILES ON CATALOG"],
+  "c": 1,
+  "e": "Volumes have their own privileges: READ VOLUME and WRITE VOLUME, plus USE CATALOG and USE SCHEMA on the parents."},
+ {"q": "Why does ``SELECT * FROM csv.`/Volumes/.../suppliers.csv` `` give one wrong column for a pipe-delimited file?",
+  "o": ["Volumes do not support CSV", "Path queries take no options, so the default comma delimiter is used", "The file needs to be converted to Parquet first", "The header row is missing"],
+  "c": 1,
+  "e": "Querying by path uses default options. For a different delimiter, a header or a schema use read_files with options."},
+ {"q": "In object storage, what is a folder?",
+  "o": ["A real directory with its own metadata", "A prefix shared by object keys", "A separate bucket", "A Delta table"],
+  "c": 1,
+  "e": "Object stores are flat: a key like landing/orders/part_1.csv just contains slashes. Listing a folder means listing all keys with a prefix."}
+]

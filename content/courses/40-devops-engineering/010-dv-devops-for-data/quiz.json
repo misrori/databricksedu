@@ -1,0 +1,22 @@
+[
+ {"q": "A teammate edits the notebook that the production job runs, directly in the production folder. What is the main problem?",
+  "o": ["Notebooks cannot be scheduled", "The change has no review, no test and no easy way back", "It makes the job slower", "Production notebooks are read-only"],
+  "c": 1,
+  "e": "A hand edit in prod skips the Git history, the tests and the review. When it breaks, nobody knows what changed or how to roll it back."},
+ {"q": "Which check belongs to **testing the data** rather than testing the code?",
+  "o": ["`clean_orders` drops a TEST order from three hand-made rows", "`order_size(100.0)` returns 'medium'", "The schema of `parse_raw_orders` has `quantity INT`", "Every `product_id` in last night's silver table exists in `dim_product`"],
+  "c": 3,
+  "e": "A foreign key check on real tables after a load tests the data that arrived. The other three are unit tests of the code on hand-made rows."},
+ {"q": "Why do the functions in `retail_etl.transforms` not read or write tables?",
+  "o": ["So that a test can call them with a few hand-made rows and no real data", "Because workspace files cannot use `spark`", "Because serverless compute forbids writes from modules", "To make them run faster in production"],
+  "c": 0,
+  "e": "Pure functions take DataFrames and return DataFrames. A unit test builds the input in memory, calls the function and compares the output."},
+ {"q": "Who should deploy the retail job to production?",
+  "o": ["The developer who wrote the change, with their personal token", "Any workspace admin, from the Jobs UI", "A CI/CD workflow, as a service principal, after the tests and an approval", "Nobody: production jobs are created once and never changed"],
+  "c": 2,
+  "e": "A machine identity deploys a reviewed, tested version. The deployment does not depend on one person, and every release is repeatable."},
+ {"q": "A release to prod breaks the nightly job. With the habits of this course, what is the quickest safe fix?",
+  "o": ["Edit the job in the UI until it works", "Redeploy the previous tagged version of the bundle", "Restore the tables with VACUUM", "Delete the job and wait for the next release"],
+  "c": 1,
+  "e": "Because every release is a Git tag deployed by CI, rolling back means deploying the previous tag. Then you fix the bug on a branch, with a test."}
+]

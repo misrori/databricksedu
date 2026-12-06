@@ -1,0 +1,22 @@
+[
+ {"q": "Which SQL statement creates an incrementally loaded table from a folder of JSON files?",
+  "o": ["`CREATE TABLE t AS SELECT * FROM read_files('/Volumes/...', format => 'json')`", "`CREATE OR REFRESH STREAMING TABLE t AS SELECT * FROM STREAM read_files('/Volumes/...', format => 'json')`", "`CREATE MATERIALIZED VIEW t AS SELECT * FROM json.\\`/Volumes/...\\``", "`COPY INTO t FROM STREAM '/Volumes/...'`"],
+  "c": 1,
+  "e": "A streaming table over STREAM read_files uses Auto Loader and loads only new files on each refresh. Without STREAM, read_files is a batch read."},
+ {"q": "Which option sets the file format of an Auto Loader stream in Python?",
+  "o": ["`.format(\"json\")`", "`.option(\"cloudFiles.format\", \"json\")`", "`.option(\"fileFormat\", \"json\")`", "`.option(\"format\", \"json\")`"],
+  "c": 1,
+  "e": "The source format is cloudFiles; the format of the files is the cloudFiles.format option."},
+ {"q": "An Auto Loader stream with `trigger(availableNow=True)` is run by a job every hour. What does each run do?",
+  "o": ["Re-reads every file", "Processes all files that arrived since the last run, then stops", "Starts a stream that never stops", "Loads one file per run"],
+  "c": 1,
+  "e": "availableNow processes everything available at the start, possibly in several batches, and stops. That is incremental batch."},
+ {"q": "Someone deletes the checkpoint folder of an Auto Loader stream and runs it again. What happens?",
+  "o": ["The stream fails", "Only new files are loaded", "Every file in the source folder is loaded again, creating duplicates", "The table is emptied"],
+  "c": 2,
+  "e": "The checkpoint is the stream's memory of loaded files. Without it the stream starts from scratch and appends every file again."},
+ {"q": "What does `cloudFiles.schemaLocation` store?",
+  "o": ["The target table", "The inferred schema and its versions", "The list of failed files", "The cluster configuration"],
+  "c": 1,
+  "e": "Auto Loader infers the schema once and keeps it, with later versions after evolution, in the schema location. The checkpoint stores progress."}
+]

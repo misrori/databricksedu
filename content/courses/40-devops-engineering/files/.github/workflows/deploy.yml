@@ -1,0 +1,85 @@
+# CI/CD for the retail project (GitHub Actions).
+#   pull request to main  -> unit tests + bundle validate
+#   push to main          -> unit tests + deploy to staging + run the job there
+#   tag v*  (v1.4.0)      -> unit tests + deploy to prod, after a required reviewer approves
+#
+# Setup once in GitHub (Settings > Environments): environments "staging" and "production"
+# ("production" with required reviewers), each with
+#   variable DATABRICKS_HOST            https://<workspace>.cloud.databricks.com
+#   secret   DATABRICKS_CLIENT_ID       application id of the service principal
+#   secret   DATABRICKS_CLIENT_SECRET   an OAuth secret of that service principal
+# The CLI reads these environment variables: OAuth machine-to-machine, no personal token.
+name: retail_project CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: retail_project
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4          # local Spark needs a JVM
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -v                         # pytest.ini: pythonpath = src, testpaths = tests
+
+  validate:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle validate -t staging
+
+  deploy-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle deploy -t staging
+      - run: databricks bundle run -t staging retail_job      # smoke run: fails the workflow if the job fails
+
+  deploy-prod:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production                                     # waits for a required reviewer
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle deploy -t prod --var="cicd_sp=${{ secrets.DATABRICKS_CLIENT_ID }}"
