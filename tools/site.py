@@ -30,6 +30,11 @@ def main(out="_site"):
         for m in c["modules"]:
             (md / ("%s.md" % m["id"])).write_text(catalog.notebook_bundle(m["id"])["md"], encoding="utf-8")
             n += 1
+    for c in catalog.courses():                      # the lessons of the academy courses
+        for it in c["items"]:
+            if it.get("local") and not (md / ("%s.md" % it["id"])).exists():
+                (md / ("%s.md" % it["id"])).write_text(catalog.notebook_bundle(it["id"])["md"], encoding="utf-8")
+                n += 1
     (out / ".nojekyll").write_text("", encoding="utf-8")
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print("site: %s (%d modules, %d extras, %.1f MB)" % (out, n, len(app.EXTRAS), size / 1e6))
