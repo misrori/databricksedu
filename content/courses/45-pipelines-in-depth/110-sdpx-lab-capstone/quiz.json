@@ -1,0 +1,17 @@
+[
+ {"q": "In the capstone, the three rules on `sdpx_lab_readings_checked` have no `ON VIOLATION` clause. Why?",
+  "o": ["Warn-only rules are faster than drop rules", "Every row must reach the table so the flag can route it; the rules only add per-rule metrics", "ON VIOLATION is not allowed on a table filled by a flow", "Drop rules would also drop the rows from bronze"], "c": 1,
+  "e": "With DROP ROW or FAIL UPDATE, bad rows would be gone before the quarantine sees them. The rules stay WARN for the numbers in the UI; the is_quarantined flag does the routing."},
+ {"q": "A teammate writes the flag as `NOT (device_id IS NOT NULL AND temperature BETWEEN -60 AND 60)`. A reading has a device but no temperature. Where does it end up?",
+  "o": ["In the quarantine", "In the valid table", "In neither table: the flag is NULL, so neither WHERE is_quarantined nor WHERE NOT is_quarantined matches it", "The update fails"], "c": 2,
+  "e": "TRUE AND NULL is NULL, and NOT NULL is NULL. A WHERE clause keeps only TRUE, so the row matches neither side and bronze no longer equals valid + quarantine. coalesce(..., FALSE) prevents it."},
+ {"q": "After `DA.land(\"iot_us\")` and an update, the event log shows about 3,000 rows for `sdpx_lab_us_flow` and none for `sdpx_lab_eu_flow`. Why?",
+  "o": ["The EU flow failed silently", "Each flow has its own checkpoint, and only the US folder had a new file", "The EU flow runs only on full refresh", "Bronze accepts one flow per update"], "c": 1,
+  "e": "A flow's checkpoint remembers which files it has read. The EU folder had no new file, so the EU flow had nothing to write."},
+ {"q": "Next week a device is moved to another site and `devices` is updated. What happens to its readings in `sdpx_lab_readings_valid`?",
+  "o": ["All its readings are re-joined to the new site at the next update", "New readings get the new site; readings already written keep the old one until the table is fully refreshed", "The update fails because the static table changed", "Its readings move to the quarantine"], "c": 1,
+  "e": "In a stream-static join only the stream side is incremental. The static table is read at the start of each update and applied to the new rows only."},
+ {"q": "A third region, APAC, must be added to the bronze table. What is the right change?",
+  "o": ["Add a UNION ALL branch to the EU flow's query", "Add a new CREATE FLOW into sdpx_lab_readings_bronze and run a normal update", "Rename both flows so they include APAC, then full refresh", "Create a second bronze table and a UNION view"], "c": 1,
+  "e": "A new flow starts from the beginning of its own folder while the existing flows keep their checkpoints. No full refresh and no reprocessing of EU or US files."}
+]

@@ -10,6 +10,7 @@ Conventions understood in a module.md (see CONTENT_GUIDE.md):
   ```viz <type>                  animated visualization (flow, files, table, code, compare, timeline, layers, tree, html)
   ```dataset <name>              the "generate data -> pick catalog.schema -> CREATE TABLE" setup block
   ```sim <storyboard>#<scene>    an interactive storyboard frame (simulator) in an iframe; body: title/height/caption
+  ```docs                       links to the official docs, one 'Title | https://...' per line ('tour: ...' = product tour)
   **The one idea to remember:**  highlighted idea card
   > quote                        callout card
   - ❌ ... / - ✅ ...             red / green list items
@@ -163,23 +164,44 @@ def md_to_html(text, datasets=None):
         lang = info[0] if info else ""
         tag = info[1] if len(info) > 1 else ""
         if lang == "viz":
-            stash.append(viz_html(tag, m.group(2)))
+            stash.append(viz_html(tag, m.group(2)) + legend_html(m.group(2)))      # the key right under the cards
         elif lang == "dataset":
             stash.append(datasets[tag] if datasets is not None else "")
         elif lang == "sim":
             stash.append(sim_html(tag, m.group(2)))
+        elif lang == "docs":
+            stash.append(docs_html(m.group(2)))
         else:
             stash.append(code_html(m.group(2), lang, tag))
         return "\n\nDBXBLOCK%dX\n\n" % (len(stash) - 1)
 
     text = FENCE.sub(repl, text)
     out = markdown.markdown(text, extensions=["tables", "sane_lists"], output_format="html")
-    out = re.sub(r"<p>DBXBLOCK(\d+)X</p>", lambda m: stash[int(m.group(1))], out)
-    return enhance(out)
+    out = enhance(out)
+    key = legend_html(text)                    # marks in lists and tables: the key under the last such list/table
+    if key:
+        last = max(out.rfind(k) for k in ("✅", "❌", "⚠️"))
+        end = [e for e in (out.find(t, last) for t in ("</ul>", "</ol>", "</table></div>")) if e >= 0]
+        if end:
+            at = min(end) + len(next(t for t in ("</ul>", "</ol>", "</table></div>") if out.find(t, last) == min(end)))
+            out = out[:at] + key + out[at:]
+        else:
+            out += key
+    return re.sub(r"<p>DBXBLOCK(\d+)X</p>", lambda m: stash[int(m.group(1))], out)
+
+
+def legend_html(text):
+    """A one-line key under a block that marks things with ✅ / ❌ / ⚠️ (code is not counted)."""
+    keys = [(k, v) for k, v in (("✅", "a strength, or the right choice"), ("❌", "a drawback, a pitfall or the wrong choice"),
+                                ("⚠️", "works, but watch out")) if k in text]
+    if not keys:
+        return ""
+    return ('<div class="legend">%s</div>'
+            % " · ".join('<span><b>%s</b> %s</span>' % (k, v) for k, v in keys))
 
 
 def split_blocks(section_md):
-    """[('md', text) | ('run'|'todo', lang, code) | ('dataset', name)] in order."""
+    """[('md', text) | ('run'|'todo', lang, code) | ('dataset', name) | ('sim', target, body)] in order."""
     out, pos = [], 0
     for m in FENCE.finditer(section_md):
         info = m.group(1).strip().split()
@@ -187,6 +209,8 @@ def split_blocks(section_md):
         tag = info[1] if len(info) > 1 else ""
         if lang == "dataset":
             block = ("dataset", tag)
+        elif lang == "sim":
+            block = ("sim", tag, m.group(2))
         elif tag in ("run", "todo") and lang in ("python", "sql"):
             block = (tag, lang, m.group(2).rstrip("\n"))
         else:
@@ -231,6 +255,62 @@ def parse_sim(target, body):
         raise VizError("sim block: height must be a number of pixels")
     return {"board": board, "scene": scene, "title": opts.get("title", ""), "height": max(360, min(height, 1100)),
             "caption": opts.get("caption", "")}
+
+
+# ------------------------------------------------------------------ links to the official docs
+DOCS_HOSTS = ("https://docs.databricks.com/", "https://www.databricks.com/", "https://learn.microsoft.com/",
+              "https://spark.apache.org/docs/", "https://docs.delta.io/", "https://mlflow.org/docs/",
+              "https://github.com/databricks/", "https://docs.pytest.org/", "https://docs.github.com/")
+
+
+def parse_docs(body):
+    """'Title | https://...' lines (a 'tour:' prefix marks a product tour) -> [(kind, title, url)]."""
+    out = []
+    for line in body.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        kind = "docs"
+        if line.lower().startswith("tour:"):
+            kind, line = "tour", line[5:].strip()
+        if "|" not in line:
+            raise VizError("docs block lines look like 'Auto Loader | https://docs.databricks.com/...': %r" % line)
+        title, url = [x.strip() for x in line.rsplit("|", 1)]
+        if not title or not url.startswith(DOCS_HOSTS):
+            raise VizError("docs block: %r is not an official docs link (allowed: %s)" % (url, ", ".join(DOCS_HOSTS)))
+        out.append((kind, title, url))
+    if not out:
+        raise VizError("docs block is empty")
+    return out
+
+
+def docs_html(body):
+    links = parse_docs(body)
+    chips = "".join('<a class="doc%s" href="%s" target="_blank" rel="noopener">%s %s ↗</a>'
+                    % (" tour" if k == "tour" else "", _html.escape(u, quote=True), "🎬" if k == "tour" else "📘",
+                       md_inline(t)) for k, t, u in links)
+    tag = "Docs &amp; tour" if any(k == "tour" for k, _, _ in links) else "Official docs"
+    return '<div class="docs"><span class="docs-tag">%s</span>%s</div>' % (tag, chips)
+
+
+SIMS_USED = set()             # storyboards that sim blocks point to; build.py packs them for notebooks
+
+
+def sim_cell_md(target, body):
+    """The text cell above a notebook simulator: what it is and a link to the full board."""
+    d = parse_sim(target, body)
+    full = "%sextras/%s/#%s" % (SITE_URL, d["board"], d["scene"])
+    return ('<div class="simbox"><div class="simhead"><span class="simtag">🎮 Try it</span><b>%s</b>'
+            '<a href="%s" target="_blank">open full screen ↗</a></div>%s</div>'
+            % (md_inline(d["title"] or "Interactive simulator"), full,
+               '<div class="simcap">%s The next cell opens it right here.</div>' % md_inline(d["caption"]) if d["caption"]
+               else '<div class="simcap">Run the next cell: the simulator opens right here in the notebook.</div>'))
+
+
+def sim_cell_code(target, body):
+    d = parse_sim(target, body)
+    SIMS_USED.add(d["board"])
+    return 'import databricksedu\n\ndatabricksedu.sim("%s#%s", height=%d)' % (d["board"], d["scene"], d["height"])
 
 
 def sim_html(target, body):

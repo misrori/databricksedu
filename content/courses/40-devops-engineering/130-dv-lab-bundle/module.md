@@ -28,6 +28,11 @@ tags: [Lab, Declarative Automation Bundles, Targets, Bundles in the workspace, D
            {"label": "Run", "focus": [1, 2], "note": "Task 6: the nightly job runs unit tests, ingest, checks and the gold pipeline in your schema."}]}
 ```
 
+```docs
+What are Declarative Automation Bundles? | https://docs.databricks.com/aws/en/dev-tools/bundles/
+tour: Declarative Automation Bundles (DAB) | https://www.databricks.com/resources/demos/tours/data-engineering/databricks-asset-bundles
+```
+
 ## 🧰 Before you start
 
 Run this cell. It finds your copy of `retail_project` and loads its YAML.
@@ -69,6 +74,10 @@ except Exception as e:
     print("catalog dev is not available:", type(e).__name__)
 ```
 
+```docs
+Substitutions and variables | https://docs.databricks.com/aws/en/dev-tools/bundles/variables
+```
+
 ## Task 2: add a personal target
 
 `targets:` is the last block of `databricks.yml`, so you can append a target to the end of the file. Add `personal` with `mode: development` and the variables `catalog` and `schema` set to your `CATALOG` and `SCHEMA`. Make the cell safe to re-run.
@@ -93,6 +102,11 @@ text += f"""
 open(BUNDLE_YML, "w").write(text)
 root = yaml.safe_load(open(BUNDLE_YML))
 print(root["targets"]["personal"])
+```
+
+```docs
+Bundle configuration (targets) | https://docs.databricks.com/aws/en/dev-tools/bundles/settings
+Deployment modes | https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes
 ```
 
 ## Task 3: add a job as a new resource file
@@ -138,6 +152,11 @@ print("resources:", sorted(os.path.basename(f) for f in glob.glob(f"{PROJECT}/re
 print("undeclared variables:", sorted(used - set(root["variables"])) or "none")
 ```
 
+```docs
+Bundle configuration (include) | https://docs.databricks.com/aws/en/dev-tools/bundles/settings
+Bundle resources | https://docs.databricks.com/aws/en/dev-tools/bundles/resources
+```
+
 ## Task 4: deploy from the workspace
 
 This step happens in the UI (or a terminal), not in a cell:
@@ -154,6 +173,11 @@ databricks bundle summary  -t personal
 ```
 
 Predict before you look: what are the three names, and is the 03:00 schedule active?
+
+```docs
+Deploy bundles from the workspace | https://docs.databricks.com/aws/en/dev-tools/bundles/workspace-deploy
+bundle command group | https://docs.databricks.com/aws/en/dev-tools/cli/bundle-commands
+```
 
 ## Task 5: verify what the bundle created
 
@@ -179,6 +203,11 @@ print(root_path, "exists:", os.path.exists(root_path))
 print(mine or "nothing yet: deploy first (Task 4)")
 ```
 
+```docs
+Deployment modes | https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes
+Databricks SDK for Python | https://docs.databricks.com/aws/en/dev-tools/sdk-python
+```
+
 ## Task 6: run the nightly job
 
 Run your `[dev …] retail_nightly` and wait. It runs the unit tests, the ingest, the quality checks and the gold pipeline, all in your schema. Expect five to ten minutes.
@@ -200,6 +229,11 @@ display(spark.table("revenue_by_category"))
 ```
 
 `bundle run -t personal retail_job` does the same from the CLI. Now change the job's `description` in `resources/retail_job.yml`, deploy again and check that the job id stays the same.
+
+```docs
+bundle command group | https://docs.databricks.com/aws/en/dev-tools/cli/bundle-commands
+Monitor Lakeflow Jobs | https://docs.databricks.com/aws/en/jobs/monitor
+```
 
 ## Task 7: clean up
 
@@ -224,6 +258,10 @@ print("personal" in yaml.safe_load(open(BUNDLE_YML))["targets"])   # False
 # for name, jid in mine.items(): w.jobs.delete(jid)
 # for p in w.pipelines.list_pipelines(filter="name LIKE '[dev %retail_gold'"): w.pipelines.delete(p.pipeline_id)
 # spark.sql("DROP MATERIALIZED VIEW IF EXISTS revenue_by_category"); spark.sql("DROP MATERIALIZED VIEW IF EXISTS daily_revenue")
+```
+
+```docs
+bundle command group | https://docs.databricks.com/aws/en/dev-tools/cli/bundle-commands
 ```
 
 ## 🏁 What you practised

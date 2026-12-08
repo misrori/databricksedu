@@ -43,6 +43,10 @@ for name in sorted(os.listdir(folder)):
 # 3. November has an extra column promo, and one date is written 01.11.2026
 ```
 
+```docs
+Work with files in volumes | https://docs.databricks.com/aws/en/volumes/volume-files
+```
+
 ## Task 2: preview the whole folder
 
 Read the **folder** (not one file) with `read_files`: CSV, header, the right delimiter. Then run `DESCRIBE QUERY` on the same statement.
@@ -61,6 +65,11 @@ DESCRIBE QUERY
 SELECT * FROM read_files(vol || '/raw/price_lists', format => 'csv', sep => ';', header => true);
 ```
 
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+CSV files | https://docs.databricks.com/aws/en/query/formats/csv
+```
+
 ## Task 3: pin the types
 
 Add schema hints so that `list_price` is a DOUBLE and `valid_from` a DATE. Show only the rows with something in `_rescued_data`.
@@ -76,6 +85,11 @@ SELECT product_id, valid_from, list_price, _rescued_data
 FROM read_files(vol || '/raw/price_lists', format => 'csv', sep => ';', header => true,
                 schemaHints => 'list_price DOUBLE, valid_from DATE')
 WHERE _rescued_data IS NOT NULL;
+```
+
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+Rescued data column | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
 ```
 
 ## Task 4: create the bronze table
@@ -102,6 +116,11 @@ SELECT source_file, count(*) AS row_count, count_if(_rescued_data IS NOT NULL) A
 FROM lc_price_lists_bronze GROUP BY source_file ORDER BY source_file;
 ```
 
+```docs
+CREATE TABLE [USING] | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-table-using
+File metadata column | https://docs.databricks.com/aws/en/ingestion/file-metadata-column
+```
+
 ## Task 5: how much would you have lost?
 
 Run the Task 4 SELECT with a full `schema` (all five columns) and **no** `rescuedDataColumn`. Count the rows with a NULL `list_price`, and compare with the bronze table.
@@ -117,6 +136,11 @@ Run the Task 4 SELECT with a full `schema` (all five columns) and **no** `rescue
 SELECT count_if(list_price IS NULL) AS null_prices, count_if(valid_from IS NULL) AS null_dates
 FROM read_files(vol || '/raw/price_lists', format => 'csv', sep => ';', header => true,
                 schema => 'product_id INT, valid_from DATE, list_price DOUBLE, currency STRING, promo STRING');
+```
+
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+Rescued data column | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
 ```
 
 ## Task 6 (challenge): repair in a query
@@ -139,6 +163,12 @@ ORDER BY source_file, product_id;
 
 -- Clean up when you are done
 -- DROP TABLE lc_price_lists_bronze;
+```
+
+```docs
+try_cast | https://docs.databricks.com/aws/en/sql/language-manual/functions/try_cast
+try_to_date | https://docs.databricks.com/aws/en/sql/language-manual/functions/try_to_date
+Query JSON strings | https://docs.databricks.com/aws/en/semi-structured/json
 ```
 
 ## 🏁 What you practised

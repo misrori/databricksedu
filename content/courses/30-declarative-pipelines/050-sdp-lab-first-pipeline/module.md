@@ -38,6 +38,11 @@ display(spark.sql(f"""
 
 Write down the numbers. Before you build anything: how many rows do you expect in silver?
 
+```docs
+Load data in pipelines | https://docs.databricks.com/aws/en/ldp/load
+read_files function | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+```
+
 ## 🧩 Task 1: bronze
 
 Make `sdp_lab_readings_bronze` read every new readings file **exactly once**. Two `<FILL_IN>`s: the dataset type and the keyword that makes the source a stream.
@@ -54,6 +59,10 @@ AS SELECT *, _metadata.file_name AS source_file
 FROM STREAM read_files('${source}/iot/readings', format => 'json');
 ```
 
+```docs
+CREATE STREAMING TABLE (pipelines) | https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-create-streaming-table
+```
+
 ## 🧩 Task 2: reference data
 
 `devices.json` and `sites.json` are small lists that are **replaced**, not appended. Choose the dataset type for `sdp_lab_devices` and `sdp_lab_sites`.
@@ -66,6 +75,10 @@ FROM read_files('${source}/iot/devices', format => 'json');
 CREATE OR REFRESH MATERIALIZED VIEW sdp_lab_sites
 AS SELECT site_id, site_name, country
 FROM read_files('${source}/iot/sites', format => 'json');
+```
+
+```docs
+CREATE MATERIALIZED VIEW (pipelines) | https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-create-materialized-view
 ```
 
 ## 🧩 Task 3: silver with three rules
@@ -90,6 +103,10 @@ AS SELECT reading_id, device_id,
 FROM STREAM(sdp_lab_readings_bronze);
 ```
 
+```docs
+Manage data quality with expectations | https://docs.databricks.com/aws/en/ldp/expectations
+```
+
 ## 🧩 Task 4: gold
 
 `sdp_lab_temp_by_type`: one row per `device_type` with `readings` (count) and `avg_temperature` (rounded to 2 decimals). Join silver to `sdp_lab_devices`. Which dataset type fits an aggregate?
@@ -100,6 +117,10 @@ AS SELECT d.device_type, count(*) AS readings, round(avg(r.temperature), 2) AS a
 FROM sdp_lab_readings_silver AS r
 JOIN sdp_lab_devices AS d ON r.device_id = d.device_id
 GROUP BY d.device_type;
+```
+
+```docs
+Materialized views | https://docs.databricks.com/aws/en/ldp/concepts/materialized-views
 ```
 
 ## 🧩 Task 5: create, dry run, run
@@ -118,6 +139,10 @@ lab_id = make_pipeline("lab_iot", ...)
 lab_id = make_pipeline("lab_iot", "lab_iot")          # or "lab_iot_solution"
 if run_pipeline(lab_id, validate_only=True) == "COMPLETED":
     run_pipeline(lab_id)
+```
+
+```docs
+Run a pipeline update | https://docs.databricks.com/aws/en/ldp/updates
 ```
 
 ## 🧩 Task 6: check the results
@@ -153,6 +178,10 @@ display(spark.sql("SELECT * FROM sdp_lab_temp_by_type ORDER BY device_type"))
 ```
 
 Bronze read only the new file (about 5,000 rows); the counts of the first file did not change. Gold is a materialized view: its numbers now cover **all** clean readings of both files.
+
+```docs
+How do pipelines refresh? | https://docs.databricks.com/aws/en/ldp/concepts/refresh
+```
 
 ## 🧹 Clean-up
 

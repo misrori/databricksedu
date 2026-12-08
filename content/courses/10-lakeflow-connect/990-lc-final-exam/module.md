@@ -26,6 +26,10 @@ The Data Engineer Associate exam guide has a section on development and ingestio
 
 Check the current exam guide on the Databricks certification site: topics and weights are revised from time to time.
 
+```docs
+Data Engineer Associate certification | https://www.databricks.com/learn/certification/data-engineer-associate
+```
+
 ## 🧭 The decision map
 
 ```viz flow

@@ -106,6 +106,15 @@
 /* exam tips */
 .dbx blockquote.callout.exam{background:linear-gradient(135deg,#FFF4E5,#FFFAF2);border-color:#F6C98B;color:#5A3A0A}
 .dbx blockquote.callout.exam:before{content:"🎯"}
+.dbx .legend { margin: 6px 0 14px; font-size: 12.5px; color: #64748b; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.dbx .legend b { font-weight: 400; }
+
+.dbx .docs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 16px; padding: 8px 12px; border: 1px dashed #CBD5E1; border-radius: 12px; background: #F8FAFC; }
+.dbx .docs .docs-tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #64748b; margin-right: 2px; }
+.dbx .docs a.doc { font-size: 13px; text-decoration: none; color: #1B3139; background: #fff; border: 1px solid #E2E8F0; border-radius: 999px; padding: 3px 10px; }
+.dbx .docs a.doc:hover { border-color: #2272B4; color: #2272B4; }
+.dbx .docs a.doc.tour { border-color: #FFB4A8; background: #FFF4F2; }
+
 /* ---------- visualizations ---------- */
 @keyframes vzPop{0%{opacity:0;transform:scale(.92) translateY(8px)}60%{transform:scale(1.03)}100%{opacity:1;transform:none}}
 @keyframes vzDot{0%{left:-6px;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:100%;opacity:0}}

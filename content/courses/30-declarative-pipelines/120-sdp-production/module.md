@@ -25,6 +25,10 @@ tags: [Declarative Pipelines, Production mode, Lakeflow Jobs, Permissions, Run a
 ]}
 ```
 
+```docs
+Production readiness for pipelines | https://docs.databricks.com/aws/en/ldp/best-practices/production-readiness
+```
+
 ## 🧰 Helpers
 
 <!--HELPERS-->
@@ -58,6 +62,11 @@ print("development:", spec.development, "| continuous:", spec.continuous, "| not
 ```
 
 > `make_pipeline` sends the whole settings document again. If you call it after this cell, the pipeline is back in development mode.
+
+```docs
+Run a pipeline update | https://docs.databricks.com/aws/en/ldp/updates
+Configure pipelines | https://docs.databricks.com/aws/en/ldp/configure-pipeline
+```
 
 ## ⏰ Schedule it with a job
 
@@ -100,6 +109,12 @@ print(f"{w.config.host}/jobs/{job_id}")
  ]}
 ```
 
+```docs
+Pipeline task for jobs | https://docs.databricks.com/aws/en/jobs/tasks/pipeline
+Run jobs on a schedule | https://docs.databricks.com/aws/en/jobs/scheduled
+tour: Lakeflow Jobs (Databricks Workflows) | https://www.databricks.com/resources/demos/tours/data-engineering/databricks-workflows
+```
+
 ## ▶️ Run the job once
 
 ⏳ About 3 to 5 minutes. The job starts an update of the pipeline, in production mode now, and waits for it.
@@ -124,6 +139,11 @@ ORDER BY u.started DESC LIMIT 5;
 
 The newest update was started by the job (`cause` should be `JOB_TASK`); the earlier ones came from API calls in the course notebooks.
 
+```docs
+Run a job now | https://docs.databricks.com/aws/en/jobs/run-now
+Monitor Lakeflow Jobs | https://docs.databricks.com/aws/en/jobs/monitor
+```
+
 ## 🎮 A whole night of Lakeflow
 
 A job runs an ingestion, a declarative pipeline and a dashboard refresh. Step through one night and see where to look the next morning.
@@ -147,6 +167,10 @@ When minutes matter, set `continuous: true` instead of scheduling. The pipeline 
 ```
 
 The configuration key `pipelines.trigger.interval` (for example `'1 minute'`) controls how often a continuous pipeline checks for new data; it can also be set as a table property on a single dataset.
+
+```docs
+Triggered vs. continuous pipeline mode | https://docs.databricks.com/aws/en/ldp/concepts/pipeline-mode
+```
 
 ## 🔐 Who may do what, and as whom
 
@@ -179,6 +203,11 @@ GRANT SELECT ON TABLE sdp_retail_event_log TO `data-team`;    -- the monitoring 
 ```
 
 > 🎯 **Exam tip:** **run as** decides whose privileges an update uses; **pipeline permissions** decide who may view, run or edit the pipeline; **Unity Catalog grants** decide who may read its tables. Three different questions.
+
+```docs
+Identities, permissions and privileges for pipelines | https://docs.databricks.com/aws/en/ldp/privileges
+Use Unity Catalog with pipelines | https://docs.databricks.com/aws/en/ldp/unity-catalog
+```
 
 ## 🧹 Clean-up: every course pipeline
 

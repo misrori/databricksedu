@@ -29,6 +29,10 @@ Lakeflow is the data engineering family of Databricks. Three products, three job
 
 Lakeflow Jobs (formerly Databricks Workflows) runs **anything** on the platform: notebooks, Python, SQL, pipelines, dashboards, dbt, even other jobs. It is built in, so there is no extra server to run, and runs, lineage and permissions live in the same workspace as your data.
 
+```docs
+Lakeflow Jobs | https://docs.databricks.com/aws/en/jobs/
+```
+
 ## 🧩 Job, task, run
 
 | Word | Meaning | Example |
@@ -39,6 +43,11 @@ Lakeflow Jobs (formerly Databricks Workflows) runs **anything** on the platform:
 | **Run** | one execution of the job, with one **task run** per task | run 918273645, 02:00 last night |
 
 A job has **1 to 1,000 tasks**. Tasks without a dependency start **in parallel**. A task with dependencies waits until all of them are finished, then checks its **Run if** condition (you meet it in a later lesson).
+
+```docs
+Configure and edit jobs | https://docs.databricks.com/aws/en/jobs/configure-job
+Configure and edit tasks | https://docs.databricks.com/aws/en/jobs/configure-task
+```
 
 ## 🗂️ Task types
 
@@ -53,6 +62,12 @@ Notebook tasks can be Python, SQL, Scala or R notebooks. A **pipeline task** sta
 
 > 🎯 **Exam tip:** know which task type fits a scenario. "Refresh a declarative pipeline, then a dashboard" is a **pipeline task** followed by a **dashboard task**, not a notebook that calls an API.
 
+```docs
+Types of tasks | https://docs.databricks.com/aws/en/jobs/configure-task#types-of-tasks
+Pipeline task | https://docs.databricks.com/aws/en/jobs/tasks/pipeline
+Run Job task | https://docs.databricks.com/aws/en/jobs/tasks/run-job
+```
+
 ## 🔀 Three shapes you will build again and again
 
 ```viz compare
@@ -66,6 +81,11 @@ Notebook tasks can be Python, SQL, Scala or R notebooks. A **pipeline task** sta
 
 Real jobs mix the three. A **diamond** (one ingest, two parallel silver tasks, one gold task) is a fan-out followed by a funnel.
 
+```docs
+Configure task dependencies | https://docs.databricks.com/aws/en/jobs/run-if
+Control the flow of tasks | https://docs.databricks.com/aws/en/jobs/control-flow
+```
+
 ## 🎮 Build a DAG yourself
 
 Pick a starting shape, add tasks, and draw dependencies with 🔗. Try to close a loop: the simulator refuses, exactly like the Jobs UI. Then run the job with a 🐞 planted in one task and watch who is skipped. The **JSON** and **YAML** tabs show the same job as code.
@@ -78,6 +98,10 @@ caption: Add tasks, connect them, plant a bug, run, then repair. The JSON tab is
 
 Notice that `alert_on_failure` runs only because a task failed: it uses a different Run if condition. And notice the result **Succeeded with failures**: the run result looks at the **leaf** tasks (the ones nothing depends on).
 
+```docs
+Configure task dependencies | https://docs.databricks.com/aws/en/jobs/run-if
+```
+
 ## 🆚 Why not cron plus scripts, or an external orchestrator?
 
 You could schedule notebooks with an external tool. Teams that do usually meet the same problems:
@@ -88,6 +112,10 @@ You could schedule notebooks with an external tool. Teams that do usually meet t
 - ✅ Lakeflow Jobs: runs, logs, lineage, permissions and cost data in one place, serverless compute without clusters to size, and repair runs that restart from the failure
 
 An external orchestrator still makes sense when it already runs work across many systems. It can call the Jobs API to start a Databricks job and leave the inside of the job to Lakeflow Jobs.
+
+```docs
+Lakeflow Jobs | https://docs.databricks.com/aws/en/jobs/
+```
 
 ## 🧪 Try it: the data our jobs will process
 
@@ -120,6 +148,11 @@ print("You are:", w.current_user.me().user_name)
 ```
 
 The task count can show `?`: the list call returns tasks only when you ask for them (`expand_tasks=True`). Run the cell again with that argument and compare.
+
+```docs
+View jobs and runs | https://docs.databricks.com/aws/en/jobs/monitor#view-jobs-list
+Databricks SDK for Python | https://docs.databricks.com/aws/en/dev-tools/sdk-python
+```
 
 ## ⚠️ Common mistakes
 

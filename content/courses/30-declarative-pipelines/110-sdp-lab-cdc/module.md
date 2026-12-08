@@ -49,6 +49,10 @@ display(spark.sql(f"""
 
 Expected: 428 UPDATE, 113 INSERT, 59 DELETE. Most updates are for customers 1 to 200, who were never inserted in the feed: AUTO CDC treats every non-delete event as an **upsert**, so they appear anyway.
 
+```docs
+What is change data capture (CDC)? | https://docs.databricks.com/aws/en/data-engineering/what-is-cdc
+```
+
 ## 🧩 Task 1: SCD Type 1
 
 Fill in the first flow in the file: key `customer_id`, true order `sequence_num`, `DELETE` events remove the customer, leave `operation` and `arrival_order` out of the target.
@@ -67,6 +71,11 @@ STORED AS SCD TYPE 1;
 
 > 🎯 **Exam tip:** every event that does not match `APPLY AS DELETE WHEN` is an **upsert**. An UPDATE for a key the target has never seen inserts it; there is no error for a missing INSERT.
 
+```docs
+The AUTO CDC APIs | https://docs.databricks.com/aws/en/ldp/cdc
+AUTO CDC INTO (SQL) | https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-apply-changes-into
+```
+
 ## 🧩 Task 2: SCD Type 2
 
 Replace the `<FILL_IN>` comment at the end of the file with the history target `sdp_lab_customers_history` and its flow. Same rules, full history.
@@ -83,6 +92,10 @@ COLUMNS * EXCEPT (operation, arrival_order)
 STORED AS SCD TYPE 2;
 ```
 
+```docs
+The AUTO CDC APIs | https://docs.databricks.com/aws/en/ldp/cdc
+```
+
 ## 🧩 Task 3: create, dry run, run
 
 Create the pipeline from your folder and dry run it until it passes, then run it. Out of time? Use `"lab_cdc_solution"` as the folder.
@@ -96,6 +109,10 @@ lab_cdc_id = make_pipeline("lab_cdc", ...)
 lab_cdc_id = make_pipeline("lab_cdc", "lab_cdc")          # or "lab_cdc_solution"
 if run_pipeline(lab_cdc_id, validate_only=True) == "COMPLETED":
     run_pipeline(lab_cdc_id)
+```
+
+```docs
+Run a pipeline update | https://docs.databricks.com/aws/en/ldp/updates
 ```
 
 ## 🧩 Task 4: prove SCD Type 1 is right
@@ -147,6 +164,10 @@ GROUP BY tier ORDER BY tier;
 ```
 
 Expected: (a) 230. (c) 172 customers on 15 October: 80 Bronze, 63 Silver, **29 Gold** (45 Gold today). A version is valid from its `__START_AT` up to, not including, its `__END_AT`.
+
+```docs
+The AUTO CDC APIs | https://docs.databricks.com/aws/en/ldp/cdc
+```
 
 ## 🧩 Task 6: what if you sequence by arrival?
 

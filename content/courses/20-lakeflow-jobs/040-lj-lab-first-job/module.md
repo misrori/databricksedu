@@ -32,6 +32,10 @@ kind: lab
 
 The flow is drawn in a line, but the DAG is a diamond: silver fans out to two gold tasks, which funnel into publish.
 
+```docs
+Configure task dependencies | https://docs.databricks.com/aws/en/jobs/run-if
+```
+
 ## 🧰 Before you start: the SDK client and the course helpers
 
 The same client and notebook writer as in the first demo, plus a few short helpers that every lesson of this course uses.
@@ -136,6 +140,10 @@ dbutils.notebook.exit(f"lj_daily_revenue: {spark.table('lj_daily_revenue').count
 print(nb_bronze, nb_silver, nb_daily, sep="\n")
 ```
 
+```docs
+Notebook task for jobs | https://docs.databricks.com/aws/en/jobs/tasks/notebook
+```
+
 ## Task 2: write the region notebook
 
 Write the notebook `lj_gold_region_revenue`. It joins `lj_orders_silver` with `dim_customer`, keeps COMPLETED orders and writes `lj_region_revenue` (`region`, `orders`, `revenue`). End it with `dbutils.notebook.exit(...)` so the run output says how many regions it wrote. Start from `HEADER`: it reads the `catalog` and `schema` widgets.
@@ -211,6 +219,11 @@ job_id = recreate_job("first_lab", max_concurrent_runs=1, tasks=[
 ])
 ```
 
+```docs
+Configure task dependencies | https://docs.databricks.com/aws/en/jobs/run-if
+Create a job with the Python SDK | https://docs.databricks.com/aws/en/jobs/automate#example-create-a-job-using-the-python-sdk
+```
+
 ## Task 5: predict, then run
 
 Before you run: which tasks overlap in time? Write your answer as a comment. Then run the job, wait, and print every task with `show_run` and `outputs`.
@@ -227,6 +240,10 @@ Before you run: which tasks overlap in time? Write your answer as a comment. The
 run = w.jobs.run_now(job_id=job_id).result()
 show_run(run)
 outputs(run)
+```
+
+```docs
+Run a job using the Python SDK | https://docs.databricks.com/aws/en/jobs/automate#run-a-job-using-the-python-sdk
 ```
 
 ## Task 6: prove the parallelism
@@ -250,6 +267,10 @@ print("publish waited for both:", span["publish_summary"][0] >= max(d[1], r[1]))
 ```
 
 The two gold tasks may also run one after the other if they are very short and the first finishes before the second starts. The DAG allows parallelism; it does not force it.
+
+```docs
+Timeline view of a run | https://docs.databricks.com/aws/en/jobs/monitor#timeline-view
+```
 
 ## Task 7: read the summary table
 

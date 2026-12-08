@@ -31,6 +31,11 @@ kind: lesson
  ]}
 ```
 
+```docs
+Lakeflow Connect | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/
+CREATE CONNECTION | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-connection
+```
+
 ## 🆚 SaaS connectors vs database connectors
 
 ```viz compare
@@ -42,6 +47,12 @@ kind: lesson
 
 The list of connectors, and whether each is Generally Available or in Preview, changes often. Check the Lakeflow Connect documentation for your cloud before you plan a project.
 
+```docs
+Managed SaaS connectors | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/saas-overview
+Managed database connectors | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/cdc-overview
+tour: ServiceNow ingestion with Lakeflow Connect | https://www.databricks.com/resources/demos/tours/platform/servicenow-lakeflow-connect
+```
+
 ## 🎮 Follow one change end to end
 
 Insert, update and delete rows in SQL Server, run the pipeline, and watch the change travel. Then switch to Salesforce: the gateway and the volume disappear.
@@ -50,6 +61,11 @@ Insert, update and delete rows in SQL Server, run the pipeline, and watch the ch
 title: Managed connectors: SaaS vs database
 height: 760
 caption: Run the pipeline once for the snapshot, then make three changes and run it again. Only the changes travel.
+```
+
+```docs
+Managed database connectors | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/cdc-overview
+tour: Lakeflow SQL Server connector | https://www.databricks.com/resources/demos/tours/platform/sql-server-lakeflow-connect
 ```
 
 ## 🗄️ What the database must allow
@@ -65,6 +81,11 @@ The gateway can only read changes the database records. Typical prerequisites, s
 
 > 🎯 **Exam tip:** "why does the database connector need a gateway, but Salesforce does not?" The gateway reaches databases in **private networks** and reads their **change log** once, so the database is not queried by every pipeline run. SaaS APIs are public.
 
+```docs
+SQL Server source setup | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/sql-server-source-setup
+SQL Server privileges | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/sql-server-privileges
+```
+
 ## 🧭 Creating a connector in the UI
 
 1. **Data ingestion** (or **+ New → Add data**) → pick the connector.
@@ -75,6 +96,12 @@ The gateway can only read changes the database records. Typical prerequisites, s
 6. Set a **schedule**; the wizard creates the pipeline and a job.
 
 Creating connections usually needs a metastore admin, and the gateway needs compute permissions. In a training workspace this is display-only.
+
+```docs
+Salesforce ingestion pipeline | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/salesforce-pipeline
+tour: Lakeflow Connect for Salesforce | https://www.databricks.com/resources/demos/tours/platform/discover-databricks-lakeflow-connect-demo
+tour: Lakeflow SQL Server connector | https://www.databricks.com/resources/demos/tours/platform/sql-server-lakeflow-connect
+```
 
 ## 📜 The same thing as code
 
@@ -106,6 +133,11 @@ resources:
 
 A SaaS pipeline has no `gateway_definition`; its `ingestion_definition` names the `connection_name` directly. Field names follow the Pipelines API; check the current reference before you copy them.
 
+```docs
+SQL Server ingestion pipeline | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/sql-server-pipeline
+Bundle resources | https://docs.databricks.com/aws/en/dev-tools/bundles/resources
+```
+
 ## 🔎 Try it: which connections can you see?
 
 Connections are Unity Catalog objects. This cell lists the ones you have access to. In a training workspace the list is often empty, and that is fine.
@@ -123,6 +155,11 @@ except Exception as e:
     print("Cannot list connections here:", str(e).splitlines()[0][:200])
 ```
 
+```docs
+SHOW CONNECTIONS | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-aux-show-connections
+Databricks SDK for Python | https://docs.databricks.com/aws/en/dev-tools/sdk-python
+```
+
 ## 🔁 What you get, and what you still own
 
 | The connector does | You still decide |
@@ -134,6 +171,11 @@ except Exception as e:
 
 A **full refresh** of a table reloads it from a new snapshot: use it after a problem at the source, not on a schedule.
 
+```docs
+History tracking (SCD type 2) | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/scd
+Full refresh | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/full-refresh
+```
+
 ## Exercise 1: pick the option
 
 For each source, name the ingestion option and say why: (a) 30 tables in an on-premises SQL Server with updates and deletes, (b) Salesforce opportunities, (c) a partner system with no Databricks connector, (d) a PostgreSQL table analysts want to query once, without copying it.
@@ -144,6 +186,12 @@ For each source, name the ingestion option and say why: (a) 30 tables in an on-p
 # (b) the managed Salesforce connector: a serverless pipeline over the API, no gateway
 # (c) Partner Connect (Fivetran and others) first; custom code in a job only if nothing fits
 # (d) Lakehouse Federation: query in place through a connection, nothing is ingested
+```
+
+```docs
+Managed SaaS connectors | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/saas-overview
+Managed database connectors | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/cdc-overview
+Lakehouse Federation | https://docs.databricks.com/aws/en/query-federation/
 ```
 
 ## ⚠️ Common mistakes

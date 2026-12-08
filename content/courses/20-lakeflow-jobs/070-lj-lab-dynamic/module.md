@@ -31,6 +31,11 @@ kind: lab
  ]}
 ```
 
+```docs
+For each task | https://docs.databricks.com/aws/en/jobs/tasks/for-each
+If/else condition task | https://docs.databricks.com/aws/en/jobs/tasks/if-else
+```
+
 ## 📄 The configuration
 
 ```python run
@@ -137,6 +142,10 @@ dbutils.notebook.exit(f"{len(regions)} regions: " + ", ".join(r["region"] for r 
 print(nb_plan)
 ```
 
+```docs
+Use task values to pass information | https://docs.databricks.com/aws/en/jobs/task-values
+```
+
 ## Task 2: the notebook of one iteration
 
 Write `lj_dyn_region_target`. It reads the parameters `region` and `target`, computes the 2025 revenue of COMPLETED orders of customers in that region (`quantity * unit_price * (1 - discount)`), and **appends** one row to `lj_dyn_targets`. Make it return a row even for a region without orders (revenue 0).
@@ -163,6 +172,11 @@ dbutils.notebook.exit(f"{region}: {rev:,.0f} of {target:,.0f}")
 print(nb_region)
 ```
 
+```docs
+For each task | https://docs.databricks.com/aws/en/jobs/tasks/for-each
+Dynamic value references | https://docs.databricks.com/aws/en/jobs/dynamic-value-references
+```
+
 ## Task 3: the check and the escalation
 
 These two are given. Run the cell.
@@ -179,6 +193,11 @@ rows = spark.sql("SELECT region FROM lj_dyn_targets WHERE NOT hit ORDER BY regio
 dbutils.notebook.exit("ESCALATE: below target: " + ", ".join(r.region for r in rows))
 ''')
 print(nb_check, nb_escalate, sep="\n")
+```
+
+```docs
+If/else condition task | https://docs.databricks.com/aws/en/jobs/tasks/if-else
+Run if | https://docs.databricks.com/aws/en/jobs/run-if
 ```
 
 ## Task 4: create the job
@@ -220,6 +239,11 @@ job_id = recreate_job("dynamic",
     ])
 ```
 
+```docs
+For each task | https://docs.databricks.com/aws/en/jobs/tasks/for-each
+If/else condition task | https://docs.databricks.com/aws/en/jobs/tasks/if-else
+```
+
 ## Task 5: run it and read the result
 
 Run the job, show the tasks and outputs, print the iteration statistics of the For each task and display `lj_dyn_targets`.
@@ -239,6 +263,10 @@ loop = next(t for t in run.tasks if t.task_key == "region_targets")
 s = loop.for_each_task.stats.task_run_stats
 print(f"iterations: {s.succeeded_iterations}/{s.total_iterations} succeeded")
 display(spark.sql("SELECT *, round(revenue_2025 / target * 100, 1) AS pct_of_target FROM lj_dyn_targets ORDER BY region"))
+```
+
+```docs
+View For each task runs | https://docs.databricks.com/aws/en/jobs/monitor#view-foreach-task-runs
 ```
 
 ## Task 6: a new region, no change to the job
@@ -279,6 +307,10 @@ Open both runs in the UI and look at the iterations table of `region_targets`. W
 # but the results are the same. Higher concurrency costs more compute at the same moment.
 delete_jobs("dynamic")
 # spark.sql("DROP TABLE IF EXISTS lj_dyn_targets")
+```
+
+```docs
+For each task | https://docs.databricks.com/aws/en/jobs/tasks/for-each
 ```
 
 ## 🧭 Cheat sheet

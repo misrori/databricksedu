@@ -25,6 +25,11 @@ tags: [Environments, Unity Catalog, Git folders, Branching, Pull requests]
 
 The sample bundle has exactly these targets: `dev` (mode: development), `staging` and `prod` (mode: production, run as a service principal).
 
+```docs
+Bundle deployment modes | https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes
+CI/CD on Databricks | https://docs.databricks.com/aws/en/dev-tools/ci-cd/
+```
+
 ## 🗄️ Isolation with Unity Catalog
 
 The cheapest isolation is one **catalog per environment**. Schema and table names stay the same, so the code only needs the catalog as a parameter.
@@ -40,6 +45,11 @@ The cheapest isolation is one **catalog per environment**. Schema and table name
  ]}}
 ```
 
+```docs
+What are catalogs? | https://docs.databricks.com/aws/en/catalogs/
+Unity Catalog best practices | https://docs.databricks.com/aws/en/data-governance/unity-catalog/best-practices
+```
+
 ## 🧱 Catalogs or workspaces?
 
 ```viz compare
@@ -52,6 +62,10 @@ The cheapest isolation is one **catalog per environment**. Schema and table name
 ```
 
 Many teams combine them: one workspace per environment **and** one catalog per environment, with **workspace-catalog binding** (Catalog Explorer → catalog → Workspaces) so `prod` is not even visible from the dev workspace.
+
+```docs
+Workspace-catalog binding | https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/workspace-catalog-binding
+```
 
 ## 🔐 Grants per environment
 
@@ -66,6 +80,12 @@ GRANT USE CATALOG, USE SCHEMA, SELECT ON CATALOG prod TO `data-engineers`;
 GRANT ALL PRIVILEGES ON CATALOG prod TO `6f2c1b7e-3d4a-4a5b-9c1d-8e2f0a7b5c31`;
 ```
 
+```docs
+Manage privileges in Unity Catalog | https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges/
+Privileges reference | https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/privileges-reference
+Service principals | https://docs.databricks.com/aws/en/admin/users-groups/service-principals
+```
+
 ## 🧪 Where am I right now?
 
 Your course notebooks use one catalog and one schema, set by the setup cell. A job does the same from **parameters**.
@@ -77,6 +97,11 @@ SELECT current_catalog() AS catalog, current_schema() AS schema, current_user() 
 
 ```sql run
 SHOW CATALOGS;
+```
+
+```docs
+USE CATALOG | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-use-catalog
+current_catalog function | https://docs.databricks.com/aws/en/sql/language-manual/functions/current_catalog
 ```
 
 ## 🎛️ Parameters, not names
@@ -110,6 +135,12 @@ print(yml[yml.index("targets:"):])
 
 `dev` keeps the default `catalog: dev`; `staging` and `prod` override it. The job passes `${var.catalog}` to every task as the `catalog` parameter.
 
+```docs
+Parameterize jobs | https://docs.databricks.com/aws/en/jobs/parameters
+Databricks widgets | https://docs.databricks.com/aws/en/notebooks/widgets
+Bundle variables | https://docs.databricks.com/aws/en/dev-tools/bundles/variables
+```
+
 ## 🌿 Git folders
 
 A **Git folder** (formerly Repos) is a workspace folder that is a clone of a remote repository.
@@ -130,6 +161,12 @@ for r in list(w.repos.list())[:10]:
 
 The installed course is a plain `DIRECTORY`. In a real team, `retail_project` would be a Git folder of its own.
 
+```docs
+Databricks Git folders | https://docs.databricks.com/aws/en/repos/
+Configure Git integration | https://docs.databricks.com/aws/en/repos/repos-setup
+Create and manage Git folders | https://docs.databricks.com/aws/en/repos/git-operations-with-repos
+```
+
 ## 🔀 One change, the team way
 
 ```viz timeline
@@ -142,6 +179,11 @@ The installed course is a plain `DIRECTORY`. In a real team, `retail_project` wo
   {"label": "5", "title": "merge to main", "sub": "deploy staging", "color": "amber", "note": "The workflow deploys `main` to the `staging` target and runs the job there."},
   {"label": "6", "title": "tag v1.4.0", "sub": "deploy prod", "color": "green", "note": "A tag starts the prod deployment, after a required reviewer approves."}
  ]}
+```
+
+```docs
+Git operations in Git folders | https://docs.databricks.com/aws/en/repos/git-operations-with-repos
+GitHub pull requests | https://docs.github.com/en/pull-requests/reference/pull-requests
 ```
 
 ## 🎮 Branch, PR, merge
@@ -170,6 +212,12 @@ caption: Create a branch, push, open a PR, survive a failing check and a conflic
 ```
 
 > 🎯 **Exam tip:** for a "deploy jobs, pipelines and code together, the same way to every environment" scenario, pick **Declarative Automation Bundles** with targets. A job with `git_source` runs code from Git, but its own definition is not versioned with it.
+
+```docs
+Use Git with Lakeflow Jobs | https://docs.databricks.com/aws/en/jobs/git
+CI/CD with Git folders | https://docs.databricks.com/aws/en/repos/ci-cd
+Declarative Automation Bundles | https://docs.databricks.com/aws/en/dev-tools/bundles/
+```
 
 ## ⚠️ Common mistakes
 

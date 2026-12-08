@@ -26,6 +26,10 @@ kind: exam
 ]}
 ```
 
+```docs
+Lakeflow Jobs | https://docs.databricks.com/aws/en/jobs/
+```
+
 ## 🪤 Traps the exam likes
 
 - ❌ "Schedule job B 30 minutes after job A" when B needs A's output: use a **dependency** or a **Run Job** task.

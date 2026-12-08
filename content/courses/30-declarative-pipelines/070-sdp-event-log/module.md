@@ -26,12 +26,22 @@ tags: [Declarative Pipelines, Event log, Monitoring, Lineage, Expectations]
 
 Event types you will use most: `create_update`, `update_progress` (state of an update), `flow_definition` (inputs and output of each flow: lineage), `flow_progress` (state, rows written and **data quality** of each flow), `user_action` (who started or changed what).
 
+```docs
+Pipeline event log | https://docs.databricks.com/aws/en/ldp/monitor-event-logs
+Event log schema | https://docs.databricks.com/aws/en/ldp/monitor-event-log-schema
+```
+
 ## 🗄️ Two ways to reach it
 
 - **Publish it as a table**: in the pipeline settings, *Advanced → Event logs*, choose a catalog, schema and table name. Our helper did this: `sdp_retail_event_log` is in your schema. Grant `SELECT` on it like on any table.
 - **The `event_log()` table-valued function**: `SELECT * FROM event_log('<pipeline id>')` or `event_log(TABLE(<a dataset of the pipeline>))`. By default only the pipeline owner may call it.
 
 > 🎯 **Exam tip:** expectation results are not in a separate table. They are in the event log, in `flow_progress` events, under `details:flow_progress.data_quality.expectations`.
+
+```docs
+Pipeline event log | https://docs.databricks.com/aws/en/ldp/monitor-event-logs
+event_log table-valued function | https://docs.databricks.com/aws/en/sql/language-manual/functions/event_log
+```
 
 ## 🎮 Query a sample event log
 
@@ -71,6 +81,10 @@ ORDER BY started DESC;
 
 You should see your updates from the earlier demos, including one `FAILED` (the broken batch) followed by a `COMPLETED` one (after the fix). Dry runs appear too.
 
+```docs
+Pipeline event log | https://docs.databricks.com/aws/en/ldp/monitor-event-logs
+```
+
 ## 📦 Rows written per flow
 
 `details` is a string holding JSON. `details:flow_progress.metrics.num_output_rows` extracts a value; `::bigint` casts it.
@@ -85,6 +99,11 @@ WHERE event_type = 'flow_progress'
   AND details:flow_progress.metrics.num_output_rows IS NOT NULL
 GROUP BY ALL
 ORDER BY min(timestamp) DESC, origin.flow_name;
+```
+
+```docs
+Event log schema | https://docs.databricks.com/aws/en/ldp/monitor-event-log-schema
+JSON path expression | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-json-path-expression
 ```
 
 ## 🚦 Expectation metrics
@@ -111,6 +130,11 @@ Expected after the expectations demo: `valid_quantity` 2 failed, `valid_customer
 
 > Metrics are per update. After a full refresh the old updates are still in the log: filter on `origin.update_id` when you need one update only.
 
+```docs
+Manage data quality with expectations | https://docs.databricks.com/aws/en/ldp/expectations
+Pipeline event log | https://docs.databricks.com/aws/en/ldp/monitor-event-logs
+```
+
 ## 🕸️ Lineage
 
 ```sql run
@@ -125,6 +149,11 @@ WHERE event_type = 'flow_definition'
 
 Unity Catalog also records table lineage: open `sdp_daily_revenue` in Catalog Explorer and look at the **Lineage** tab.
 
+```docs
+Event log schema | https://docs.databricks.com/aws/en/ldp/monitor-event-log-schema
+Lineage in Unity Catalog | https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-lineage
+```
+
 ## 💥 Errors
 
 ```sql run
@@ -133,6 +162,10 @@ SELECT timestamp, origin.update_id, origin.flow_name, message
 FROM sdp_retail_event_log
 WHERE level = 'ERROR'
 ORDER BY timestamp DESC;
+```
+
+```docs
+Pipeline event log | https://docs.databricks.com/aws/en/ldp/monitor-event-logs
 ```
 
 ## 🔧 The event_log() function
@@ -155,11 +188,20 @@ except Exception as e:
     print("Use the published table sdp_retail_event_log instead.")
 ```
 
+```docs
+event_log table-valued function | https://docs.databricks.com/aws/en/sql/language-manual/functions/event_log
+```
+
 ## 🔔 From queries to monitoring
 
 - Save the update-history and expectation queries, and put them on a **dashboard**.
 - Create a **SQL alert** on "failed records in the last day > 0" or "last update FAILED".
 - Pipeline **notifications** send an email when an update fails, without any query.
+
+```docs
+Monitor pipelines | https://docs.databricks.com/aws/en/ldp/observability
+Databricks SQL alerts | https://docs.databricks.com/aws/en/sql/user/alerts/
+```
 
 ## ⚠️ Common mistakes
 

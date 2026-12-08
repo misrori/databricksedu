@@ -1,17 +1,77 @@
 {"tracks": [
- {"id": "data-engineering", "title": "Data Engineering", "icon": "🛠️",
-  "desc": "Four courses, about four hours each: get data in with Lakeflow Connect, orchestrate it with Lakeflow Jobs, build pipelines with Lakeflow Spark Declarative Pipelines, and ship it all with DevOps practices. Prepares for the Databricks Certified Data Engineer Associate exam.",
-  "courses": ["lakeflow-connect", "lakeflow-jobs", "declarative-pipelines", "devops-engineering"],
+ {
+  "id": "data-engineering",
+  "title": "Data Engineering",
+  "icon": "🛠️",
+  "desc": "From the first ingested file to pipelines in production. Associate level: four courses of about four hours, for the Databricks Certified Data Engineer Associate exam. Advanced level: flows, multiplex, sinks, SCD Type 2 and resilient data quality, toward the Data Engineer Professional exam.",
+  "courses": [
+   "lakeflow-connect",
+   "lakeflow-jobs",
+   "declarative-pipelines",
+   "devops-engineering",
+   "pipelines-in-depth"
+  ],
   "exam": "exam-data-engineer-associate",
-  "storyboards": ["delta-storyboard", "lakeflow-storyboard", "ingestion-storyboard", "jobs-storyboard", "pipelines-storyboard", "streaming-storyboard", "devops-storyboard", "optimization-storyboard"]},
- {"id": "machine-learning", "title": "Machine Learning", "icon": "🤖",
+  "storyboards": [
+   "delta-storyboard",
+   "lakeflow-storyboard",
+   "ingestion-storyboard",
+   "jobs-storyboard",
+   "pipelines-storyboard",
+   "streaming-storyboard",
+   "devops-storyboard",
+   "optimization-storyboard"
+  ],
+  "levels": [
+   {
+    "id": "associate",
+    "title": "Associate level",
+    "icon": "🎓",
+    "desc": "From the first ingested file to a pipeline in production, with CI/CD. Prepares for the Databricks Certified Data Engineer Associate exam.",
+    "courses": [
+     "lakeflow-connect",
+     "lakeflow-jobs",
+     "declarative-pipelines",
+     "devops-engineering"
+    ],
+    "exam": "exam-data-engineer-associate"
+   },
+   {
+    "id": "advanced",
+    "title": "Advanced level",
+    "icon": "🚀",
+    "desc": "For engineers who build pipelines already: many sources, event streams, exports, history and messy data. Toward the Databricks Certified Data Engineer Professional exam.",
+    "courses": [
+     "pipelines-in-depth"
+    ],
+    "exam": "exam-data-engineer-professional"
+   }
+  ]
+ },
+ {
+  "id": "machine-learning",
+  "title": "Machine Learning",
+  "icon": "🤖",
   "desc": "Prepare data for machine learning, then train, track, register, serve and monitor models with MLflow and Unity Catalog. Prepares for the Databricks Certified Machine Learning Associate exam.",
-  "courses": ["ml-data-preparation", "ml-lifecycle"],
+  "courses": [
+   "ml-data-preparation",
+   "ml-lifecycle"
+  ],
   "exam": "exam-ml-associate",
-  "storyboards": ["dataprep-storyboard"]},
- {"id": "generative-ai", "title": "Generative AI", "icon": "✨",
+  "storyboards": [
+   "dataprep-storyboard"
+  ]
+ },
+ {
+  "id": "generative-ai",
+  "title": "Generative AI",
+  "icon": "✨",
   "desc": "From LLM basics and prompting to embeddings, Vector Search, RAG, agents with tools and evaluation. Prepares for the Databricks Certified Generative AI Engineer Associate exam.",
-  "courses": ["genai-foundations", "genai-rag-agents"],
+  "courses": [
+   "genai-foundations",
+   "genai-rag-agents"
+  ],
   "exam": "exam-genai-engineer-associate",
-  "storyboards": []}
+  "storyboards": []
+ }
 ]}

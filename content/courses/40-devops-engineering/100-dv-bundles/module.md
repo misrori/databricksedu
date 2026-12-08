@@ -27,6 +27,12 @@ tags: [Declarative Automation Bundles, databricks.yml, Targets, Variables, Datab
 
 `include: - resources/*.yml` pulls every resource file in. Paths inside a resource file (`../src/notebooks/ingest_orders.py`) are relative to that file.
 
+```docs
+What are Declarative Automation Bundles? | https://docs.databricks.com/aws/en/dev-tools/bundles/
+Bundle configuration | https://docs.databricks.com/aws/en/dev-tools/bundles/settings
+tour: Declarative Automation Bundles (DAB) | https://www.databricks.com/resources/demos/tours/data-engineering/databricks-asset-bundles
+```
+
 ## 🔤 Variables: what differs per environment
 
 ```viz code
@@ -55,6 +61,10 @@ variables:
 
 A value comes from, first match wins: `--var="catalog=main"` on the command line, the environment variable `BUNDLE_VAR_catalog`, the target's `variables:` block, then `default`.
 
+```docs
+Substitutions and variables | https://docs.databricks.com/aws/en/dev-tools/bundles/variables
+```
+
 ## 🎯 Targets: dev, staging, prod
 
 ```viz code
@@ -82,6 +92,12 @@ targets:
 
 The real file writes these blocks over more lines and also sets `workspace.root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}` for staging and prod, plus prod `permissions` (group `data-engineers` CAN_VIEW, the service principal CAN_MANAGE).
 
+```docs
+Bundle configuration (targets) | https://docs.databricks.com/aws/en/dev-tools/bundles/settings
+Run identity (run_as) | https://docs.databricks.com/aws/en/dev-tools/bundles/run-as
+Bundle permissions | https://docs.databricks.com/aws/en/dev-tools/bundles/permissions
+```
+
 ## ⚖️ What `mode` changes
 
 | | `mode: development` | no mode + presets | `mode: production` |
@@ -94,6 +110,10 @@ The real file writes these blocks over more lines and also sets `workspace.root_
 Development mode also tags resources with `dev`, allows concurrent runs and skips the deployment lock, so ten developers can each deploy their own copy without clashing.
 
 > 🎯 **Exam tip:** "each developer needs an isolated copy, schedules must not fire" → `mode: development`. "Run as a service principal, refuse dev settings" → `mode: production`. `presets` tune names, triggers and tags without a mode.
+
+```docs
+Deployment modes and presets | https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes
+```
 
 ## 🎮 Play: resolve the bundle per target
 
@@ -124,9 +144,19 @@ databricks bundle run      -t dev retail_job
 databricks bundle destroy  -t dev --auto-approve
 ```
 
+```docs
+bundle command group | https://docs.databricks.com/aws/en/dev-tools/cli/bundle-commands
+Develop bundles | https://docs.databricks.com/aws/en/dev-tools/bundles/work-tasks
+```
+
 ## 🖥️ Bundles in the workspace
 
 You do not need a laptop. Open the installed `retail_project` folder in the workspace: because it contains `databricks.yml`, the workspace shows it as a bundle with a **Deployments** panel (🚀). Pick a target (dev is the default), **Deploy**, then run the job from the same panel. The workspace **web terminal** also has the CLI installed. Both deploy as **you**, so they are meant for dev. Staging and prod are deployed by CI, as the next lesson shows.
+
+```docs
+Collaborate on bundles in the workspace | https://docs.databricks.com/aws/en/dev-tools/bundles/workspace
+Deploy bundles from the workspace | https://docs.databricks.com/aws/en/dev-tools/bundles/workspace-deploy
+```
 
 ## 🧪 Read the bundle from this notebook
 
@@ -154,6 +184,10 @@ print("bundle   :", root["bundle"]["name"])
 print("variables:", {k: v.get("default") for k, v in root["variables"].items()})
 print("targets  :", {t: (c or {}).get("mode", "-") for t, c in root["targets"].items()})
 print("resources:", res)
+```
+
+```docs
+Bundle configuration reference | https://docs.databricks.com/aws/en/dev-tools/bundles/reference
 ```
 
 ## Exercise 1: resolve the job name and catalog per target

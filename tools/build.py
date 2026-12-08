@@ -119,6 +119,12 @@ def section_cells(sec, num):
                                       'the tables and prints what it made: rows, size and columns.</div></div>'),
                               setup_md=b[1], head=head))
             cells += dataset_cells(b[1])
+        elif b[0] == "sim":
+            # a %md-sandbox cell cannot frame another site; a Python cell shows the simulator with displayHTML
+            d = render.parse_sim(b[1], b[2])
+            cells.append(md_cell(head + render.sim_cell_md(b[1], b[2])))
+            cells.append({"k": "py", "t": "🎮 Try it: %s" % (d["title"] or "interactive simulator"),
+                          "c": render.sim_cell_code(b[1], b[2]), "sim": 1})
         else:
             if head:
                 cells.append(md_cell(head))
@@ -355,12 +361,22 @@ def build_academy(library, write):
             errors.append("course %s: unknown track %r (add it to content/academy.json)" % (c["id"], c["track"]))
     by_id = {c["id"]: c for c in courses}
     for t in tracks:
+        levels = t.get("levels") or []
+        if levels:                                   # levels (Associate, Advanced, ...) list the courses in order
+            t["courses"] = [cid for lv in levels for cid in lv.get("courses", [])]
         for cid in t.get("courses", []):
             if cid not in by_id:
                 errors.append("track %s lists unknown course %r" % (t["id"], cid))
         listed = t.get("courses", [])
         extra = sorted((c for c in courses if c["track"] == t["id"] and c["id"] not in listed), key=lambda c: c["order"])
         t["courses"] = [cid for cid in listed if cid in by_id] + [c["id"] for c in extra]
+        if levels:
+            for lv in levels:
+                lv["courses"] = [cid for cid in lv.get("courses", []) if cid in by_id]
+            levels[-1]["courses"] += [c["id"] for c in extra]
+            for lv in levels:
+                for cid in lv["courses"]:
+                    by_id[cid]["level_title"] = lv.get("title", "")
     return tracks, courses, errors
 
 
@@ -396,6 +412,40 @@ def write_assets():
     (out / "app.css").write_text(minify_css((ASSETS_SRC / "app.css").read_text(encoding="utf-8")), encoding="utf-8")
     for name in ("viz.js", "quiz.js", "app.js"):
         (out / name).write_text(minify_js((ASSETS_SRC / name).read_text(encoding="utf-8")), encoding="utf-8")
+
+
+# ------------------------------------------------------------------ simulators for notebooks
+EXTRAS = ROOT / "site" / "extras"
+
+
+def inline_storyboard(board):
+    """site/extras/<board>/index.html with its local stylesheets and scripts inlined: one self-contained page."""
+    folder = EXTRAS / board
+    page = (folder / "index.html").read_text(encoding="utf-8")
+
+    def local(href):
+        f = (folder / href).resolve()
+        if EXTRAS.resolve() not in f.parents or not f.is_file():
+            raise BuildError("storyboard %s: %s not found" % (board, href))
+        return f.read_text(encoding="utf-8")
+
+    page = re.sub(r'<link rel="stylesheet" href="(?!https?:)([^"]+)">',
+                  lambda m: "<style>%s</style>" % minify_css(local(m.group(1))), page)
+    page = re.sub(r'<script src="(?!https?:)([^"]+)"></script>',
+                  lambda m: "<script>%s</script>" % local(m.group(1)).replace("</script", "<\\/script")
+                  if not m.group(1).endswith("back.js") else "", page)
+    return page
+
+
+def write_sims():
+    """_content/sims/<board>.html.gz for every storyboard a sim block uses (needs site/extras: a repo build)."""
+    out = OUT / "sims"
+    out.mkdir(parents=True, exist_ok=True)
+    if not EXTRAS.is_dir():
+        return 0
+    for board in sorted(render.SIMS_USED):
+        (out / (board + ".html.gz")).write_bytes(gzip.compress(inline_storyboard(board).encode("utf-8"), 9, mtime=0))
+    return len(render.SIMS_USED)
 
 
 def check(paths):
@@ -474,13 +524,18 @@ def main():
             catalog.append(dict(cat, modules=entries))
     tracks, courses, cerr = build_academy(library, write_module)
     errors += cerr
+    try:
+        sims = write_sims()
+    except BuildError as exc:
+        errors.append(str(exc))
+        sims = 0
     (OUT / "catalog.json").write_text(json.dumps({"categories": catalog, "tracks": tracks, "courses": courses},
                                                  ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     n = sum(len(c["modules"]) for c in catalog)
     print("built %d modules in %d categories (%d KB of slides before compression)" % (n, len(catalog), total // 1024))
     for c in catalog:
         print("  %-22s %d" % (c["id"], len(c["modules"])))
-    print("academy: %d tracks, %d courses" % (len(tracks), len(courses)))
+    print("academy: %d tracks, %d courses, %d storyboards packed for notebook simulators" % (len(tracks), len(courses), sims))
     for c in courses:
         print("  %-28s %-18s %2d items, %d lessons of its own, ~%d min" % (c["id"], c["track"], len(c["items"]),
                                                                           len(c["modules"]), c["minutes"]))

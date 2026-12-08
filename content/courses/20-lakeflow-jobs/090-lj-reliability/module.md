@@ -97,6 +97,12 @@ print("user:", me, "| schema:", f"{CATALOG}.{SCHEMA}", "| notebooks in:", TASK_D
 
 By default a (non-continuous) job does **not** retry, has **no timeout** (`timeout_seconds: 0`), sends **no** notifications and allows **one** run at a time.
 
+```docs
+Set a retry policy | https://docs.databricks.com/aws/en/jobs/configure-task#retries
+Configure maximum concurrent runs | https://docs.databricks.com/aws/en/jobs/configure-job#configure-maximum-concurrent-runs
+Notifications | https://docs.databricks.com/aws/en/jobs/notifications
+```
+
 ## 🔁 Retries and timeouts on a timeline
 
 ```viz timeline
@@ -112,6 +118,11 @@ By default a (non-continuous) job does **not** retry, has **no timeout** (`timeo
 
 Retries only help with **transient** errors. A bug in the code fails three times instead of once: fix it and **repair** the run (next lesson). Write tasks so a retry is safe: `CREATE OR REPLACE`, `MERGE`, or `INSERT OVERWRITE` instead of a blind `INSERT`.
 
+```docs
+Set a retry policy | https://docs.databricks.com/aws/en/jobs/configure-task#retries
+Task timeout | https://docs.databricks.com/aws/en/jobs/configure-task#timeout-setting-task
+```
+
 ## 🎮 Script the attempts
 
 Decide what each attempt does (fail, succeed, hang), change retries, the retry interval, the timeout and the duration warning, and read the timeline and the notifications that would be sent.
@@ -120,6 +131,10 @@ Decide what each attempt does (fail, succeed, hang), change retries, the retry i
 title: Retries, timeouts and alerts
 height: 680
 caption: Make attempt 1 fail and attempt 2 hang. Which notification arrives, and when?
+```
+
+```docs
+Set a retry policy | https://docs.databricks.com/aws/en/jobs/configure-task#retries
 ```
 
 ## 🧪 Step 1: a flaky task and a slow task
@@ -141,6 +156,10 @@ time.sleep(90)   # waiting for a lock that never comes
 dbutils.notebook.exit("finished, but too late")
 ''')
 print(nb_flaky, nb_slow, sep="\n")
+```
+
+```docs
+Set a retry policy | https://docs.databricks.com/aws/en/jobs/configure-task#retries
 ```
 
 ## ⚙️ Step 2: the job with retries, a timeout, a health rule and alerts
@@ -170,6 +189,12 @@ job_id = recreate_job("reliable",
 )
 ```
 
+```docs
+Set a retry policy | https://docs.databricks.com/aws/en/jobs/configure-task#retries
+Run duration thresholds | https://docs.databricks.com/aws/en/jobs/configure-task#configure-thresholds-for-task-run-duration-or-streaming-backlog-metric
+Notifications | https://docs.databricks.com/aws/en/jobs/notifications
+```
+
 ## ▶️ Step 3: run it and read the attempts
 
 The run takes three to four minutes: a failed attempt, a 10-second pause, a good attempt, then 45 seconds until the timeout.
@@ -188,6 +213,10 @@ What to look for:
 - The run does not succeed: its leaf task timed out, so the result is **FAILED**. You get the `on_failure` email, and, because the run took longer than 60 seconds, a **duration warning** too.
 
 > 🎯 **Exam tip:** "A task occasionally fails because of a network blip; make the job recover without anyone stepping in" means **task retries** (`max_retries` with a retry interval). Retries are set **per task**, not per job. A timeout is retried only with **retry on timeout**.
+
+```docs
+View task run history | https://docs.databricks.com/aws/en/jobs/monitor#view-task-run-history
+```
 
 ## 📣 Who hears about it
 
@@ -210,6 +239,11 @@ Notifications exist on the **job** (about the run) and on each **task**. A desti
 
 A **health rule** (`RUN_DURATION_SECONDS GREATER_THAN 60`) does not stop anything: it only marks the run and sends the duration warning. The streaming backlog metrics (`STREAMING_BACKLOG_BYTES`, `_RECORDS`, `_SECONDS`, `_FILES`) do the same for streaming tasks.
 
+```docs
+Add notifications on a job | https://docs.databricks.com/aws/en/jobs/notifications
+Duration warnings | https://docs.databricks.com/aws/en/jobs/notifications#configure-notifications-for-slow-jobs
+```
+
 ## 🚥 Overlapping runs: the limit and the queue
 
 `max_concurrent_runs` (default 1) is how many runs of the job may be active at once. When a new run would go over the limit:
@@ -223,6 +257,11 @@ The UI turns queueing on for new jobs. In code, set `queue.enabled` explicitly, 
 title: Max concurrent runs and the queue
 height: 640
 caption: The schedule fires every 10 minutes, a run takes 14. Turn the queue off, then raise the limit to 2.
+```
+
+```docs
+Configure maximum concurrent runs | https://docs.databricks.com/aws/en/jobs/configure-job#configure-maximum-concurrent-runs
+Enable queueing of job runs | https://docs.databricks.com/aws/en/jobs/configure-job#enable-queueing-of-job-runs
 ```
 
 ## 🧪 Step 4: see a run wait in the queue
@@ -244,6 +283,10 @@ print("cancelled both runs (no email: no_alert_for_canceled_runs is true)")
 Expect `RUNNING` (or `PENDING`) for the first and `QUEUED` for the second. Without the queue, the second run would be skipped at once.
 
 > 🎯 **Exam tip:** a schedule every 15 minutes and runs that sometimes take 20: with the default `max_concurrent_runs: 1`, overlapping runs are **queued** (queue on) or **skipped** (queue off). Raise the limit only when two runs can safely write at the same time.
+
+```docs
+Enable queueing of job runs | https://docs.databricks.com/aws/en/jobs/configure-job#enable-queueing-of-job-runs
+```
 
 ## ⚠️ Common mistakes
 

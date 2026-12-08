@@ -100,6 +100,10 @@ print("user:", me, "| schema:", f"{CATALOG}.{SCHEMA}", "| notebooks in:", TASK_D
 
 A **periodic** trigger (every N hours, days or weeks, `trigger.periodic`) is a fourth trigger flavour for "every 4 hours, whenever the job was created". All of them can be **paused**; a paused job still runs with **Run now**.
 
+```docs
+Automate jobs with schedules and triggers | https://docs.databricks.com/aws/en/jobs/triggers
+```
+
 ## ⏰ Quartz cron: seconds come first
 
 Databricks schedules use **Quartz** cron syntax, not Unix cron. It has 6 or 7 fields, and one of the two day fields must be `?` ("no specific value").
@@ -126,6 +130,10 @@ More expressions you will meet: `0 30 6 ? * MON-FRI` (06:30 on weekdays), `0 0/1
 
 > 🎯 **Exam tip:** a Quartz expression starts with **seconds**. `0 0 2 * * ?` is "every day at 2 AM". If an answer shows five fields (`0 2 * * *`), it is Unix cron and not what the Jobs UI expects. The UI also offers a simple mode ("Every day at 02:00") that writes the cron for you.
 
+```docs
+Run jobs on a schedule | https://docs.databricks.com/aws/en/jobs/scheduled
+```
+
 ## 🎮 Build a schedule
 
 Type an expression, change the time zone, and read the next six runs in local time and in UTC. Try a weekday-only schedule and a schedule without `?` (it is refused).
@@ -134,6 +142,10 @@ Type an expression, change the time zone, and read the next six runs in local ti
 title: Quartz cron builder
 height: 640
 caption: Seconds first, one of the day fields is ?, and the time zone decides what "02:00" means.
+```
+
+```docs
+Run jobs on a schedule | https://docs.databricks.com/aws/en/jobs/scheduled
 ```
 
 ## 🧪 Step 1: a task that logs why it ran
@@ -162,6 +174,10 @@ print(nb_log, "| drop folder:", DROP_DIR, "| watched rows:", spark.table("lj_tri
 ```
 
 The job does not write to `lj_trig_orders`, only to `lj_trig_log`. A job that updates the table it is triggered by would start itself again and again.
+
+```docs
+Dynamic value references | https://docs.databricks.com/aws/en/jobs/dynamic-value-references
+```
 
 ## ⏰ Step 2: create the job with a paused schedule
 
@@ -196,6 +212,10 @@ Open the job page: under **Schedules & Triggers** it shows the schedule as *Paus
 # Run now works whatever the trigger is
 run = w.jobs.run_now(job_id=job_id).result()
 seen.add(run.run_id); show_run(run); outputs(run)
+```
+
+```docs
+Run jobs on a schedule | https://docs.databricks.com/aws/en/jobs/scheduled
 ```
 
 ## 📄 Step 3: file arrival trigger on the drop folder
@@ -235,6 +255,10 @@ The output says `trigger=file_arrival` and one file more than before.
  ]}
 ```
 
+```docs
+Trigger jobs when new files arrive | https://docs.databricks.com/aws/en/jobs/file-arrival-triggers
+```
+
 ## 🎮 Events on a clock
 
 Before the table trigger, play with all three event types: drop one file, then three at once, turn on the waiting settings, commit to two tables with **any** or **all**, and break a continuous job.
@@ -243,6 +267,11 @@ Before the table trigger, play with all three event types: drop one file, then t
 title: File arrival, table update, continuous
 height: 680
 caption: Watch when runs start. Then turn on "wait after last change" and drop three files in a row.
+```
+
+```docs
+Trigger jobs when new files arrive | https://docs.databricks.com/aws/en/jobs/file-arrival-triggers
+Trigger jobs when source tables are updated | https://docs.databricks.com/aws/en/jobs/trigger-table-update
 ```
 
 ## 🔺 Step 4: table update trigger
@@ -281,6 +310,10 @@ Expect three rows: `one_time`, `file_arrival` and `table`, with growing file and
 
 > 🎯 **Exam tip:** "Run the job as soon as the upstream team's table has new data" is a **table update trigger**, not a schedule that "usually" comes after them. "Process files as they land in cloud storage" is a **file arrival trigger**; inside the job, Auto Loader or `read_files` decides which files are new.
 
+```docs
+Trigger jobs when source tables are updated | https://docs.databricks.com/aws/en/jobs/trigger-table-update
+```
+
 ## ♾️ Continuous jobs
 
 A continuous job always has exactly one active run: when a run ends, the next starts. Failed runs restart with an exponential back-off. It suits streaming tasks that should never stop. It is display-only here, because it would run until you pause it.
@@ -294,6 +327,10 @@ A continuous job always has exactly one active run: when a run ends, the next st
 ```
 
 Instead of a schedule you **pause** and **resume** it. For most batch work, a file arrival or table update trigger gives the same freshness without compute that runs all day.
+
+```docs
+Run jobs continuously | https://docs.databricks.com/aws/en/jobs/continuous
+```
 
 ## ⚠️ Common mistakes
 

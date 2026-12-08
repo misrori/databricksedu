@@ -1,0 +1,17 @@
+[
+ {"q": "Bronze reads CSV with `schemaEvolutionMode => 'rescue'` and `schemaHints => 'order_status STRING, shipping_cost STRING'`. A file arrives with `order_status`, `shipping_cost` and an unannounced `gift_wrap`. What happens in the next update?",
+  "o": ["The stream fails once and restarts with all three columns", "`order_status` and `shipping_cost` fill their columns; `gift_wrap` is kept in `_rescued_data`; the update completes", "All three new columns are ignored", "`gift_wrap` becomes a new column and the hinted ones stay NULL"], "c": 1,
+  "e": "Hinted columns are part of the schema, so they fill in. Rescue mode never changes the schema and never fails: anything else goes to `_rescued_data` as JSON."},
+ {"q": "`_rescued_data` is a STRING column holding `{\"gift_wrap\":\"yes\",\"_file_path\":\"...\"}`. Which expression returns `yes`?",
+  "o": ["`_rescued_data.gift_wrap`", "`_rescued_data['gift_wrap']`", "`_rescued_data:gift_wrap`", "`variant_get(_rescued_data, 'gift_wrap')`"], "c": 2,
+  "e": "The `:` path syntax extracts a field from a JSON string. Dot and bracket access need a struct or map; `from_json(_rescued_data, 'gift_wrap STRING').gift_wrap` would also work."},
+ {"q": "After run 2 the event log shows 11 failed records summed over the six WARN rules, but the quarantine holds 10 rows. Why?",
+  "o": ["One row broke two rules: metrics count per rule, the flag counts per row", "One row was lost by the split", "The event log double-counts every update", "One failed row was dropped by a WARN rule"], "c": 0,
+  "e": "Each expectation counts its own failures. SO-10078 has no customer and a 150% discount, so it appears in two rule counts but is one quarantined row."},
+ {"q": "A quarantined order is corrected at the source and resent in a new file with the same `order_id`. After the next update, where is it?",
+  "o": ["Only in the valid table: the pipeline moves it out of quarantine", "Only in the quarantine table: a key seen once is never processed again", "Nowhere: the duplicate key is dropped", "The new row is in the valid table, and the old row is still in the quarantine table"], "c": 3,
+  "e": "Streaming tables append; nothing moves rows out of the quarantine. Report open items with an anti join of quarantine against valid on the key."},
+ {"q": "The rule `valid_shipping` turns out to be wrong: 250 is a legal freight cost. You fix the rule. How do you re-judge the old rows without re-reading the source files?",
+  "o": ["Full refresh the whole pipeline", "Full refresh only the silver tables (typed, checked, valid, quarantine) with a refresh selection", "Run a normal update: old rows are re-evaluated automatically", "Delete the quarantine table"], "c": 1,
+  "e": "A normal update only processes new rows. Bronze still holds every row, so a full refresh of the downstream tables re-judges them; refreshing bronze too would re-read files that might be gone."}
+]

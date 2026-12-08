@@ -156,7 +156,10 @@
       var cs = t.courses.map(function (id) { return crs[id]; }).filter(Boolean);
       var m = cs.reduce(function (a, c) { return a + c.minutes; }, 0);
       return '<div class="tcard" data-track="' + t.id + '" style="--i:' + i + '"><div class="ti">' + t.icon + '</div><h3>' + esc(t.title) + '</h3><p>' + esc(t.desc) + '</p>' +
-        '<ol>' + cs.map(function (c) { return '<li>' + c.icon + ' ' + esc(c.title) + '</li>'; }).join('') + '</ol>' +
+        (t.levels && t.levels.length ? t.levels.map(function (lv) {
+          return '<div class="tlvl">' + (lv.icon || '') + ' ' + esc(lv.title) + '</div><ol>' + lv.courses.map(function (id) { return crs[id]; }).filter(Boolean)
+            .map(function (c) { return '<li>' + c.icon + ' ' + esc(c.title) + '</li>'; }).join('') + '</ol>';
+        }).join('') : '<ol>' + cs.map(function (c) { return '<li>' + c.icon + ' ' + esc(c.title) + '</li>'; }).join('') + '</ol>') +
         '<div class="mchips"><span>🎓 ' + cs.length + ' courses</span><span>⏱ ~' + Math.round(m / 60) + ' h</span></div><button class="tgo">Start the track →</button></div>';
     }).join('') + '</div>';
     h += '<div class="how"><div><i>1</i><span>Pick a course and read or play its lessons right here.</span></div><div><i>2</i><span>Press <b>Start this course</b>: three commands install every notebook in your Databricks workspace.</span></div>' +
@@ -167,17 +170,30 @@
     var cs = t.courses.map(function (id) { return crs[id]; }).filter(Boolean);
     var h = '<div class="back"><button data-view="academy">← All tracks</button></div>' +
       heroHtml(t.icon + ' ' + esc(t.title) + ' track', esc(t.desc), [cs.length + ' courses', '⏱ ~' + Math.round(cs.reduce(function (a, c) { return a + c.minutes; }, 0) / 60) + ' hours']);
-    h += '<div class="gtitle">Courses, in order</div><div class="grid">' + cs.map(courseCard).join('') + '</div>';
+    if (t.levels && t.levels.length) {
+      t.levels.forEach(function (lv) {
+        var lc = lv.courses.map(function (id) { return crs[id]; }).filter(Boolean);
+        if (!lc.length) return;
+        var lm = lc.reduce(function (a, c) { return a + c.minutes; }, 0);
+        h += '<div class="lvl"><div class="lvlh"><span class="lvli">' + (lv.icon || '') + '</span><div><h2>' + esc(lv.title) + '</h2>' +
+          (lv.desc ? '<p>' + esc(lv.desc) + '</p>' : '') + '</div><div class="mchips"><span>🎓 ' + lc.length + (lc.length === 1 ? ' course' : ' courses') +
+          '</span><span>⏱ ~' + Math.round(lm / 60) + ' h</span></div></div>' +
+          '<div class="gtitle">Courses, in order</div><div class="grid">' + lc.map(courseCard).join('') + '</div>' +
+          (lv.exam && mods[lv.exam] ? '<div class="gtitle">🎯 Certification</div><div class="grid">' + card(mods[lv.exam], 0) + '</div>' : '') + '</div>';
+      });
+    } else {
+      h += '<div class="gtitle">Courses, in order</div><div class="grid">' + cs.map(courseCard).join('') + '</div>';
+    }
     var sb = (t.storyboards || []).map(function (id) { return xtr[id]; }).filter(Boolean);
     if (sb.length) h += '<div class="gtitle">🗺️ Storyboards for this track</div><div class="xtras">' + sb.map(xcard).join('') + '</div>';
-    if (t.exam && mods[t.exam]) h += '<div class="gtitle">🎯 Certification</div><div class="grid">' + card(mods[t.exam], 0) + '</div>';
+    if (!(t.levels && t.levels.length) && t.exam && mods[t.exam]) h += '<div class="gtitle">🎯 Certification</div><div class="grid">' + card(mods[t.exam], 0) + '</div>';
     return h;
   }
   function startCmd(c) { return 'import databricksedu\ndatabricksedu.install_course("' + c.id + '")'; }
   function courseHtml(c) {
     var t = trk[c.track], s = c.setup || {};
     var h = '<div class="back"><button data-view="track" data-id="' + c.track + '">← ' + (t ? t.icon + ' ' + esc(t.title) + ' track' : 'Back') + '</button></div>';
-    h += '<div class="chero"><div class="hhero"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div><div class="kick">' + (t ? esc(t.title) + ' track' : '') + '</div>' +
+    h += '<div class="chero"><div class="hhero"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div><div class="kick">' + (t ? esc(t.title) + ' track' + (c.level_title ? ' · ' + esc(c.level_title) : '') : '') + '</div>' +
       '<h1>' + c.icon + ' ' + esc(c.title) + '</h1><p>' + esc(c.summary) + '</p><div class="hstats"><span>' + esc(c.level) + '</span><span>⏱ ' + hours(c) + '</span><span>📚 ' + c.list.length + ' notebooks</span>' +
       '<span>🏫 Classroom Setup with seeded data</span></div></div></div>' +
       '<div class="startbox"><h3>▶ Start this course</h3><p>In a Databricks notebook (serverless is fine):</p>' +

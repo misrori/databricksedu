@@ -1,0 +1,17 @@
+[
+ {"q": "A bronze streaming table is loaded by `CREATE FLOW web_flow AS INSERT INTO orders_bronze BY NAME ...`. In a clean-up, a colleague renames the flow to `web_orders_flow` and runs an ordinary update. The source folder still has all 40 files. What happens?",
+  "o": ["Nothing: the pipeline recognizes the same query and target", "The update fails until someone runs a full refresh", "The renamed flow has no checkpoint, so it reads all 40 files again and appends their rows a second time", "The old rows of web_flow are replaced by the new flow's rows"], "c": 2,
+  "e": "A flow's checkpoint is found by the flow's name. A new name means a new, empty checkpoint, so the source is read from the start, and an append target gets duplicates."},
+ {"q": "Bronze is one streaming table whose query is `SELECT ... FROM STREAM(a) UNION ALL SELECT ... FROM STREAM(b)`. Source `c` must be added, and the oldest files of `a` have already been deleted by a retention policy. What is the main risk of adding `c` to the UNION?",
+  "o": ["None: the UNION keeps a checkpoint per branch", "The changed query needs a full refresh, which re-reads all sources and loses the rows of `a` whose files are gone", "Source `c` is read twice", "The table becomes a materialized view"], "c": 1,
+  "e": "A UNION is one flow with one checkpoint. Changing the query means a full refresh of all sources; data that no longer exists in a source cannot be read back. An extra append flow would backfill only `c`."},
+ {"q": "Which statement loads three years of archived orders into an existing streaming table one time, while the streaming flows into it keep running?",
+  "o": ["CREATE FLOW backfill AS INSERT ONCE INTO orders_bronze BY NAME SELECT * FROM orders_archive", "CREATE FLOW backfill AS INSERT INTO ONCE orders_bronze SELECT * FROM STREAM(orders_archive)", "CREATE OR REFRESH STREAMING TABLE orders_bronze AS SELECT * FROM orders_archive", "INSERT INTO orders_bronze SELECT * FROM orders_archive inside the pipeline file"], "c": 0,
+  "e": "The syntax is INSERT ONCE INTO target BY NAME with a batch query. A ONCE flow runs one time, and again only after a full refresh of the target."},
+ {"q": "In Python, a flow is defined as `@dp.append_flow(target=\"orders_bronze\")` on a function `def web_orders():`. A refactoring renames the function to `load_web_orders`. What is the effect at the next update, and how could it have been avoided?",
+  "o": ["No effect; the target name identifies the flow", "The flow is renamed, so it re-reads its source; passing `name=\"web_orders\"` in the decorator would have kept the flow name fixed", "The pipeline fails because two flows target one table", "Only the function's docstring changes"], "c": 1,
+  "e": "Without name=, the function name is the flow name, and the flow name is the checkpoint. With an explicit name= the function can be renamed freely."},
+ {"q": "Gold dashboards always filter a materialized view by `order_date`; silver is queried in many different ways that change over time. Which layout fits best?",
+  "o": ["PARTITIONED BY (order_date) on both", "CLUSTER BY (order_date) on the gold view and CLUSTER BY AUTO on silver", "PARTITIONED BY (channel) CLUSTER BY (order_date) on silver", "No layout: pipeline tables cannot be clustered"], "c": 1,
+  "e": "Explicit clustering keys fit a known, stable filter; CLUSTER BY AUTO lets Databricks pick keys from the observed queries. Partitioning is fixed at creation and cannot be combined with CLUSTER BY."}
+]

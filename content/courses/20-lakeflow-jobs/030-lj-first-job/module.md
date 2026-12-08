@@ -30,6 +30,10 @@ kind: demo
  ]}
 ```
 
+```docs
+Create your first job | https://docs.databricks.com/aws/en/jobs/jobs-quickstart
+```
+
 ## 🖱️ The same job in the Jobs UI
 
 You will not click this today (the SDK does it), but you should know the path, because the exam describes it:
@@ -41,6 +45,11 @@ You will not click this today (the SDK does it), but you should know the path, b
 5. **Run now**. The **Runs** tab shows each run as a column and each task as a cell.
 
 The menu next to **Run now** has **View as code** (YAML, Python, JSON), **Edit as YAML**, **Clone job** and **Delete job**.
+
+```docs
+Configure and edit jobs | https://docs.databricks.com/aws/en/jobs/configure-job
+tour: Databricks Workflows product tour | https://www.databricks.com/resources/demos/tours/data-engineering/databricks-workflows
+```
 
 ## 🧾 The definition behind it
 
@@ -71,6 +80,10 @@ lang: json
 8-10 | an edge | `depends_on` is the edge of the DAG: silver waits for bronze.
 ```
 
+```docs
+View jobs as code | https://docs.databricks.com/aws/en/jobs/automate#view-jobs-as-code
+```
+
 ## 🎮 Warm up: a job run in pictures
 
 Before the real run, play with a small job: make a task fail, see which tasks are skipped, change when the `Notify` task runs, and repair.
@@ -79,6 +92,10 @@ Before the real run, play with a small job: make a task fail, see which tasks ar
 title: A job: DAG, failure, repair
 height: 640
 caption: Turn on the bug, run, then repair. Change the Run if of Notify and run again.
+```
+
+```docs
+Monitor and observe jobs | https://docs.databricks.com/aws/en/jobs/monitor
 ```
 
 ## 🧪 Step 1: the SDK client and a folder for task notebooks
@@ -106,6 +123,10 @@ def put_notebook(name, source):
     return path
 
 print("user:", me, "| catalog.schema:", f"{CATALOG}.{SCHEMA}", "| job name:", JOB_NAME)
+```
+
+```docs
+Databricks SDK for Python | https://docs.databricks.com/aws/en/dev-tools/sdk-python
 ```
 
 ## 🧪 Step 2: write the three task notebooks
@@ -150,6 +171,10 @@ print(nb_bronze, nb_silver, nb_gold, sep="\n")
 
 Open `lj_tasks` in your workspace folder: three real notebooks are there now.
 
+```docs
+Notebook task for jobs | https://docs.databricks.com/aws/en/jobs/tasks/notebook
+```
+
 ## 🧪 Step 3: create the job with the SDK
 
 The typed SDK classes mirror the JSON: `jobs.Task` is one element of `tasks`, `jobs.TaskDependency` one element of `depends_on`. We delete jobs with the same name first, so the cell can be re-run.
@@ -180,6 +205,10 @@ print("job_id:", job_id, "→", f"{w.config.host}/jobs/{job_id}")
 
 `perf` asks for **performance optimized** serverless, so the demo does not wait minutes for compute. In a nightly production job you would choose standard mode.
 
+```docs
+Create a job with the Python SDK | https://docs.databricks.com/aws/en/jobs/automate#example-create-a-job-using-the-python-sdk
+```
+
 ## 🔍 Step 4: View as code, from the notebook
 
 `w.jobs.get` returns the stored settings. `as_dict()` gives exactly the JSON the API and **View as code** use.
@@ -208,6 +237,10 @@ resources:
           notebook_task: {notebook_path: ../src/lj_silver_orders.py}
 ```
 
+```docs
+View jobs as code | https://docs.databricks.com/aws/en/jobs/automate#view-jobs-as-code
+```
+
 ## ▶️ Step 5: run it and wait
 
 `run_now` starts a run and returns a waiter. `.result()` polls until the run is finished. This takes one to three minutes.
@@ -222,6 +255,11 @@ for t in sorted(run.tasks, key=lambda t: t.start_time or 0):
 ```
 
 Every task has its **own run id**. The job run id groups them.
+
+```docs
+Run a job using the Python SDK | https://docs.databricks.com/aws/en/jobs/automate#run-a-job-using-the-python-sdk
+Run a job now | https://docs.databricks.com/aws/en/jobs/run-now
+```
 
 ## 📤 Step 6: read the task outputs and the tables
 
@@ -243,6 +281,10 @@ UNION ALL SELECT 'lj_daily_revenue', count(*) FROM lj_daily_revenue;
 
 Expected: 60,000 bronze rows, 58,762 silver rows (the TEST orders are gone) and 669 days of revenue.
 
+```docs
+View job run details | https://docs.databricks.com/aws/en/jobs/monitor#view-job-run-details
+```
+
 ## 🖥️ Step 7: find it in the UI
 
 Open the link printed in step 3. Then look at:
@@ -253,6 +295,11 @@ Open the link printed in step 3. Then look at:
 - The kebab menu: **View as code**. Compare it with the JSON printed in step 4.
 
 > 🎯 **Exam tip:** questions often describe the UI path ("from the job's Runs tab, click the failed run…"). Know the names: **Tasks** tab, **Runs** tab, **Run now**, **Run now with different settings**, **Repair run**, **View as code**.
+
+```docs
+Monitor and observe jobs | https://docs.databricks.com/aws/en/jobs/monitor
+tour: Databricks Workflows product tour | https://www.databricks.com/resources/demos/tours/data-engineering/databricks-workflows
+```
 
 ## 🧹 Clean up
 

@@ -25,6 +25,12 @@ kind: lesson
 
 A notebook task reads both kinds of parameters the same way: `dbutils.widgets.get("name")`. Values are always **strings**: convert them yourself (`int(...)`, `date.fromisoformat(...)`).
 
+```docs
+Parameterize jobs | https://docs.databricks.com/aws/en/jobs/parameters
+Job parameters | https://docs.databricks.com/aws/en/jobs/job-parameters
+Task parameters | https://docs.databricks.com/aws/en/jobs/task-parameters
+```
+
 ## 🔢 The order of precedence
 
 ```viz flow
@@ -44,6 +50,10 @@ A notebook task reads both kinds of parameters the same way: `dbutils.widgets.ge
 
 This surprises people: the more specific task parameter does **not** win. If a value must differ per task, do not also define it as a job parameter.
 
+```docs
+Parameterize jobs | https://docs.databricks.com/aws/en/jobs/parameters
+```
+
 ## 🎮 Resolve parameters yourself
 
 Edit job parameters, task parameters and the override line, and watch the table on the right: which value each widget gets and where it came from. Type a broken reference like `{{jobs.id}}` and see that it stays literal text.
@@ -52,6 +62,10 @@ Edit job parameters, task parameters and the override line, and watch the table 
 title: Which value does the task see?
 height: 700
 caption: Job parameters, task parameters, run overrides, widget defaults and {{dynamic references}}, resolved live.
+```
+
+```docs
+Job parameters | https://docs.databricks.com/aws/en/jobs/job-parameters
 ```
 
 ## 🧷 Dynamic value references
@@ -68,6 +82,10 @@ A parameter value may contain `{{...}}` references. The job fills them in when t
 | `{{job.trigger.type}}` | `periodic`, `file_arrival` | behave differently per trigger |
 
 In the UI, type `{{` in a parameter field (or press **{ } Dynamic values**) to pick from the list. Times are **UTC**: a run that starts at 00:30 in Budapest has yesterday's date.
+
+```docs
+Dynamic value references | https://docs.databricks.com/aws/en/jobs/dynamic-value-references
+```
 ## 🧰 Before you start: the SDK client and the course helpers
 
 The same client and notebook writer as in the first demo, plus a few short helpers that every lesson of this course uses.
@@ -168,6 +186,10 @@ dbutils.notebook.exit(json.dumps({
 print(nb_check, nb_report, sep="\n")
 ```
 
+```docs
+Use task values to pass information | https://docs.databricks.com/aws/en/jobs/task-values
+```
+
 ## 🧪 Step 2: a job with job and task parameters
 
 The job parameter `status` defaults to `COMPLETED`. The `report` task **also** passes `status = CANCELLED` as a task parameter, plus three references. Predict: which status will the report count?
@@ -188,6 +210,11 @@ job_id = recreate_job("params",
 print(json.dumps(w.jobs.get(job_id).settings.as_dict()["tasks"][1]["notebook_task"], indent=2))
 ```
 
+```docs
+Job parameters | https://docs.databricks.com/aws/en/jobs/job-parameters
+Task parameters | https://docs.databricks.com/aws/en/jobs/task-parameters
+```
+
 ## ▶️ Step 3: run with the defaults, then with an override
 
 ```python run
@@ -202,6 +229,10 @@ print("run 2 job parameters:", [(p.name, p.value) for p in (run2.job_parameters 
 **Expected:** run 1 counts **52,766 COMPLETED** orders: the job parameter beat the task parameter. Run 2 counts **3,596 CANCELLED** orders because the override changed the job parameter. Both runs show `test_rows` = 1238 twice: once from the reference, once from `taskValues.get`.
 
 > 🎯 **Exam tip:** a task parameter and a job parameter with the same key: the **job parameter wins**. To change a value for one run, use **Run now with different settings** (it overrides job parameters); do not edit the job.
+
+```docs
+Run a job with different parameters | https://docs.databricks.com/aws/en/jobs/run-now
+```
 
 ## 📦 Task values in the JSON and in code
 
@@ -226,6 +257,11 @@ dbutils.jobs.taskValues.get(taskKey="quality_check", key="test_rows",
 
 The reading task must run **after** the setting task (a direct or indirect dependency). Do not count on a reference to a task value that was never set: when a value is optional, read it in code with `taskValues.get(..., default=...)` instead.
 
+```docs
+Use task values to pass information | https://docs.databricks.com/aws/en/jobs/task-values
+Dynamic value references | https://docs.databricks.com/aws/en/jobs/dynamic-value-references
+```
+
 ## 🔗 Composing values
 
 References can be combined, and job parameter defaults can contain references too:
@@ -238,6 +274,10 @@ References can be combined, and job parameter defaults can contain references to
 ```
 
 A backfill then only overrides `run_date`: `run_now(job_id, job_parameters={"run_date": "2026-03-01"})`. Every task sees the same date, and the code stays the same.
+
+```docs
+Dynamic value references | https://docs.databricks.com/aws/en/jobs/dynamic-value-references
+```
 
 ## 🧹 Clean up
 

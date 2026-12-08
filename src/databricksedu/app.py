@@ -194,7 +194,7 @@ def _save_bar(target=None):
             if what.value.startswith("course:"):
                 r = workspace.install_course(what.value[7:], target=folder.value.strip() or None,
                                              clients=state["clients"], quiet=True)
-                results = [{"title": r["title"] + " (open 00 - Classroom Setup first)", "url": r["url"], "folder": r["folder"]}]
+                results = [{"title": r["title"] + " (start with 00 - Course Overview)", "url": r["url"], "folder": r["folder"]}]
             else:
                 results = workspace.save(what.value, target=folder.value.strip() or None,
                                          clients=state["clients"], quiet=True)
@@ -255,3 +255,36 @@ def present(module, height=DEFAULT_HEIGHT):
 def read(module, height=DEFAULT_HEIGHT):
     """Open one module as a scrolling document (the rendered Markdown notes)."""
     _one(module, "doc", height)
+
+
+# ------------------------------------------------------------------ simulators in a notebook cell
+def sim_page(target, height=640):
+    """A storyboard frame as one self-contained HTML page (scripts and styles inlined, no iframe)."""
+    import os
+    board, _, scene = str(target).partition("#")
+    url = "%sextras/%s/#%s" % (SITE_URL, board, scene)
+    path = os.path.join(catalog._CONTENT, "sims", board + ".html.gz")
+    if not os.path.exists(path):
+        return None, url
+    with open(path, "rb") as f:
+        page = gzip.decompress(f.read()).decode("utf-8")
+    h = int(height)
+    opts = "<script>window.SB_EMBED_OPTS=%s;</script>" % _js_json({"mode": "one", "scene": scene, "url": url})
+    # the notebook sizes the output to the page, so the page needs a real height (the board uses 100vh / fixed)
+    fit = ("<style>html.embed,html.embed body{height:%dpx!important;overflow:hidden}"
+           "html.embed #win{position:absolute!important;height:%dpx!important}"
+           "html.embed .window{height:%dpx!important;width:100%%!important}</style>" % (h, h, h))
+    page = page.replace("<head>", "<head>" + opts, 1).replace("</body>", fit + "</body>", 1)
+    return page, url
+
+
+def sim(target, height=640):
+    """Show one interactive storyboard frame in the notebook: databricksedu.sim("ingestion-storyboard#menu")."""
+    page, url = sim_page(target, height)
+    if page is None:
+        page = ('<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px">'
+                '<iframe src="%s" style="width:100%%;height:%dpx;border:0;border-radius:14px"></iframe>'
+                '<div>If the frame stays empty, <a href="%s" target="_blank">open the simulator in a new tab ↗</a>.</div></div>'
+                % (_html.escape(url.replace("/#", "/?embed=one#")), int(height), _html.escape(url)))
+    if display_html(page, height=int(height), fallback_browser=True) is None:
+        print("Open the simulator: %s" % url)

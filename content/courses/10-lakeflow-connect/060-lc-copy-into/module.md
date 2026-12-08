@@ -29,6 +29,11 @@ COPY_OPTIONS ('mergeSchema' = 'true');         -- how the COPY behaves: mergeSch
 - `COPY_OPTIONS` = behaviour of the load: `mergeSchema` (let new columns in), `force` (reload files already loaded).
 - `PATTERN = 'part_*.csv'` or `FILES = ('a.csv', 'b.csv')` narrow the files.
 
+```docs
+COPY INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-copy-into
+Get started with COPY INTO | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/copy-into/
+```
+
 ## 🎮 Run it again (and again)
 
 Land files, run each loader, land more, run again. Watch which files each loader reads, the row counts, and where the state is kept. Try `force` on COPY INTO, and delete the Auto Loader checkpoint.
@@ -37,6 +42,10 @@ Land files, run each loader, land more, run again. Watch which files each loader
 title: Run it again: the loader lab
 height: 780
 caption: COPY INTO and Auto Loader read only new files. CTAS re-reads all; INSERT INTO … read_files duplicates.
+```
+
+```docs
+Get started with COPY INTO | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/copy-into/
 ```
 
 ## 🧪 Try it: a clean landing folder
@@ -83,6 +92,11 @@ copy_orders()
 
 The result has three counters: `num_affected_rows`, `num_inserted_rows` (20,000) and `num_skipped_corrupt_files` (0).
 
+```docs
+COPY INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-copy-into
+COPY INTO examples | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/copy-into/examples
+```
+
 ## 🔁 Run it again
 
 ```python run
@@ -91,6 +105,10 @@ copy_orders()
 ```
 
 0 rows inserted. Nothing was read twice. You can schedule this every five minutes and nothing bad happens.
+
+```docs
+Get started with COPY INTO | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/copy-into/
+```
 
 ## 📥 A new file lands
 
@@ -103,6 +121,10 @@ copy_orders()
 ```sql run
 -- One row group per loaded file
 SELECT source_file, count(*) AS row_count FROM lc_orders_copy GROUP BY source_file ORDER BY source_file;
+```
+
+```docs
+COPY INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-copy-into
 ```
 
 ## 🧠 Where is the memory?
@@ -118,6 +140,11 @@ Each load is a `COPY INTO` operation with its metrics. The list of loaded files 
 - ❌ Drop or replace the table and the memory is gone: the next run loads everything again.
 
 > 🎯 **Exam tip:** COPY INTO is **idempotent**: files already loaded are skipped, even if their content changed. To load them again you need `COPY_OPTIONS ('force' = 'true')`, which causes duplicates if the rows were already there.
+
+```docs
+Delta table history | https://docs.databricks.com/aws/en/tables/history
+DESCRIBE HISTORY | https://docs.databricks.com/aws/en/sql/language-manual/delta-describe-history
+```
 
 ## 🧬 A file with a new column
 
@@ -142,6 +169,11 @@ display(spark.sql("SELECT order_id, coupon, source_file FROM lc_orders_copy WHER
 
 3 rows, a new `coupon` column, NULL for all older rows.
 
+```docs
+COPY INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-copy-into
+Update Delta table schema | https://docs.databricks.com/aws/en/tables/update-schema
+```
+
 ## 💪 force: load it again anyway
 
 ```python run
@@ -152,6 +184,10 @@ display(spark.sql("SELECT count(*) AS rows, count(DISTINCT order_id) AS distinct
 
 Rows doubled, distinct order ids did not. `force` is for repairs, never for a schedule.
 
+```docs
+COPY INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-copy-into
+```
+
 ## ⚖️ When to use COPY INTO
 
 | Good fit | Not a good fit |
@@ -161,6 +197,11 @@ Rows doubled, distinct order ids did not. `force` is for repairs, never for a sc
 | simple bronze loads with lineage | complex schema evolution rules |
 
 Databricks now recommends **streaming tables** (Auto Loader in SQL) for most new loads. `COPY INTO` is still common and still on the exam.
+
+```docs
+Get started with COPY INTO | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/copy-into/
+Streaming tables | https://docs.databricks.com/aws/en/sql/mv-st/streaming
+```
 
 ## Exercise 1: PATTERN
 
@@ -183,6 +224,10 @@ display(spark.sql(f"""
   COPY_OPTIONS ('mergeSchema' = 'true')"""))   # 20,000 rows: one file
 # Clean up when you are done
 # spark.sql("DROP TABLE lc_orders_pattern"); spark.sql("DROP TABLE lc_orders_copy")
+```
+
+```docs
+COPY INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-copy-into
 ```
 
 ## 🧭 Cheat sheet

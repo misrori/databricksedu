@@ -44,6 +44,10 @@ DevOps is not a tool. It is a loop that makes small changes cheap and safe, so y
  ]}
 ```
 
+```docs
+CI/CD on Databricks | https://docs.databricks.com/aws/en/dev-tools/ci-cd/
+```
+
 ## 🧱 What is different about data
 
 A web app is code plus configuration. A pipeline is code plus configuration **plus data that changes every night**, even when the code does not.
@@ -60,6 +64,12 @@ A web app is code plus configuration. A pipeline is code plus configuration **pl
 ```
 
 You need all three. Perfect code still breaks on a file with a European date in it.
+
+```docs
+Unit testing for notebooks | https://docs.databricks.com/aws/en/notebooks/testing
+Pipeline expectations | https://docs.databricks.com/aws/en/ldp/expectations
+Unity Catalog best practices | https://docs.databricks.com/aws/en/data-governance/unity-catalog/best-practices
+```
 
 ## 📁 The retail project
 
@@ -78,6 +88,11 @@ One small project runs through every lesson. It cleans the retail orders and com
 
 A sibling folder `.github/workflows/deploy.yml` is the CI/CD workflow you will read in a later lesson.
 
+```docs
+Declarative Automation Bundles | https://docs.databricks.com/aws/en/dev-tools/bundles/
+tour: Declarative Automation Bundles (DAB) | https://www.databricks.com/resources/demos/tours/data-engineering/databricks-asset-bundles
+```
+
 ## 🧪 Look inside
 
 The project folder is ordinary workspace files. Python can walk it like any folder.
@@ -95,6 +110,10 @@ for root, dirs, files in os.walk(PROJECT):
 ```
 
 Files that start with `# Databricks notebook source` (`ingest_orders`, `run_quality_checks`, `run_unit_tests`) were imported as **notebooks**, so they appear without `.py`. Files like `transforms.py` stay plain Python files that other code can import.
+
+```docs
+Workspace files | https://docs.databricks.com/aws/en/files/workspace
+```
 
 ## 🧩 The code under test
 
@@ -117,6 +136,10 @@ for mod in (transforms, quality):
 
 None of these functions reads or writes a table. That is the trick that makes them testable, and it is the topic of the next lesson.
 
+```docs
+Work with Python modules | https://docs.databricks.com/aws/en/files/workspace-modules
+```
+
 ## 🎮 Where we are going
 
 This simulator is the end of the road: a change travels through unit tests, a dev deployment, review, staging, an approval gate and prod. Push a change, break it on purpose, then roll back.
@@ -125,6 +148,10 @@ This simulator is the end of the road: a change travels through unit tests, a de
 title: CI/CD from push to prod
 height: 660
 caption: Push a change and follow it. Where would the Friday bug have been stopped?
+```
+
+```docs
+GitHub Actions with Databricks | https://docs.databricks.com/aws/en/dev-tools/ci-cd/github
 ```
 
 ## 📐 Six habits

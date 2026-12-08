@@ -9,7 +9,9 @@
     DA.hand_made_files()                                  # the course's hand-written raw files
 
 Every call is idempotent: the first run creates, later runs only check (a second). DA.report() shows it all.
-classroom.setup(course_id, ...) does the same in one call.
+classroom.setup(course_id, ...) does the same in one call. Those calls live in 00 - Classroom Setup only; every other
+notebook starts with classroom.check(...), which creates nothing: it confirms the data is there and shows it, or
+sends you to the Classroom Setup.
 """
 import contextlib
 import html as _html
@@ -48,6 +50,7 @@ class Classroom(object):
         self.paths = {f["folder"]: "%s/%s" % (self.volume_path, f["folder"].strip("/"))
                       for f in course["setup"].get("files", [])}
         self.created = False
+        self.setup_at = None
         self._file_specs = {f["folder"]: f for f in course["setup"].get("files", [])}
 
     # ---------------------------------------------------------------- names
@@ -223,6 +226,69 @@ class Classroom(object):
                  '<code>DA.reset()</code> rebuilds everything, <code>DA.cleanup()</code> removes it.</div></div>')
         return "".join(h)
 
+    def _table_html(self, name):
+        try:
+            df = self.spark.table(self.table(name))
+            fields = [(f.name, f.dataType.simpleString()) for f in df.schema.fields]
+            rows = [r.asDict() for r in df.limit(3).collect()]
+            n = df.count()
+        except Exception as exc:
+            return '<div><code>%s</code>: %s</div>' % (_html.escape(name), _html.escape(str(exc).splitlines()[0][:160]))
+        what = ""
+        for ds in self.course["setup"].get("datasets", []):
+            for t in _data.describe(ds)["tables"]:
+                if t["name"] == name:
+                    what = t["comment"]
+        cut = lambda v: _html.escape(str(v)[:40] + ("…" if len(str(v)) > 40 else "")) if v is not None else '<i style="color:#94a3b8">null</i>'
+        head = "".join('<th style="padding:3px 8px;text-align:left;white-space:nowrap">%s<div style="font-weight:400;'
+                       'color:#94a3b8;font-size:11px">%s</div></th>' % (_html.escape(k), _html.escape(t)) for k, t in fields)
+        body = "".join("<tr>%s</tr>" % "".join('<td style="padding:3px 8px;border-top:1px solid #eef2f6;white-space:nowrap">%s</td>'
+                                               % cut(r.get(k)) for k, _ in fields) for r in rows)
+        return ('<div style="margin:10px 0 4px"><b>🗃️ <code>%s</code></b> <span style="color:#64748b">· {:,} rows · %d columns'
+                '%s</span></div><div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:10px">'
+                '<table style="border-collapse:collapse;font-size:12.5px;width:100%%"><tr style="background:#F8FAFC">%s</tr>%s'
+                '</table></div>').format(n) % (_html.escape(name), len(fields), (" · " + _html.escape(what)) if what else "",
+                                               head, body)
+
+    def _files_html(self, path, label):
+        names = []
+        for dirpath, _, ns in sorted(os.walk(path)) if os.path.isdir(path) else [(os.path.dirname(path), [], [os.path.basename(path)])]:
+            names += [os.path.join(dirpath, n) for n in sorted(ns) if not n.startswith("_")]
+        size = sum(os.path.getsize(n) for n in names)
+        first = ""
+        if names:
+            try:
+                with open(names[0], "r", encoding="utf-8", errors="replace") as fh:
+                    lines = [fh.readline().rstrip("\n") for _ in range(3)]
+                first = "\n".join(l[:160] + ("…" if len(l) > 160 else "") for l in lines if l)
+            except Exception:
+                pass
+        return ('<div style="margin:10px 0 4px"><b>📂 <code>%s</code></b> <span style="color:#64748b">· %d file(s) · %s</span>'
+                '</div>%s' % (_html.escape(label), len(names), _size(size),
+                              '<pre style="margin:0;background:#1B3139;color:#E2E8F0;border-radius:10px;padding:8px 12px;'
+                              'font-size:12px;overflow-x:auto">%s</pre>' % _html.escape(first) if first else ""))
+
+    def notebook_report_html(self, tables=(), folders=(), files=()):
+        """What one notebook works with: its tables (columns, types, 3 rows) and raw files (first lines)."""
+        parts = ['<div style="%sbackground:#fff;border:1px solid #A7F3D0">' % _BOX,
+                 '<div style="display:flex;align-items:center;gap:10px"><span style="font-size:26px">✅</span><div>'
+                 '<div style="font-size:18px;font-weight:800">Classroom ready</div><div style="color:#64748b;font-size:13px">'
+                 'Using <code>%s.%s</code> · volume <code>%s</code>%s. Plain table names work in this notebook.</div></div></div>'
+                 % (_html.escape(self.catalog), _html.escape(self.schema), _html.escape(self.volume_path),
+                    " · made by 00 - Classroom Setup on %s" % _html.escape(self.setup_at) if self.setup_at else "")]
+        if tables or folders or files:
+            parts.append('<div style="margin-top:10px;font-weight:700">The data of this notebook</div>')
+        for t in tables:
+            parts.append(self._table_html(t))
+        for f in folders:
+            parts.append(self._files_html(self.path(f), self.path(f) + "/"))
+        for f in files:
+            parts.append(self._files_html(self.path(f), self.path(f)))
+        parts.append('<div style="margin-top:10px;font-size:12.5px;color:#64748b"><code>CATALOG</code>, <code>SCHEMA</code>, '
+                     '<code>VOLUME_PATH</code> and <code>DA</code> are set. <code>DA.land()</code> drops new files into the '
+                     'landing zone, <code>DA.report()</code> lists everything the course made.</div></div>')
+        return "".join(parts)
+
     def report(self):
         """Show the tables and files of the course with row counts, sizes and what they are for."""
         from .app import display_html
@@ -231,6 +297,48 @@ class Classroom(object):
 
     def __repr__(self):
         return "Classroom(%s: %s.%s, volume %s)" % (self.course_id, self.catalog, self.schema, self.volume_path)
+
+
+# ------------------------------------------------------------------ where the Classroom Setup put things
+def _record_paths(spark, course_id):
+    """Candidate files for the record: the user's workspace home (survives restarts), then the local home."""
+    out = []
+    try:
+        user = spark.sql("SELECT current_user()").first()[0]
+        out.append("/Workspace/Users/%s/.databricksedu/classroom/%s.json" % (user, course_id))
+    except Exception:
+        pass
+    out.append(os.path.join(os.path.expanduser("~"), ".databricksedu", "classroom", "%s.json" % course_id))
+    return out
+
+
+def _save_record(da):
+    """Remember where this course's data lives, so classroom.check() needs no settings."""
+    import datetime
+    import json
+    rec = {"course": da.course_id, "catalog": da.catalog, "schema": da.schema, "volume": da.volume,
+           "volume_path": da.volume_path, "version": __version__,
+           "at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")}
+    for path in _record_paths(da.spark, da.course_id):
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(rec, f, indent=1)
+            return path
+        except Exception:
+            continue
+    return None
+
+
+def _load_record(spark, course_id):
+    import json
+    for path in _record_paths(spark, course_id):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            continue
+    return None
 
 
 def _ensure_schema(spark, catalog, schema):
@@ -265,7 +373,114 @@ def connect(catalog=None, schema=None, volume=None, course=None, spark=None):
     spark.sql("USE SCHEMA %s" % _q(schema))
     spark.sql("CREATE VOLUME IF NOT EXISTS %s.%s.%s COMMENT 'databricksedu course files'" % (_q(catalog), _q(schema), _q(volume)))
     da = Classroom(c, catalog, schema, volume, spark)
+    if course:
+        _save_record(da)                              # classroom.check() in the other notebooks reads it
     print("🏫 Using %s.%s · volume %s" % (catalog, schema, da.volume_path))
+    return da
+
+
+# ------------------------------------------------------------------ the check cell of every course notebook
+class SetupMissing(RuntimeError):
+    """The course data is not there yet: run 00 - Classroom Setup first."""
+
+
+SETUP_NOTEBOOK = "00 - Classroom Setup"
+
+
+def _setup_url():
+    """Link to the 00 - Classroom Setup notebook next to the running notebook (None outside Databricks)."""
+    try:
+        from databricks.sdk.runtime import dbutils
+        ctx = dbutils.notebook.entry_point.getDbutils().notebook().getContext()
+        here = ctx.notebookPath().get()
+        host = ctx.browserHostName().get() if ctx.browserHostName().isDefined() else None
+        from databricks.sdk import WorkspaceClient
+        w = WorkspaceClient()
+        oid = w.workspace.get_status(here.rsplit("/", 1)[0] + "/" + SETUP_NOTEBOOK).object_id
+        host = ("https://" + host) if host else (w.config.host or "").rstrip("/")
+        return "%s/editor/notebooks/%s" % (host, oid) if host else None
+    except Exception:
+        return None
+
+
+def _schema_exists(spark, catalog, schema):
+    try:
+        spark.sql("DESCRIBE SCHEMA %s.%s" % (_q(catalog), _q(schema)))
+        return True
+    except Exception:
+        return False
+
+
+def _has_files(path):
+    if os.path.isfile(path):
+        return True
+    return os.path.isdir(path) and any(n for _, _, ns in os.walk(path) for n in ns if not n.startswith("_"))
+
+
+_BOX = ("font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:#1B3139;"
+        "border-radius:14px;padding:14px 18px;max-width:1100px;line-height:1.5")
+
+
+def _missing_html(course, catalog, schema, missing, url):
+    link = ('<a href="%s" target="_blank" style="display:inline-block;margin-top:8px;padding:7px 14px;border-radius:999px;'
+            'background:#FF3621;color:#fff;font-weight:700;text-decoration:none">▶ Open %s</a>' % (_html.escape(url), SETUP_NOTEBOOK)
+            if url else "<b>%s</b> (in the same folder as this notebook)" % SETUP_NOTEBOOK)
+    items = "".join("<li><code>%s</code></li>" % _html.escape(m) for m in missing[:12])
+    more = "<li>… and %d more</li>" % (len(missing) - 12) if len(missing) > 12 else ""
+    return ('<div style="%sbackground:#FFF4F2;border:1px solid #FFB4A8"><div style="font-size:18px;font-weight:800">'
+            '🏫 The classroom is not set up yet</div><div>This notebook works with data in <code>%s.%s</code> that is not '
+            'there yet:</div><ul style="margin:6px 0">%s%s</ul><div>Run <b>%s</b> once: it creates your schema, volume and '
+            'all the data of <b>%s</b>. Then come back and run this cell again.</div>%s</div>'
+            % (_BOX, _html.escape(catalog), _html.escape(schema), items, more, SETUP_NOTEBOOK,
+               _html.escape(course["title"]), link))
+
+
+def check(course, tables=None, folders=None, files=None, catalog=None, schema=None, volume=None, spark=None):
+    """The first cell of every course notebook: is the classroom ready? Creates nothing.
+
+        DA = classroom.check("lakeflow-connect", tables=["fact_orders"], folders=["orders_csv"])
+
+    Where the data is comes from 00 - Classroom Setup, which records its catalog, schema and volume when it runs
+    (catalog / schema / volume here override that). Then:
+    Ready   -> USE the course schema, show what this notebook works with (tables, columns, a few rows, raw
+               files) and return DA, the same object the Classroom Setup made.
+    Missing -> show what is missing with a link to 00 - Classroom Setup, and stop (SetupMissing).
+
+    tables / folders / files   what this notebook uses: table names, landing folders, hand-made file paths
+    """
+    c = _catalog.course(course)
+    spark = get_spark(spark)
+    rec = _load_record(spark, c["id"]) or {}
+    catalog = _clean(catalog) if catalog else rec.get("catalog") or spark.sql("SELECT current_catalog()").first()[0]
+    schema = _clean(schema) if schema else rec.get("schema") or c["setup"]["schema"]
+    volume = _clean(volume) if volume else rec.get("volume") or c["setup"].get("volume", "landing")
+    da = Classroom(c, catalog, schema, volume, spark)
+    da.setup_at = rec.get("at")
+    tables, folders, files = list(tables or []), list(folders or []), list(files or [])
+    missing = []
+    if not _schema_exists(spark, catalog, schema):
+        missing.append("schema %s.%s" % (catalog, schema))
+        missing += ["table %s" % t for t in tables]
+    else:
+        missing += ["table %s.%s.%s" % (catalog, schema, t) for t in tables
+                    if not _load._exists(spark, "%s.%s.%s" % (catalog, schema, t))]
+        if not os.path.isdir(da.volume_path):
+            missing.append("volume %s" % da.volume_path)
+        else:
+            missing += ["files in %s/" % da.path(f) for f in folders if not _has_files(da.path(f))]
+            missing += ["file %s" % da.path(f) for f in files if not _has_files(da.path(f))]
+    if missing:
+        url = _setup_url()
+        from .app import display_html
+        if display_html(_missing_html(c, catalog, schema, missing, url), fallback_browser=False, framed=False) is None:
+            print("The classroom is not set up yet. Missing: %s" % ", ".join(missing))
+        raise SetupMissing("Run '%s' first (%s), then run this cell again. Missing: %s"
+                           % (SETUP_NOTEBOOK, url or "same folder as this notebook", ", ".join(missing[:5])))
+    spark.sql("USE CATALOG %s" % _q(catalog))
+    spark.sql("USE SCHEMA %s" % _q(schema))
+    from .app import display_html
+    if display_html(da.notebook_report_html(tables, folders, files), fallback_browser=False, framed=False) is None:
+        print("✅ Classroom ready: %s.%s · volume %s" % (catalog, schema, da.volume_path))
     return da
 
 

@@ -30,6 +30,11 @@ FROM read_files(
 - Without `format` it guesses from the file extension. Say it anyway: guesses go wrong on `.txt` files.
 - Without a schema it **infers** one by sampling the files, and it adds a `_rescued_data` column.
 
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+Data format options | https://docs.databricks.com/aws/en/query/formats/
+```
+
 ## 🎛️ The options you will use most
 
 | Option | What it does | Default for CSV |
@@ -43,6 +48,12 @@ FROM read_files(
 
 JSON adds `multiLine`; XML needs `rowTag`; every format accepts `pathGlobFilter` and `recursiveFileLookup`.
 
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+CSV files | https://docs.databricks.com/aws/en/query/formats/csv
+JSON files | https://docs.databricks.com/aws/en/query/formats/json
+```
+
 ## 🎮 Play with the options
 
 Pick the pipe-delimited suppliers file and switch the delimiter to `,`. Then turn the header off. Then set a schema. Watch the columns, the types and `_rescued_data`.
@@ -51,6 +62,10 @@ Pick the pipe-delimited suppliers file and switch the delimiter to `,`. Then tur
 title: read_files options playground
 height: 760
 caption: The statement under the table always matches your settings. Try the messy products preset with and without an explicit schema.
+```
+
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
 ```
 
 ## 🧪 Try it: the suppliers file
@@ -75,6 +90,11 @@ SELECT * FROM read_files(vol || '/raw/suppliers/suppliers.csv',
 
 Five columns, `rating` is a DOUBLE, `since` is a date, and the quoted name `Lisboa Textiles, Lda` stayed in one piece. The empty rating is NULL.
 
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+CSV files | https://docs.databricks.com/aws/en/query/formats/csv
+```
+
 ## 🔍 Check what was inferred
 
 Inference reads the data to decide types. Look at the result before you trust it.
@@ -86,6 +106,10 @@ SELECT * FROM read_files(vol || '/raw/suppliers/suppliers.csv', format => 'csv',
 ```
 
 Inference picks the narrowest type that fits **every** value. A single `n/a` in a numeric column makes the whole column a STRING. The next lesson deals with that.
+
+```docs
+DESCRIBE QUERY | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-aux-describe-query
+```
 
 ## 🏷️ _metadata: where did this row come from?
 
@@ -99,6 +123,10 @@ Every file source has a hidden `_metadata` column. It is not part of `*`: you mu
 | `_metadata.file_modification_time` | `2026-12-06 09:12:44` |
 
 Together with `current_timestamp()` (when the load ran) these columns are the **lineage** of a bronze row.
+
+```docs
+File metadata column | https://docs.databricks.com/aws/en/ingestion/file-metadata-column
+```
 
 ## 🧱 CTAS: from query to bronze table
 
@@ -121,6 +149,11 @@ GROUP BY source_file ORDER BY source_file;
 
 20,000 rows per file. The table is a **managed Delta table**: `DESCRIBE TABLE EXTENDED lc_orders_bronze` shows `Type MANAGED` and `Provider delta`.
 
+```docs
+CREATE TABLE [USING] | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-table-using
+File metadata column | https://docs.databricks.com/aws/en/ingestion/file-metadata-column
+```
+
 ## 🔁 Run it again
 
 Now a new file lands. `DA.land` drops one more order file into the folder, with new order ids.
@@ -133,6 +166,10 @@ DA.land("orders_csv")
 Re-run the `CREATE OR REPLACE TABLE` cell above, then the count. Every file is read again and the table is rebuilt from scratch. The result is correct, but the work grows with the folder. With `INSERT INTO ... SELECT * FROM read_files(...)` instead, you would get **duplicates** of the old files. Both problems are why the next lessons use COPY INTO and Auto Loader.
 
 > 🎯 **Exam tip:** CTAS infers the table schema from the query, so you **cannot** declare column types in a CTAS. Cast in the SELECT, or pass a `schema` to `read_files`.
+
+```docs
+CREATE TABLE [USING] | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-table-using
+```
 
 ## 🐍 The same in Python
 
@@ -151,6 +188,11 @@ display(spark.table("lc_orders_bronze_py").groupBy("source_file").count().orderB
 ```
 
 `mode("overwrite")` is the Python CTAS: it rebuilds the table every run.
+
+```docs
+CSV files | https://docs.databricks.com/aws/en/query/formats/csv
+File metadata column | https://docs.databricks.com/aws/en/ingestion/file-metadata-column
+```
 
 ## Exercise 1: read the bad orders file
 
@@ -174,6 +216,11 @@ SELECT * FROM read_files(vol || '/orders_csv/fact_orders_bad/fact_orders_bad.csv
 -- and order_date is STRING because of "not-a-date". _rescued_data stays NULL: nothing failed to fit a STRING.
 ```
 
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+DESCRIBE QUERY | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-aux-describe-query
+```
+
 ## Exercise 2: one bronze table per source file
 
 Build `lc_suppliers_bronze` from the suppliers file with the right options and the three lineage columns. Then answer: how many rows does `SELECT DISTINCT source_file` return, and why?
@@ -191,6 +238,11 @@ FROM read_files(vol || '/raw/suppliers/suppliers.csv', format => 'csv', sep => '
 SELECT DISTINCT source_file FROM lc_suppliers_bronze;   -- 1 row: there is only one file
 -- Clean up when you are done
 -- DROP TABLE lc_suppliers_bronze; DROP TABLE lc_orders_bronze_py;
+```
+
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+File metadata column | https://docs.databricks.com/aws/en/ingestion/file-metadata-column
 ```
 
 ## 🧭 Cheat sheet

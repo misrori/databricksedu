@@ -1,0 +1,17 @@
+[
+ {"q": "In the lab, the bronze table has `'pipelines.reset.allowed' = 'false'`. What does that property prevent?",
+  "o": ["Any new data from being appended to the table", "A full refresh of that table: it is not truncated and its checkpoint is kept", "A full refresh of every table that reads from it", "Schema evolution of the VARIANT column"], "c": 1,
+  "e": "The property only blocks the full refresh of the table it is set on. Incremental updates still append, and downstream tables can still be fully refreshed from it."},
+ {"q": "The append flow in `export.py` is declared with `@dp.append_flow(name=\"sdpx_lab_payments_sink_flow\", target=...)`. What must `target` be?",
+  "o": ["The full table name `catalog.schema.sdpx_lab_payments_export`", "The source table `sdpx_lab_payments`", "The sink name given to `dp.create_sink`, `sdpx_lab_payments_sink`", "The flow name again"], "c": 2,
+  "e": "An append flow writes into a dataset or a sink of the pipeline, addressed by its name. The table name lives in the sink's options."},
+ {"q": "After the first run the export table has 26 rows. Someone runs a full refresh of the whole lab pipeline. How many rows does the export table have afterwards?",
+  "o": ["26: the sink flow keeps its checkpoint", "0: the pipeline truncates the sink first", "52: the sink is not cleared, and the sink flow re-reads every payment and appends them again", "It fails: sinks cannot be fully refreshed"], "c": 2,
+  "e": "A full refresh does not clean up sinks; reprocessed data is appended. The payments table is rebuilt from the protected bronze, and the sink flow appends all 26 payments a second time."},
+ {"q": "Why is the daily report a materialized view and not a streaming table?",
+  "o": ["Streaming tables cannot use GROUP BY", "A materialized view always equals its query over all payments; a streaming table would aggregate each new batch on its own and append partial rows", "Materialized views are cheaper to refresh than streaming tables", "Sinks can only read from materialized views"], "c": 1,
+  "e": "A streaming table processes each row once, so an aggregate over it would only cover the batch at hand. The report needs totals over all input, which is what a materialized view guarantees."},
+ {"q": "The payments payload is stored as VARIANT in bronze. Which expression returns the amount as a number in the payments table?",
+  "o": ["`payload.amount_eur`", "`get_json_object(payload, '$.amount_eur')`", "`payload:amount_eur::DOUBLE`", "`from_json(payload, 'amount_eur DOUBLE')`"], "c": 2,
+  "e": "The colon path extracts a field from a VARIANT, and `::DOUBLE` casts it. Dot notation is for structs; get_json_object and from_json take JSON strings."}
+]

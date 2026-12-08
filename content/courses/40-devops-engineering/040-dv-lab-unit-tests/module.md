@@ -49,6 +49,10 @@ LAB_TEST, LAB_MODULE = os.path.join(TESTS, "test_dv_lab.py"), os.path.join(SRC, 
 print(PROJECT)
 ```
 
+```docs
+pytest: calling pytest from Python | https://docs.pytest.org/en/stable/how-to/usage.html
+```
+
 ## Task 1: run the suite
 
 Run all tests verbosely. Then run only the tests whose name contains `clean`, and stop at the first failure.
@@ -63,6 +67,10 @@ Run all tests verbosely. Then run only the tests whose name contains `clean`, an
 ```python solution
 print("exit code:", run_pytest("-v"))
 print("exit code:", run_pytest("-q", "-x", "-k", "clean"))
+```
+
+```docs
+pytest: selecting tests | https://docs.pytest.org/en/stable/how-to/usage.html#specifying-which-tests-to-run
 ```
 
 ## Task 2: read the dirty file, predict its fate
@@ -81,6 +89,10 @@ print(open(DA.path("raw", "orders_dirty.csv")).read())
 my_prediction = [70001, 70002, 70010, 70011, 70012]
 # 70003 quantity 'five' -> NULL, 70004 date 04/11/2026 -> NULL, 70005 no customer, 70006 quantity -2,
 # 70007 discount 1.5, 70008 TEST, 70009 CANCELLED, 70010 is a duplicate. ' completed' and 'Open' are normalised.
+```
+
+```docs
+Work with files on Databricks | https://docs.databricks.com/aws/en/files/
 ```
 
 ## Task 3: prove it on the whole file
@@ -107,6 +119,10 @@ print("prediction confirmed:", sorted(r.order_id for r in actual.collect()))
 ```
 
 This check reads a file in a volume, so it is not a unit test you would put in CI. Next, turn the interesting rows into one.
+
+```docs
+assertDataFrameEqual | https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.testing.assertDataFrameEqual.html
+```
 
 ## Task 4: dirty rows as unit tests
 
@@ -167,6 +183,11 @@ write(LAB_TEST, '''
 print("exit code:", run_pytest("-q"))
 ```
 
+```docs
+pytest fixtures | https://docs.pytest.org/en/stable/how-to/fixtures.html
+Testing PySpark | https://spark.apache.org/docs/latest/api/python/getting_started/testing_pyspark.html
+```
+
 ## Task 5: red first, a new function
 
 Finance wants `daily_revenue(orders_with_amount)`: one row per `order_date` with `orders` (count) and `revenue` (sum of `net_amount`, rounded to 2 decimals), **sorted by date**. It does not exist yet. Add a test to `test_dv_lab.py` that imports it from `retail_etl.dv_lab`, then run pytest.
@@ -197,6 +218,11 @@ with open(LAB_TEST, "a") as f:
         assertDataFrameEqual(daily_revenue(df), expected, checkRowOrder=True)
     '''))
 print("exit code:", run_pytest("-q"))   # 1 failed, 13 passed: the module does not exist yet
+```
+
+```docs
+pytest: Get started | https://docs.pytest.org/en/stable/getting-started.html
+pytest: test layout and imports | https://docs.pytest.org/en/stable/explanation/goodpractices.html
 ```
 
 ## Task 6: make it green
@@ -235,6 +261,11 @@ print("exit code:", run_pytest("-q"))
 # without round: 9.256 vs 9.26 -> rows differ. Without orderBy: the test may pass or fail by luck - a flaky test.
 ```
 
+```docs
+Work with Python modules | https://docs.databricks.com/aws/en/files/workspace-modules
+pytest: assertions | https://docs.pytest.org/en/stable/how-to/assert.html
+```
+
 ## Task 7 (challenge): the function on real data
 
 Use your new function on the silver orders of the landing file: `parse_raw_orders` → `clean_orders` → `add_net_amount(…, dim_product)` → `daily_revenue`. Compare the total with `revenue_by_category` on the same data.
@@ -261,6 +292,10 @@ print(by_day.agg(F.sum("revenue")).first()[0], by_cat.agg(F.sum("revenue")).firs
 
 # Clean up when you are done: remove the lab files so the job's unit_tests task runs only the project tests
 # os.remove(LAB_TEST); os.remove(LAB_MODULE)
+```
+
+```docs
+DataFrame.transform | https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.transform.html
 ```
 
 ## 🏁 What you practised

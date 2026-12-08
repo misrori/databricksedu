@@ -165,6 +165,11 @@ for k, v in nb.items():
     print(f"{k:14} {v}")
 ```
 
+```docs
+Notebook task for jobs | https://docs.databricks.com/aws/en/jobs/tasks/notebook
+Use task values to pass information | https://docs.databricks.com/aws/en/jobs/task-values
+```
+
 ## Task 2: create the job
 
 Create `nightly` with `recreate_job`. Extra job parameters: `fail_silver` (default `no`) and `config_path` (default `DA.path("config", "regions.json")`). Tasks and settings:
@@ -226,6 +231,12 @@ job_id = recreate_job(
 )
 ```
 
+```docs
+Configure task dependencies (Run if) | https://docs.databricks.com/aws/en/jobs/run-if
+Set a retry policy | https://docs.databricks.com/aws/en/jobs/configure-task#retries
+Run jobs on a schedule | https://docs.databricks.com/aws/en/jobs/scheduled
+```
+
 ## Task 3: run it and check every task
 
 Run the job now (the schedule stays paused), print the tasks and the outputs, and look at the report table.
@@ -246,6 +257,10 @@ if fe.for_each_task and fe.for_each_task.stats and fe.for_each_task.stats.task_r
     s = fe.for_each_task.stats.task_run_stats
     print("iterations:", s.total_iterations, "succeeded:", s.succeeded_iterations)
 display(spark.sql("SELECT region, target, revenue, pct_of_target FROM lj_cap_region_report ORDER BY region"))
+```
+
+```docs
+View job run details | https://docs.databricks.com/aws/en/jobs/monitor#view-job-run-details
 ```
 
 ## Task 4: break it, then repair it
@@ -282,6 +297,10 @@ The task list now shows the original attempts and the repaired ones: same run, a
 
 > 🎯 **Exam tip:** a repair run uses the **current** job settings and notebook code, so the usual fix is: correct the code, then **Repair run** from the failed task. You can also change job parameters for the repair, as you did here.
 
+```docs
+Troubleshoot and repair job failures | https://docs.databricks.com/aws/en/jobs/repair-job-failures
+```
+
 ## Task 5: read the history from the system tables
 
 Query `system.lakeflow.job_task_run_timeline` for your job: one row per task run (long runs are split into hourly slices), with `task_key`, `result_state` and the period. Wrap it in `try`: the table needs access to the `system.lakeflow` schema, and new runs can take a while to appear.
@@ -306,6 +325,10 @@ try:
     display(df) if df.count() else print("No rows yet: system tables can lag behind. Try again later.")
 except Exception as e:
     print("No access to system.lakeflow here:", str(e).splitlines()[0][:160])
+```
+
+```docs
+Jobs system tables | https://docs.databricks.com/aws/en/admin/system-tables/jobs
 ```
 
 ## ⚠️ Common mistakes

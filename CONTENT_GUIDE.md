@@ -324,7 +324,8 @@ databricksedu.install_course("lakeflow-connect")            # optional: catalog=
 That creates `/Workspace/Users/<you>/databricksedu/<Course title>/` with:
 
 ```
-00 - Classroom Setup            run first: creates schema, volume, tables and raw files, shows a report
+00 - Course Overview            every notebook (a link) with one or two sentences on what you do and learn in it
+00 - Classroom Setup            run first, once: creates schema, volume, tables and raw files, shows a report
 01 - Lesson - <title>           one notebook per lesson (kind: lesson | demo)
 01L - Lab - <title>             the lesson's "## Exercise ..." sections, if any
 02 - Lab - <title>              a lesson of kind: lab (tasks with todo + solution cells, all in one notebook)
@@ -374,7 +375,8 @@ Lesson front matter adds `kind`: `lesson` (default), `demo`, `lab` or `exam`.
 
 ## Runnable cells in a course
 
-Every installed notebook starts with a visible, explained setup cell generated from `setup`:
+`00 - Classroom Setup` is the only notebook that makes data. Its visible, explained setup cell is generated from
+`setup`:
 
 ```python
 CATALOG, SCHEMA, VOLUME = None, "dbxedu_connect", "landing"
@@ -383,6 +385,20 @@ DA.tables("retail")                                  # Delta tables (kept if the
 DA.files("retail", folder="orders_csv", n_files=3)   # raw files in the volume (kept if they exist)
 DA.hand_made_files()                                 # setup.extra_files
 ```
+
+Every other notebook with runnable code starts with a check cell that creates nothing:
+
+```python
+DA = classroom.check(CATALOG, SCHEMA, VOLUME, course="lakeflow-connect",
+                     tables=["fact_orders"], folders=["orders_csv"], files=["raw/suppliers/suppliers.csv"])
+```
+
+`tables` / `folders` / `files` are found in the notebook's code at install time: a course table name as a word, a
+landing folder or hand-made file path in quotes or in a path (`DA.path("orders_csv")`, `/raw/price_lists/`). When
+they are all there, the cell shows the data of this notebook (columns and types, three rows, the first lines of the
+raw files) and sets the current schema. When something is missing it links to `00 - Classroom Setup` and stops.
+The `00 - Course Overview` notebook lists each notebook with the `summary` of its lesson, so write the summary as
+"what you do and learn here".
 
 So when your first cell runs you can rely on:
 
@@ -412,9 +428,35 @@ caption: Run CREATE TABLE, INSERT and DELETE, then open the JSON commit and the 
 ```
 ````
 
-It embeds one frame of a storyboard (`site/extras/<storyboard>/`, frame id from its scenes) in an iframe: in the
-slides, the document view and the notebook. Use it under the Markdown that explains the idea: explain, then let
+It embeds one frame of a storyboard (`site/extras/<storyboard>/`, frame id from its scenes): an iframe in the
+slides and the document view. In a notebook a `%md-sandbox` cell cannot frame another site, so the block becomes a
+text cell plus a Python cell, `databricksedu.sim("delta-storyboard#sim", height=680)`, which shows the frame with
+`displayHTML` from a self-contained copy of the storyboard packed into the wheel (`_content/sims/`). Use it under the Markdown that explains the idea: explain, then let
 the learner play. The build checks that the storyboard and the frame exist.
+
+## Links to the official docs: the `docs` block
+
+````markdown
+```docs
+Auto Loader | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/
+COPY INTO | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/copy-into/
+tour: Ingest from Salesforce | https://www.databricks.com/resources/demos/tours/...
+```
+````
+
+Put one at the end of every `##` section that teaches a product feature: 1 to 3 links, the page that explains
+exactly what the section does (not the docs home page). `tour:` marks a Databricks product tour (a clickable demo of
+the UI): use one where the section is about clicking through the UI (a connector, the jobs UI, the pipeline editor).
+It renders as a row of link chips in the slides, the document view and the notebook. The build accepts only
+official hosts (docs.databricks.com, www.databricks.com, learn.microsoft.com, spark.apache.org/docs, docs.delta.io,
+mlflow.org/docs, github.com/databricks, docs.pytest.org, docs.github.com). Check every link before you add it: it
+must answer 200, not 404 (`curl -s -L -o /dev/null -w '%{http_code}' URL`). Use the AWS docs paths
+(`/aws/en/...`).
+
+## ✅ / ❌ / ⚠️ marks
+
+A block (list, table, cards) that uses ✅, ❌ or ⚠️ gets a one-line key under it automatically: ✅ a strength or the
+right choice, ❌ a drawback, a pitfall or the wrong choice, ⚠️ works, but watch out.
 
 ## Exam tips
 

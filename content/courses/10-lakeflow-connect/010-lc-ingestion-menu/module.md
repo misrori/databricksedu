@@ -26,6 +26,12 @@ Lakeflow is the data engineering family of Databricks. It has three members:
 
 This course is about the first one. Whatever path the data takes, it lands in **Unity Catalog**: as tables, and as files in **volumes**. That gives you one place for permissions, lineage and auditing.
 
+```docs
+Lakeflow Connect | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/
+Lakeflow Spark Declarative Pipelines | https://docs.databricks.com/aws/en/ldp/
+Lakeflow Jobs | https://docs.databricks.com/aws/en/jobs/
+```
+
 ## 🍽️ The five options on the menu
 
 ```viz layers
@@ -39,6 +45,12 @@ This course is about the first one. Whatever path the data takes, it lands in **
 ```
 
 Two more ways to *use* data without ingesting it: **Lakehouse Federation** queries a foreign database in place, and **Open Sharing** (formerly Delta Sharing) plus **Databricks Marketplace** give you live read access to someone else's tables.
+
+```docs
+Ingestion overview | https://docs.databricks.com/aws/en/ingestion/overview
+Partner Connect | https://docs.databricks.com/aws/en/partner-connect/
+Lakehouse Federation | https://docs.databricks.com/aws/en/query-federation/
+```
 
 ## ⏱️ Batch, incremental batch, streaming
 
@@ -56,6 +68,12 @@ Incremental batch and streaming use the **same code**. Only the trigger differs:
 
 > 🎯 **Exam tip:** "only new files", "skip files already loaded", "idempotent" point to `COPY INTO` or Auto Loader. A plain `CREATE TABLE AS SELECT` re-reads everything and is **not** incremental.
 
+```docs
+Standard connectors | https://docs.databricks.com/aws/en/ingestion/
+Streaming tables | https://docs.databricks.com/aws/en/sql/mv-st/streaming
+Trigger intervals | https://docs.databricks.com/aws/en/structured-streaming/triggers
+```
+
 ## 🎮 Pick the option for a source
 
 Choose a source, then say how often it changes and whether rows are updated or deleted. Watch which rung of the ladder lights up.
@@ -66,9 +84,19 @@ height: 720
 caption: Try the same source with "inserts only" and with "updates and deletes". The answer for databases changes.
 ```
 
+```docs
+Ingestion overview | https://docs.databricks.com/aws/en/ingestion/overview
+```
+
 ## 🏭 Managed connectors in one paragraph
 
 A managed connector is a **pipeline Databricks writes for you**. You create a **connection** (the credentials, stored as a Unity Catalog object), choose the objects (tables, reports) and a target catalog and schema. The first run copies a full snapshot, then each run applies only the **changes**, including updates and deletes. The result is a set of **streaming tables**. A later lesson opens the box and shows the ingestion gateway that database connectors need.
+
+```docs
+Lakeflow Connect | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/
+Managed SaaS connectors | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/saas-overview
+Managed database connectors | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/cdc-overview
+```
 
 ## 📂 Standard connectors: files are the big one
 
@@ -79,6 +107,12 @@ Most of this course is about files in **cloud object storage**, because almost e
 | `read_files` + CTAS | batch | no |
 | `COPY INTO` | incremental batch, SQL | yes, in the target table |
 | Auto Loader (`cloudFiles`, or `STREAM read_files` in a streaming table) | incremental or streaming | yes, in a checkpoint |
+
+```docs
+Ingest from cloud object storage | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/
+COPY INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-copy-into
+Auto Loader | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/
+```
 
 ## 🥉 Ingestion fills the bronze layer
 
@@ -99,6 +133,10 @@ The **medallion architecture** names three layers. Ingestion owns the first.
 ```
 
 Keep bronze close to the source. If you clean too early, you cannot repair a mistake later, because the original value is gone.
+
+```docs
+Medallion architecture | https://docs.databricks.com/aws/en/lakehouse/medallion
+```
 
 ## 🧪 Try it: what is already in your schema
 
@@ -122,6 +160,11 @@ for folder in ["orders_csv/fact_orders", "readings_json/readings", "raw/web_even
 ```
 
 Tables are already ingested data. The folders are the work of this course.
+
+```docs
+SHOW TABLES | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-aux-show-tables
+Databricks Utilities (dbutils) | https://docs.databricks.com/aws/en/dev-tools/databricks-utils
+```
 
 ## ⚠️ Common mistakes
 

@@ -29,6 +29,11 @@ Every layer below builds on the one under it. This course lives in the top layer
 
 Lakeflow Spark Declarative Pipelines (we say **SDP** or "the pipeline") turn raw data into clean tables. The tables they create are ordinary Delta tables in Unity Catalog: anyone with access can query them.
 
+```docs
+Data engineering with Databricks | https://docs.databricks.com/aws/en/data-engineering/
+Lakeflow Spark Declarative Pipelines | https://docs.databricks.com/aws/en/ldp/
+```
+
 ## 🧩 Three products, three jobs
 
 Lakeflow has three members. Click the scenarios in the simulator: the product that handles each one lights up.
@@ -40,6 +45,12 @@ caption: Connect ingests, Spark Declarative Pipelines transform, Jobs orchestrat
 ```
 
 > 🎯 **Exam tip:** the exam likes "which tool for this scenario" questions. Ingest from a SaaS app or a database: **Lakeflow Connect**. Clean and transform with quality rules: **Spark Declarative Pipelines**. Run a notebook, then a pipeline, then refresh a dashboard every night: **Lakeflow Jobs**.
+
+```docs
+Lakeflow Connect | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/
+Lakeflow Spark Declarative Pipelines | https://docs.databricks.com/aws/en/ldp/
+Lakeflow Jobs | https://docs.databricks.com/aws/en/jobs/
+```
 
 ## 🔧 What a hand-built pipeline makes you own
 
@@ -60,6 +71,10 @@ You can build bronze, silver and gold with notebooks and a job. It works, but th
   {"icon": "🌊", "title": "A declarative pipeline", "sub": "you write the tables", "color": "green",
    "points": ["✅ order from table references", "✅ checkpoints managed per flow", "✅ expectations with metrics", "✅ retries, lineage, event log"]}
  ]}
+```
+
+```docs
+Procedural vs. declarative data processing | https://docs.databricks.com/aws/en/data-engineering/procedural-vs-declarative
 ```
 
 ## ⚖️ Steps or declarations?
@@ -92,6 +107,10 @@ Most pipelines move data through three layers. The names are a convention, not a
  ]}
 ```
 
+```docs
+Medallion lakehouse architecture | https://docs.databricks.com/aws/en/lakehouse/medallion
+```
+
 ## ➕ Incremental: only what is new
 
 The real win is that every run does only the necessary work. Step through two runs of our pipeline.
@@ -113,6 +132,11 @@ The real win is that every run does only the necessary work. Step through two ru
 ```
 
 > 🎯 **Exam tip:** "a table that must process each new input row **exactly once**, appending to the result" is a **streaming table**. "A table whose result must always match its query, for example an aggregate" is a **materialized view**.
+
+```docs
+How do pipelines refresh? | https://docs.databricks.com/aws/en/ldp/concepts/refresh
+Incremental refresh for materialized views | https://docs.databricks.com/aws/en/ldp/incremental-refresh
+```
 
 ## 🧪 Try it: what a plain batch job re-reads
 
@@ -139,11 +163,20 @@ display(spark.sql("DESCRIBE HISTORY sdp_batch_orders").selectExpr("version", "op
 
 > Run the cell again: a new version appears and `numOutputRows` is 10,000 again. With 1,000 files it would still re-read all of them. A streaming table in a pipeline reads each file once.
 
+```docs
+read_files function | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+Work with table history | https://docs.databricks.com/aws/en/tables/history
+```
+
 ## 📜 Old names you will still meet
 
 - The product was called **Delta Live Tables** (DLT), then Lakeflow Declarative Pipelines. Today it is **Lakeflow Spark Declarative Pipelines**, and the engine is open source as **Apache Spark Declarative Pipelines**.
 - Old SQL used `CREATE LIVE TABLE` and `CREATE STREAMING LIVE TABLE`. They still run. New code uses `CREATE OR REFRESH MATERIALIZED VIEW` and `CREATE OR REFRESH STREAMING TABLE`.
 - Python moved from `import dlt` to `from pyspark import pipelines as dp`.
+
+```docs
+What happened to Delta Live Tables? | https://docs.databricks.com/aws/en/ldp/concepts/where-is-dlt
+```
 
 ## ⚠️ Common mistakes
 

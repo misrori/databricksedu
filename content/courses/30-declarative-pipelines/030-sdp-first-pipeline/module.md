@@ -30,6 +30,11 @@ height: 640
 caption: Press Dry run and Start. Then add a file with a typo and see the pipeline stop before any data moves.
 ```
 
+```docs
+Lakeflow Pipelines Editor | https://docs.databricks.com/aws/en/ldp/multi-file-editor
+tour: Introducing Lakeflow Spark Declarative Pipelines | https://www.databricks.com/resources/demos/tours/data-engineering/lakeflow-declarative-pipelines
+```
+
 ## 📁 The course pipeline folder
 
 The course copied a `pipelines/` folder next to this notebook. Open `pipelines/retail` in the workspace browser: these four files are the pipeline.
@@ -44,6 +49,11 @@ The course copied a `pipelines/` folder next to this notebook. Open `pipelines/r
 ```
 
 Every file reads the raw data through `${source}`, for example `read_files('${source}/retail/fact_orders', ...)`. `source` is a **configuration parameter** of the pipeline: we set it to the course volume path, so the same code works for every learner.
+
+```docs
+What are pipelines? | https://docs.databricks.com/aws/en/ldp/concepts/pipelines
+Use parameters with pipelines | https://docs.databricks.com/aws/en/ldp/parameters
+```
 
 ## ⚙️ The settings we will use
 
@@ -66,6 +76,11 @@ In the UI you fill these in the settings panel. In this course a notebook cell s
 - **serverless**, triggered (**continuous: false**), **development** mode. The next lesson explains each switch.
 - **event_log**: publish the event log as a table we can query later.
 
+```docs
+Configure pipelines | https://docs.databricks.com/aws/en/ldp/configure-pipeline
+Configure a serverless pipeline | https://docs.databricks.com/aws/en/ldp/serverless
+```
+
 ## 🧰 Helpers for this course
 
 Run the next cell once per notebook. It defines three small functions: `make_pipeline` creates or updates a pipeline from a folder of `pipelines/`, `run_pipeline` starts an update and waits for it, `find_pipeline` finds one by its key.
@@ -81,6 +96,10 @@ retail_id = make_pipeline("retail", "retail")
 
 Open the printed link. You see the pipeline page with its settings; **Open in editor** shows the four files and an empty graph. Nothing has run yet, so no table exists.
 
+```docs
+Databricks SDK for Python | https://docs.databricks.com/aws/en/dev-tools/sdk-python
+```
+
 ## 🧪 Dry run: check the code, write nothing
 
 A dry run resolves every table reference and column, builds the graph, and stops. Use it after every edit. ⏳ About 1 to 2 minutes, most of it starting serverless compute.
@@ -91,6 +110,10 @@ run_pipeline(retail_id, validate_only=True)
 ```
 
 > If it fails, the pipeline page shows the error with the file and line. Typical causes: a typo in a table name, a column that does not exist, or a missing `${source}` parameter.
+
+```docs
+Run a pipeline update | https://docs.databricks.com/aws/en/ldp/updates
+```
 
 ## ▶️ The first update
 
@@ -111,6 +134,11 @@ UNION ALL SELECT 'sdp_revenue_by_region', count(*) FROM sdp_revenue_by_region;
 ```
 
 Expected: bronze **10,000**, silver **9,785** (the 215 TEST orders are filtered), quarantine **0**, daily revenue **2,730** rows, revenue by region **12** rows (4 regions × 3 segments).
+
+```docs
+Run a pipeline update | https://docs.databricks.com/aws/en/ldp/updates
+Monitor pipelines in the UI | https://docs.databricks.com/aws/en/ldp/monitoring-ui
+```
 
 ## 🔎 Proof of incremental processing
 
@@ -134,6 +162,11 @@ display(spark.sql("""
 
 Bronze now has **15,000** rows: the two old files were **not** read again, only `part_0003.json`. Run the history cell again: the new version wrote 5,000 rows.
 
+```docs
+How do pipelines refresh? | https://docs.databricks.com/aws/en/ldp/concepts/refresh
+Work with table history | https://docs.databricks.com/aws/en/tables/history
+```
+
 ## 🎮 Play with updates and full refresh
 
 Before you try a full refresh for real, try it here. Delete an old file, then full-refresh, and see what happens to bronze.
@@ -156,6 +189,11 @@ A **full refresh** truncates every streaming table, clears its checkpoints, and 
 ```
 
 > 🎯 **Exam tip:** a full refresh of a streaming table whose source has **expired** data (Kafka retention, deleted files) loses that data. Protect such tables with the table property `'pipelines.reset.allowed' = 'false'`: a full refresh then skips them. You can also refresh only selected tables from the editor's run menu.
+
+```docs
+Full refresh for streaming tables | https://docs.databricks.com/aws/en/ldp/full-refresh-st
+Pipeline properties reference | https://docs.databricks.com/aws/en/ldp/properties
+```
 
 ## ⚠️ Common mistakes
 

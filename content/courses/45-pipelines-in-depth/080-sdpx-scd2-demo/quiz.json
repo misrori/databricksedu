@@ -1,0 +1,17 @@
+[
+ {"q": "In the demo, batch 2 contains `\"operation\": \"delete\"` for customer 4. Why does customer 4's open version close?",
+  "o": ["APPLY AS DELETE WHEN compares case-insensitively", "Bronze selects `upper(operation)`, so the flow sees 'DELETE'; the known_op rule is checked on that output too", "AUTO CDC treats any event with NULL values as a delete", "The has_key expectation converts it"], "c": 1,
+  "e": "Expectations and the AUTO CDC condition both see the query output. Normalising the operation once in bronze makes the delete condition and the rule simple and exact."},
+ {"q": "Customer 3 changes only the email, and the flow has `TRACK HISTORY ON * EXCEPT (email)`. What do you expect in `sdpx_customers_history` after run 2?",
+  "o": ["Two rows for customer 3, the old one closed at 11-03 15:00", "One row for customer 3 with the new email; its `__START_AT` is still 11-01 09:20", "One row with the old email: the change is ignored", "No open row for customer 3"], "c": 1,
+  "e": "An untracked change is written into the open version in place. No version is closed or opened, so __START_AT keeps the value of the insert."},
+ {"q": "Eva's Gold update (11-05 10:00) appears in the file before her Silver update (11-04 09:00). What does the history hold for her afterwards?",
+  "o": ["Bronze → Gold only; the Silver event is dropped as late", "Bronze → Gold → Silver, in file order", "Bronze (to 11-04 09:00), Silver (11-04 09:00 to 11-05 10:00), Gold (open)", "The update fails on out-of-order events"], "c": 2,
+  "e": "SEQUENCE BY changed_at decides the order, not the position in the file. In Type 2 every event becomes a version at its place in time."},
+ {"q": "Where do you find how many events the `has_key` rule dropped in run 2?",
+  "o": ["In `sdpx_customers_deleted`", "In a `__dropped_rows` table next to bronze", "In the event log table `sdpx_customers_scd2_event_log`, in `flow_progress` events under `details:flow_progress.data_quality.expectations`", "In DESCRIBE HISTORY of the history table"], "c": 2,
+  "e": "Expectation results are recorded per flow and update in the event log. Dropped rows are not stored anywhere else."},
+ {"q": "After run 3 customer 4 has a closed Prague row and an open Brno row. Why is she no longer in `sdpx_customers_deleted`?",
+  "o": ["The view keeps only the latest delete", "The view selects keys with no open version (`HAVING count_if(__END_AT IS NULL) = 0`), and she has one again", "Materialized views do not see deletes", "AUTO CDC removed the closed Prague row"], "c": 1,
+  "e": "Deleted means no open version right now. A key that comes back opens a new version, so it leaves the deleted view while its old rows stay as history."}
+]

@@ -24,6 +24,11 @@ kind: lesson
 | Schema | `mergeSchema` | inference, hints, evolution modes, rescue |
 | Runs as | a SQL command | a stream: `availableNow` (batch) or continuous |
 
+```docs
+Auto Loader | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/
+Auto Loader file detection modes | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/file-detection-modes
+```
+
 ## 🧾 In SQL: a streaming table
 
 ```sql
@@ -41,6 +46,12 @@ FROM STREAM read_files('/Volumes/main/dbxedu_connect/landing/readings_json/readi
 - Databricks creates and runs a small serverless **pipeline** for the table; you never manage the checkpoint.
 - `REFRESH STREAMING TABLE lc_readings_st` loads what is new; the schedule does it for you.
 - The path must be a literal: no variables inside a streaming table definition.
+
+```docs
+Streaming tables | https://docs.databricks.com/aws/en/sql/mv-st/streaming
+CREATE STREAMING TABLE | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-streaming-table
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+```
 
 ## 🖥️ Try the SQL version in the SQL editor
 
@@ -65,6 +76,11 @@ REFRESH STREAMING TABLE lc_readings_st;   -- after DA.land("readings_json")
 
 > 🎯 **Exam tip:** `CREATE OR REFRESH STREAMING TABLE ... FROM STREAM read_files(...)` is the recommended way to ingest files in Databricks SQL, and the recommended replacement for `COPY INTO`. Without the `STREAM` keyword you get a batch read.
 
+```docs
+SQL editor | https://docs.databricks.com/aws/en/sql/user/sql-editor/
+Streaming tables | https://docs.databricks.com/aws/en/sql/mv-st/streaming
+```
+
 ## 🐍 In Python: the cloudFiles source
 
 ```python
@@ -81,6 +97,11 @@ REFRESH STREAMING TABLE lc_readings_st;   -- after DA.land("readings_json")
 
 Two folders to remember: **schemaLocation** (the schema and its versions) and **checkpointLocation** (progress). They may be the same folder. One stream, one checkpoint: never share it.
 
+```docs
+Auto Loader | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/
+Auto Loader options | https://docs.databricks.com/aws/en/spark/api-options
+```
+
 ## 🧪 Try it: start clean
 
 ```python run
@@ -91,6 +112,10 @@ shutil.rmtree(checkpoint, ignore_errors=True)
 spark.sql("DROP TABLE IF EXISTS lc_readings_bronze")
 source = DA.path("readings_json", "readings")
 display(dbutils.fs.ls(source))
+```
+
+```docs
+Structured Streaming checkpoints | https://docs.databricks.com/aws/en/structured-streaming/checkpoints
 ```
 
 ## ▶️ Run the stream
@@ -121,6 +146,11 @@ load_readings()
 
 5,000 rows per file. The schema has a `_rescued_data` column you did not ask for: Auto Loader adds it whenever it infers.
 
+```docs
+Auto Loader | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/
+Trigger intervals | https://docs.databricks.com/aws/en/structured-streaming/triggers
+```
+
 ## 🔁 New file, same code
 
 ```python run
@@ -130,6 +160,10 @@ load_readings()
 ```
 
 Only the new file was read. Run `load_readings()` a third time: no new rows, nothing read.
+
+```docs
+Auto Loader | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/
+```
 
 ## 🔬 Inside the checkpoint
 
@@ -157,6 +191,11 @@ height: 680
 caption: The same mechanism inside every Structured Streaming query, Auto Loader included.
 ```
 
+```docs
+Structured Streaming checkpoints | https://docs.databricks.com/aws/en/structured-streaming/checkpoints
+Structured Streaming concepts | https://docs.databricks.com/aws/en/structured-streaming/concepts
+```
+
 ## 🔎 How Auto Loader finds new files
 
 | Mode | How | When |
@@ -164,6 +203,12 @@ caption: The same mechanism inside every Structured Streaming query, Auto Loader
 | Directory listing (default) | lists the input path, compares with RocksDB | simple; cost grows with the folder |
 | File notifications | cloud events go to a queue | very large folders (`cloudFiles.useNotifications`) |
 | Managed file events | events set up once on the Unity Catalog external location | recommended where available |
+
+```docs
+Auto Loader file detection modes | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/file-detection-modes
+Directory listing mode | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/directory-listing-mode
+File notification mode | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/file-notification-mode
+```
 
 ## ⏱️ Triggers
 
@@ -176,6 +221,10 @@ caption: The same mechanism inside every Structured Streaming query, Auto Loader
 On serverless compute use `availableNow` and schedule the notebook with a job, or use a pipeline in continuous mode.
 
 > 🎯 **Exam tip:** `cloudFiles.format` (not `format`) sets the file format, `cloudFiles.schemaLocation` keeps the schema, `checkpointLocation` belongs to `writeStream`. `trigger(once=True)` is the old form of `availableNow`.
+
+```docs
+Trigger intervals | https://docs.databricks.com/aws/en/structured-streaming/triggers
+```
 
 ## ⚠️ Common mistakes
 

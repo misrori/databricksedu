@@ -26,6 +26,11 @@ tags: [Lab, Databricks SDK, REST API, Lakeflow Jobs, Automation]
            {"label": "Check", "focus": [1], "note": "Runs `retail_etl.quality` on the new table. One failed check raises and fails the task."}]}
 ```
 
+```docs
+Lakeflow Jobs | https://docs.databricks.com/aws/en/jobs/
+tour: Databricks Workflows | https://www.databricks.com/resources/demos/tours/data-engineering/databricks-workflows
+```
+
 ## 🧰 Before you start
 
 Run this cell. It finds the `retail_project` folder that was installed next to this notebook and the two notebooks the job will run.
@@ -101,6 +106,12 @@ print("job", job_id, "| jobs with this name:", len(list(w.jobs.list(name=JOB_NAM
 
 Deleting and recreating changes the job id and loses the run history. Task 2 shows the gentler way.
 
+```docs
+Databricks SDK for Python | https://docs.databricks.com/aws/en/dev-tools/sdk-python
+Jobs API: create | https://docs.databricks.com/api/jobs/v2/create-job
+Configure task dependencies | https://docs.databricks.com/aws/en/jobs/run-if
+```
+
 ## Task 2: update in place, with tags and alerts
 
 Use `w.jobs.reset` to replace the settings of the **same** job id. Add tags `project=retail`, `owner=<user>`, `env=dev` (they let you group cost and runs by project in the system tables), an email on failure to yourself, and a health rule that warns when a run takes longer than 30 minutes.
@@ -128,6 +139,12 @@ print("same id:", job_id, "| tags:", s.tags, "| on_failure:", s.email_notificati
 
 `reset` replaces all settings; `update` changes only the fields you send. Both keep the job id.
 
+```docs
+Jobs API: reset | https://docs.databricks.com/api/jobs/v2/reset-job
+Job notifications | https://docs.databricks.com/aws/en/jobs/notifications
+Tags to attribute usage | https://docs.databricks.com/aws/en/admin/account-settings/usage-detail-tags
+```
+
 ## Task 3: run it with a parameter and wait
 
 Start a run with `job_parameters` (`catalog`, `schema`), wait for the end, and print each task's key, result state and duration. Serverless start-up makes this take two to four minutes.
@@ -150,6 +167,11 @@ print(spark.table("dv_orders_silver").count(), "rows in dv_orders_silver")
 
 > 🎯 **Exam tip:** `run_now(...)` starts a run and returns at once; `.result()` is the SDK waiting for you. In the CLI, `databricks jobs run-now` waits by default and `--no-wait` returns at once. A CI step should wait, so a failed run fails the step.
 
+```docs
+Parameterize jobs | https://docs.databricks.com/aws/en/jobs/parameters
+Jobs API: run-now | https://docs.databricks.com/api/jobs/v2/run-now
+```
+
 ## Task 4: the same answer from raw REST
 
 Read the last three runs of the job twice: with `requests` and the SDK's auth header, and with `w.api_client.do`. Compare one field.
@@ -169,6 +191,11 @@ via_requests = r.json().get("runs", [])
 via_sdk = w.api_client.do("GET", "/api/2.2/jobs/runs/list", query=params).get("runs", [])
 for a, b in zip(via_requests, via_sdk):
     print(a["run_id"], a["state"].get("result_state"), "| sdk:", b["run_id"], b["state"].get("result_state"))
+```
+
+```docs
+Jobs API: runs/list | https://docs.databricks.com/api/jobs/v2/list-runs
+Databricks SDK for Python | https://docs.databricks.com/aws/en/dev-tools/sdk-python
 ```
 
 ## Task 5: write the CLI version
@@ -191,6 +218,11 @@ print("\n".join(cmds))
 # run-now without --no-wait blocks until the run ends and exits non-zero if it failed
 ```
 
+```docs
+jobs command group | https://docs.databricks.com/aws/en/dev-tools/cli/reference/jobs-commands
+Web terminal | https://docs.databricks.com/aws/en/compute/web-terminal
+```
+
 ## Task 6: clean up
 
 Delete the job. Keep `dv_orders_silver`: the bundle lab reads it.
@@ -204,6 +236,10 @@ for old in w.jobs.list(name=JOB_NAME):
     w.jobs.delete(old.job_id)
     print("deleted job", old.job_id)
 # spark.sql("DROP TABLE IF EXISTS dv_orders_silver")
+```
+
+```docs
+Jobs API: delete | https://docs.databricks.com/api/jobs/v2/delete-job
 ```
 
 ## 🏁 What you practised

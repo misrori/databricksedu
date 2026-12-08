@@ -42,6 +42,11 @@ def test_clean_orders_drops_bad_rows(spark):
 
 (The real test has three more bad rows: CANCELLED, a 150 % discount and a missing date.)
 
+```docs
+pytest: Get started | https://docs.pytest.org/en/stable/getting-started.html
+Unit testing for notebooks | https://docs.databricks.com/aws/en/notebooks/testing
+```
+
 ## 🔍 How pytest finds tests
 
 pytest looks in `testpaths` for files named `test_*.py`, and in them for functions named `test_*`. A plain `assert` is enough; pytest shows the values when it fails.
@@ -61,6 +66,11 @@ filterwarnings =
 3 | testpaths | Where to look when you run pytest without arguments.
 4 | addopts | Options added to every run: predictable imports, no `.pytest_cache` folder in the workspace.
 5-6 | warnings | Keep the output readable.
+```
+
+```docs
+pytest: test discovery | https://docs.pytest.org/en/stable/explanation/goodpractices.html
+pytest: assertions | https://docs.pytest.org/en/stable/how-to/assert.html
 ```
 
 ## 🔌 One SparkSession, shared: the fixture
@@ -89,6 +99,11 @@ def spark():
 9-11 | in CI | No Databricks at all: a small local Spark (needs Java). Two shuffle partitions keep tiny tests fast.
 ```
 
+```docs
+pytest fixtures | https://docs.pytest.org/en/stable/how-to/fixtures.html
+Testing PySpark | https://spark.apache.org/docs/latest/api/python/getting_started/testing_pyspark.html
+```
+
 ## ⚖️ Comparing DataFrames
 
 `pyspark.testing` (Spark 3.5 and later) has two helpers. Both raise an `AssertionError` with a readable diff.
@@ -99,6 +114,11 @@ def spark():
 | `assertSchemaEqual(actual.schema, expected.schema)` | column names and types | ignores nullability by default |
 
 Row order is **ignored** by default, because Spark does not promise an order. Turn it on only for functions that sort, like `revenue_by_category`.
+
+```docs
+assertDataFrameEqual | https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.testing.assertDataFrameEqual.html
+assertSchemaEqual | https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.testing.assertSchemaEqual.html
+```
 
 ## 🧪 Try the helpers in the notebook
 
@@ -130,6 +150,10 @@ except AssertionError as e:
     print(str(e)[:600])
 ```
 
+```docs
+pyspark.testing reference | https://spark.apache.org/docs/latest/api/python/reference/pyspark.testing.html
+```
+
 ## ▶️ Run the whole suite from this notebook
 
 `pytest.main([...])` runs pytest inside this Python process and **returns** an exit code (0 = all passed). It does not raise. The helper below also forgets project modules imported earlier, so edited files are read again.
@@ -157,6 +181,11 @@ print("exit code:", run_pytest("-v"))
 
 Expected: **11 passed** (7 in `test_transforms.py`, 4 in `test_quality.py`), exit code 0.
 
+```docs
+pytest: calling pytest from Python | https://docs.pytest.org/en/stable/how-to/usage.html
+Unit testing for notebooks | https://docs.databricks.com/aws/en/notebooks/testing
+```
+
 ## 🎯 Select and stop
 
 Two options you will use daily: `-k` runs tests whose name matches an expression, `-x` stops at the first failure. `-q` prints less.
@@ -164,6 +193,10 @@ Two options you will use daily: `-k` runs tests whose name matches an expression
 ```python run
 # Only the order_size and revenue tests, quietly
 print("exit code:", run_pytest("-q", "-k", "order_size or revenue"))
+```
+
+```docs
+pytest: selecting tests | https://docs.pytest.org/en/stable/how-to/usage.html#specifying-which-tests-to-run
 ```
 
 ## 🎮 Break it, catch it, fix it
@@ -190,6 +223,12 @@ caption: Put one bug in a function, run pytest with -v, read the failure, fix it
 ```
 
 > 🎯 **Exam tip:** a notebook task fails only when the notebook **raises**. `pytest.main()` returns a non-zero code but raises nothing, so the job would stay green. That is why `run_unit_tests` ends with `assert retcode == 0`.
+
+```docs
+Testing with Databricks Connect | https://docs.databricks.com/aws/en/dev-tools/databricks-connect/python/testing
+Run tests with the IDE extension | https://docs.databricks.com/aws/en/dev-tools/vscode-ext/pytest
+GitHub Actions with Databricks | https://docs.databricks.com/aws/en/dev-tools/ci-cd/github
+```
 
 ## Exercise 1: does row order matter?
 

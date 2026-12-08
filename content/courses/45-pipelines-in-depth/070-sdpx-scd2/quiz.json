@@ -1,0 +1,17 @@
+[
+ {"q": "An SCD Type 2 flow uses `TRACK HISTORY ON * EXCEPT (email)`. An UPDATE changes only a customer's email. What happens in the target?",
+  "o": ["A new version opens and the old one is closed", "The open version is overwritten in place; no row is added and `__START_AT` does not move", "The event is ignored because email is not tracked", "The update fails because email is excluded"], "c": 1,
+  "e": "Untracked columns are still written, but into the current version. Only changes to tracked columns close the open row and open a new one."},
+ {"q": "A Type 2 target has a version with `__START_AT = 2026-11-04 09:00` and `__END_AT = 2026-11-05 10:00`, and the next version starts at 11-05 10:00. Which filter returns exactly one row per key for t = 2026-11-05 10:00?",
+  "o": ["`__START_AT <= t AND (__END_AT > t OR __END_AT IS NULL)`", "`__START_AT <= t AND __END_AT >= t`", "`t BETWEEN __START_AT AND __END_AT`", "`__START_AT < t AND (__END_AT >= t OR __END_AT IS NULL)`"], "c": 0,
+  "e": "Validity is START <= t < END: the end is exclusive and equals the next version's start. Inclusive comparisons on both ends return two rows at a boundary."},
+ {"q": "A CRM sends a DELETE for customer 4 into an SCD Type 2 target. What does the target show afterwards?",
+  "o": ["All rows of customer 4 are removed", "A new row with `operation = 'DELETE'` is added", "The open version of customer 4 gets `__END_AT` = the delete's sequence value; no row stays open", "Nothing changes: Type 2 ignores deletes"], "c": 2,
+  "e": "In Type 2 a delete closes the current version. A deleted key is a key without an open row, which is what a deleted-records view looks for."},
+ {"q": "Which statement about `APPLY AS TRUNCATE WHEN` is correct?",
+  "o": ["It works with both SCD types and closes all open versions in Type 2", "It is supported only for SCD Type 1 and empties the whole target when the condition matches", "It deletes only the rows of the event's key", "It is the Type 2 equivalent of APPLY AS DELETE WHEN"], "c": 1,
+  "e": "A truncate event clears the entire target table, and only SCD Type 1 supports it. Type 2 targets cannot be truncated by AUTO CDC."},
+ {"q": "Two change events for the same key can carry the same `changed_at`. How do you make the order deterministic?",
+  "o": ["`SEQUENCE BY STRUCT(changed_at, event_id)`", "`SEQUENCE BY changed_at, event_id` without a struct", "Sort the source with ORDER BY before AUTO CDC", "Add `IGNORE NULL UPDATES`"], "c": 0,
+  "e": "A struct orders by its first field, then by the next on ties. AUTO CDC needs one distinct sequence value per key per change; ordering the source does not help a streaming flow."}
+]

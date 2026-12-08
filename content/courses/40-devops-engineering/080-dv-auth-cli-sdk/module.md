@@ -27,6 +27,12 @@ tags: [Authentication, OAuth, Service principal, Databricks CLI, Databricks SDK]
 
 A **service principal** is an identity for automation. An admin creates it (**Settings → Identity and access → Service principals**), grants it permissions and generates an **OAuth secret**. Its **application id** is the client id.
 
+```docs
+Personal access tokens (legacy) | https://docs.databricks.com/aws/en/dev-tools/auth/pat
+OAuth U2M | https://docs.databricks.com/aws/en/dev-tools/auth/oauth-u2m
+OAuth M2M with a service principal | https://docs.databricks.com/aws/en/dev-tools/auth/oauth-m2m
+```
+
 ## 🎮 Play: watch the token flows
 
 Step through each flow, then move the clock forward 90 days and call the API again. Revoke everything and see which caller needs a human to fix it.
@@ -46,6 +52,11 @@ caption: Pick PAT, U2M or M2M and press next message. Then move the clock and ca
            {"label": "Day 30", "title": "The PAT leaks", "color": "red", "note": "A PAT pasted into a script is valid until it expires or is revoked. A leaked 1-hour OAuth token is worthless an hour later."},
            {"label": "Day 90", "title": "The PAT expires", "color": "amber", "note": "Every job, script and CI secret that copied it fails with 403. M2M keeps working until its secret expires or is deleted."},
            {"label": "Leaver", "title": "The engineer leaves", "color": "gray", "note": "Their user is deactivated: their PAT and U2M sessions die. The service principal is not a person, so CI keeps running."}]}
+```
+
+```docs
+Authorize access to Databricks | https://docs.databricks.com/aws/en/dev-tools/auth/
+Service principals | https://docs.databricks.com/aws/en/admin/users-groups/service-principals
 ```
 
 ## 📇 Profiles in `.databrickscfg`
@@ -74,6 +85,12 @@ client_secret = dose...
 9-12 | M2M profile | A service principal's client id and OAuth secret. In CI you set the same values as environment variables instead.
 ```
 
+```docs
+Configuration profiles | https://docs.databricks.com/aws/en/dev-tools/auth/config-profiles
+Unified authentication | https://docs.databricks.com/aws/en/dev-tools/auth/unified-auth
+Auth environment variables | https://docs.databricks.com/aws/en/dev-tools/auth/env-vars
+```
+
 ## ⌨️ The Databricks CLI
 
 The CLI is a single binary (not the old `pip install databricks-cli`). It runs on your laptop, in CI, and in the workspace **web terminal**. It cannot run in a serverless notebook cell, so the commands below are display-only.
@@ -97,6 +114,12 @@ height: 640
 caption: Log in, list jobs, start a run with and without --no-wait, then try the bundle commands.
 ```
 
+```docs
+Databricks CLI | https://docs.databricks.com/aws/en/dev-tools/cli/
+CLI commands | https://docs.databricks.com/aws/en/dev-tools/cli/commands
+Web terminal | https://docs.databricks.com/aws/en/compute/web-terminal
+```
+
 ## 🐍 The SDK in a notebook needs no token
 
 Inside a notebook, `WorkspaceClient()` finds your identity in the notebook context: **notebook-native authentication**. The same code on a laptop would use your `DEFAULT` profile or the environment variables.
@@ -110,6 +133,11 @@ print("user     :", me.user_name)
 print("host     :", w.config.host)
 print("auth type:", w.config.auth_type, " <- notebook-native: no token, no profile")
 print("groups   :", [g.display for g in (me.groups or [])][:5])
+```
+
+```docs
+Databricks SDK for Python | https://docs.databricks.com/aws/en/dev-tools/sdk-python
+databricks-sdk-py on GitHub | https://github.com/databricks/databricks-sdk-py
 ```
 
 ## 🔁 One task, three tools
@@ -130,6 +158,12 @@ print("CLI         : databricks jobs list --limit 5 --output json")
 `w.config.authenticate()` returns the `Authorization` header, so `requests` can reuse the notebook's identity too. Never print it.
 
 > 🎯 **Exam tip:** "a scheduled process must call the API without depending on a person" → **service principal + OAuth M2M**. "A developer runs CLI commands on a laptop" → **`databricks auth login` (U2M)**. A PAT is never the best answer for production automation.
+
+```docs
+jobs command group | https://docs.databricks.com/aws/en/dev-tools/cli/reference/jobs-commands
+Jobs API: list | https://docs.databricks.com/api/jobs/v2/list-jobs
+Databricks SDK for Python | https://docs.databricks.com/aws/en/dev-tools/sdk-python
+```
 
 ## Exercise 1: read your configuration
 

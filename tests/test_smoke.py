@@ -3,6 +3,7 @@
     python tools/build.py && python -m pytest
 """
 import json
+import html as _html
 import re
 import subprocess
 import sys
@@ -140,6 +141,7 @@ def test_classroom_setup_builds_once_and_lands_more(tmp_path, monkeypatch):
     from databricksedu.data import _load
     monkeypatch.setattr(_load, "VOLUMES_ROOT", str(tmp_path))
     monkeypatch.setattr(catalog, "course", lambda cid: _COURSE)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))       # the setup record goes to ~/.databricksedu here
 
     class _S(_FakeSpark):
         def sql(self, q):
@@ -163,6 +165,16 @@ def test_classroom_setup_builds_once_and_lands_more(tmp_path, monkeypatch):
     da.land("orders_csv", n_files=1, quiet=True)
     assert len(list(folder.iterdir())) == 3
     assert "orders_csv" in da.report_html() and da.checkpoint("x").endswith("/landing/_checkpoints/x")
+    # the other notebooks: check() finds where the setup put things (the last run used schema dbxedu_demo)
+    monkeypatch.setattr(classroom, "_setup_url", lambda: None)
+    monkeypatch.setattr("databricksedu.app.display_html", lambda *a, **k: None)
+    classroom.setup("demo-course", "main", "my_own_lab", quiet=True,
+                    spark=_S(existing=["dim_customer", "dim_product", "fact_orders"]))
+    ok = classroom.check("demo-course", tables=["fact_orders"], folders=["orders_csv"],
+                         spark=_S(existing=["dim_customer", "dim_product", "fact_orders"]))
+    assert (ok.catalog, ok.schema) == ("main", "my_own_lab") and ok.setup_at
+    with pytest.raises(classroom.SetupMissing):
+        classroom.check("demo-course", tables=["fact_orders"], spark=_S(existing=[]))
 
 
 class _FakeDFRow(_FakeDF):
@@ -182,9 +194,36 @@ def test_courses_build_into_notebooks():
         folder, files = workspace.course_files(c, catalog="main")
         names = [r for r, k, t in files]
         assert "%s/00 - Classroom Setup" % folder in names and not any("Includes" in n for n in names)
+        assert "%s/00 - Course Overview" % folder in names
+        overview = dict((r, t) for r, k, t in files)["%s/00 - Course Overview" % folder]
         for rel, kind, text in files:
-            if kind == "notebook":
-                assert "classroom.connect(CATALOG, SCHEMA, VOLUME" in text, rel
+            if kind != "notebook" or rel.endswith("/00 - Course Overview"):
+                continue
+            name = rel.rsplit("/", 1)[-1]
+            if name != "00 - Classroom Setup":
+                assert _html.escape(name) in overview, rel             # every notebook is listed in the overview
+            if name == "00 - Classroom Setup":
+                assert "classroom.connect(CATALOG, SCHEMA, VOLUME" in text, rel     # the only place data is made
+            else:
+                assert "classroom.connect(" not in text and "DA.tables(" not in text, rel
+                runs = [p for p in text.split("# COMMAND ----------")[1:]
+                        if "%pip install" not in p and "%md" not in p and "databricksedu.present(" not in p
+                        and "databricksedu.sim(" not in p]
+                assert ("classroom.check(\"%s\"" % c["id"] in text) == bool(runs), rel
+            if True:
                 # no %run cell (a lesson may still explain %run in its text)
                 assert not re.search(r"^(# MAGIC )?%run\b", text, re.M), rel
                 assert 'data.create("' not in text or "FILL_IN" not in text, rel
+
+
+def test_sim_blocks_become_inline_simulators():
+    from databricksedu import app, catalog, workspace
+    c = catalog.course("lakeflow-connect")
+    folder, files = workspace.course_files(c)
+    text = dict((r, t) for r, k, t in files)["%s/01 - Lesson - The ingestion menu" % folder]
+    assert 'databricksedu.sim("ingestion-storyboard#menu"' in text
+    assert "<iframe" not in text                                  # a %md-sandbox cell cannot frame another site
+    page, url = app.sim_page("ingestion-storyboard#menu", 640)
+    assert page and "SB_EMBED_OPTS" in page and "IG_SCENES" in page and '<script src="' not in page.replace(
+        '<script src="https://', "")
+    assert url.endswith("extras/ingestion-storyboard/#menu")

@@ -142,9 +142,17 @@ def course_list(show=True):
             for c in courses()]
     if not show:
         return rows
+    by_id = {r["id"]: r for r in rows}
+    line = '  %-30s %-55s ~%sh  databricksedu.install_course("%s")'
     for t in tracks():
         print("\n%s %s" % (t.get("icon", ""), t["title"]))
-        for r in rows:
-            if r["track"] == t["id"]:
-                print('  %-30s %-55s ~%sh  databricksedu.install_course("%s")' % (r["id"], r["title"], r["hours"], r["id"]))
+        groups = [(lv.get("title", ""), lv.get("courses", [])) for lv in t.get("levels") or []] or \
+                 [("", [r["id"] for r in rows if r["track"] == t["id"]])]
+        for title, ids in groups:
+            if title:
+                print("  -- %s" % title)
+            for cid in ids:
+                r = by_id.get(cid)
+                if r:
+                    print(line % (r["id"], r["title"], r["hours"], r["id"]))
     return None

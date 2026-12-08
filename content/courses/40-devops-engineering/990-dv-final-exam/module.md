@@ -58,6 +58,11 @@ tags: [Exam, DevOps, Testing, Declarative Automation Bundles, CI/CD]
 | Prod is broken after a release | deploy the previous tag again (rollback) |
 | Who did what, and what did it cost | system tables: `system.lakeflow.*`, `system.billing.usage` |
 
+```docs
+Declarative Automation Bundles | https://docs.databricks.com/aws/en/dev-tools/bundles/
+CI/CD on Databricks | https://docs.databricks.com/aws/en/dev-tools/ci-cd/
+```
+
 ## ⚠️ Traps
 
 - ❌ "Store the lead's PAT as a CI secret": works today, breaks when they leave. Prefer a service principal.

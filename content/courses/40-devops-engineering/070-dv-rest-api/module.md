@@ -37,6 +37,10 @@ HTTP/1.1 200 OK
 8-9 | response | A status code and a JSON body. Here: the id of the run that just started.
 ```
 
+```docs
+Databricks REST API reference | https://docs.databricks.com/api/workspace/
+```
+
 ## 🚦 Status codes you will meet
 
 | Code | Meaning | Typical `error_code` |
@@ -47,6 +51,11 @@ HTTP/1.1 200 OK
 | 404 | no such object or endpoint | `RESOURCE_DOES_NOT_EXIST`, `ENDPOINT_NOT_FOUND` |
 | 429 | too many requests: wait and retry | `REQUEST_LIMIT_EXCEEDED` |
 | 5xx | server problem: retry later | `TEMPORARILY_UNAVAILABLE` |
+
+```docs
+Error handling in Databricks | https://docs.databricks.com/aws/en/error-messages/
+Resource and rate limits | https://docs.databricks.com/aws/en/resources/limits
+```
 
 ## 🎮 Send requests to a toy workspace
 
@@ -84,6 +93,11 @@ print(HOST, "| headers:", list(HEADERS))
 
 Outside a notebook (a laptop, a CI runner) the token comes from somewhere else: a PAT or an OAuth flow. That is the next lesson.
 
+```docs
+Authorize access to Databricks | https://docs.databricks.com/aws/en/dev-tools/auth/
+Databricks SDK for Python | https://docs.databricks.com/aws/en/dev-tools/sdk-python
+```
+
 ## 👤 First GETs: who am I, what is in my schema?
 
 ```python run
@@ -99,6 +113,11 @@ for t in tables.get("tables", []):
 
 `requests` builds `?catalog_name=…&schema_name=…` for you and URL-encodes the values.
 
+```docs
+Get current user (SCIM Me) | https://docs.databricks.com/api/scim/v1/me
+List tables | https://docs.databricks.com/api/uc-tables/v1/list-tables
+```
+
 ## ❌ Errors are answers too
 
 A wrong id and a missing token, on purpose. Read the status code and the `error_code`, not only the message.
@@ -113,6 +132,10 @@ print(r.status_code, r.text[:150])
 ```
 
 Expected: a 400 or 404 for the run, and a 401 (or 403) without a token.
+
+```docs
+Error handling in Databricks | https://docs.databricks.com/aws/en/error-messages/
+```
 
 ## 🛠️ Create a job with the Jobs API 2.2
 
@@ -140,6 +163,10 @@ job_id = api("POST", "/api/2.2/jobs/create", json=job)["job_id"]
 print("job_id", job_id, "→", f"{HOST}/jobs/{job_id}")
 ```
 
+```docs
+Jobs API: create | https://docs.databricks.com/api/jobs/v2/create-job
+```
+
 ## ▶️ Run it, idempotently
 
 A script that retries after a network error could start the job twice. An **`idempotency_token`** prevents that: the same token returns the **same run** instead of a new one.
@@ -152,6 +179,10 @@ first = api("POST", "/api/2.2/jobs/run-now", json=body)
 again = api("POST", "/api/2.2/jobs/run-now", json=body)
 run_id = first["run_id"]
 print(first["run_id"], again["run_id"], "→ same run" if first["run_id"] == again["run_id"] else "→ two runs!")
+```
+
+```docs
+Jobs API: run-now | https://docs.databricks.com/api/jobs/v2/run-now
 ```
 
 ## ⏳ Poll until it ends
@@ -176,6 +207,10 @@ print(run["run_page_url"])
 
 `PENDING` → `RUNNING` → `TERMINATED` with `result_state` `SUCCESS`: all seven checks passed on `fact_orders`.
 
+```docs
+Jobs API: runs/get | https://docs.databricks.com/api/jobs/v2/get-run
+```
+
 ## 💥 A run that fails, and why
 
 Write the uncleaned dirty rows to `dv_orders_dirty`, run the job on that table with a different parameter, and read the error of the **task** run with `runs/get-output`.
@@ -196,6 +231,10 @@ print(bad["state"].get("result_state"), "|", (out.get("error") or "")[:300])
 ```
 
 Expected: `FAILED` and `AssertionError: 4 of 7 checks failed: unique(order_id), …`. The same message you saw in the integration test lesson, now from a job run.
+
+```docs
+Jobs API: runs/get-output | https://docs.databricks.com/api/jobs/v2/get-run-output
+```
 
 ## 📚 Lists come in pages
 
@@ -218,6 +257,10 @@ for r in paged("/api/2.2/jobs/runs/list", "runs", {"job_id": job_id, "limit": 1}
 
 > 🎯 **Exam tip:** `run-now` returns a `run_id` **immediately**; it does not wait. A script that needs the result polls `runs/get` (or uses the CLI or SDK, which poll for you). And `runs/get-output` takes the run id of a **task**, not of the whole multi-task job run.
 
+```docs
+Jobs API: runs/list | https://docs.databricks.com/api/jobs/v2/list-runs
+```
+
 ## 🔁 Be polite: retries
 
 Under load the API answers `429` (and sometimes `503`). Wait and retry; honour the `Retry-After` header. Display only:
@@ -234,6 +277,10 @@ def call_with_retry(method, url, tries=5, **kw):
 
 Retrying a POST is only safe if it is idempotent. That is what the token above is for.
 
+```docs
+Resource and rate limits | https://docs.databricks.com/aws/en/resources/limits
+```
+
 ## ➡️ The same calls, three ways
 
 You wrote every request by hand. The next lesson does the same work with less code, and from outside the workspace:
@@ -244,6 +291,12 @@ You wrote every request by hand. The next lesson does the same work with less co
 | Wait for it | a polling loop | `.result()` / the CLI waits by default |
 | Who am I | `GET …/scim/v2/Me` | `w.current_user.me()` / `databricks current-user me` |
 | Token | `w.config.authenticate()` here | PAT, OAuth U2M, OAuth M2M |
+
+```docs
+Databricks CLI | https://docs.databricks.com/aws/en/dev-tools/cli/
+Databricks SDK for Python | https://docs.databricks.com/aws/en/dev-tools/sdk-python
+Databricks REST API reference | https://docs.databricks.com/api/workspace/
+```
 
 
 ## 🧹 Clean up
@@ -256,6 +309,10 @@ for old in api("GET", "/api/2.2/jobs/list", params={"name": JOB_NAME}).get("jobs
     api("POST", "/api/2.2/jobs/delete", json={"job_id": old["job_id"]})
     print("deleted job", old["job_id"])
 # spark.sql("DROP TABLE IF EXISTS dv_orders_dirty")
+```
+
+```docs
+Jobs API: delete | https://docs.databricks.com/api/jobs/v2/delete-job
 ```
 
 ## 🧭 Cheat sheet

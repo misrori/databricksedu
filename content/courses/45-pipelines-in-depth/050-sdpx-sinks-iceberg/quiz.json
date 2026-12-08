@@ -1,0 +1,17 @@
+[
+ {"q": "In `sink.py`, the flow is declared with `@dp.append_flow(name=\"sdpx_logistics_sink_flow\", target=...)`. What must `target` be?",
+  "o": ["The fully qualified table name `catalog.schema.sdpx_logistics_export`", "The sink name given to `dp.create_sink`, `sdpx_logistics_sink`", "The source table `sdpx_logistics_events`", "The pipeline name"], "c": 1,
+  "e": "A flow targets a dataset or a sink by its pipeline name. The real table name lives only in the sink's options."},
+ {"q": "The sink flow is added to a pipeline whose `sdpx_logistics_events` table already holds 94 rows. How many rows does the sink table have after its first update, with no new events?",
+  "o": ["0, because no new events arrived", "94, because the new flow starts with an empty checkpoint and reads the whole stream", "18, the rows of the last delivery", "188"], "c": 1,
+  "e": "A new flow has no checkpoint, so its first run reads every row its streaming source has. After that, each update appends only new rows."},
+ {"q": "You run a full refresh of the multiplex pipeline after the sink has written 94 rows. Bronze is protected; nothing new arrived. How many rows does the sink table have afterwards?",
+  "o": ["94: the sink is reset like a streaming table", "0: the sink is truncated", "188: the logistics table is rebuilt, the flow starts over, and the sink is not cleared", "The full refresh fails because of the sink"], "c": 2,
+  "e": "A full refresh does not clean up data already in a sink; reprocessed rows are appended again. Truncate the sink yourself before a full refresh, or deduplicate downstream."},
+ {"q": "Which set of steps enables Iceberg v2 reads (IcebergCompatV2) on an existing, append-only Delta table that has deletion vectors enabled?",
+  "o": ["Set `delta.universalFormat.enabledFormats = 'iceberg'` only", "Turn deletion vectors off, then set column mapping to name, `delta.enableIcebergCompatV2 = true` and `delta.universalFormat.enabledFormats = 'iceberg'`", "Run `CONVERT TO ICEBERG`", "Enable change data feed and liquid clustering"], "c": 1,
+  "e": "Iceberg v2 readers cannot apply deletion vectors, Iceberg needs column ids (column mapping), and IcebergCompatV2 plus enabledFormats generate the Iceberg metadata. If deletion vectors were already written, REORG ... UPGRADE UNIFORM purges them."},
+ {"q": "Why does the course write logistics events to a Delta sink instead of enabling IcebergCompatV2 on `sdpx_logistics_events` directly?",
+  "o": ["Streaming tables cannot be read by any external system", "IcebergCompatV2 cannot be enabled on pipeline streaming tables or materialized views; the sink's table is a plain table we own and configure", "Sinks are faster than streaming tables", "Delta sinks support expectations and AUTO CDC"], "c": 1,
+  "e": "Pipeline-managed datasets can only be exposed to Iceberg v3 clients through external data access. For v2 clients, a sink writes an ordinary managed Delta table whose properties you control."}
+]

@@ -1,0 +1,17 @@
+[
+ {"q": "The multiplex bronze table holds 240 events. Marketing 78, logistics 76 and store_ops 66 are routed to their tables. How many rows should `sdpx_unrouted_events` hold if nothing is lost or duplicated?",
+  "o": ["0", "20", "220", "240"], "c": 1,
+  "e": "Fan-out tables plus the unrouted table must add up to bronze: 240 - (78 + 76 + 66) = 20, the payments events no table claims yet."},
+ {"q": "A new file with 60 events lands and you run a normal update. What does `sdpx_marketing_events` read from bronze?",
+  "o": ["All 300 bronze rows, then it deduplicates", "Only the bronze rows added since its last update, thanks to its own checkpoint on bronze", "Only marketing rows from the raw files directly", "Nothing until the materialized view is refreshed"], "c": 1,
+  "e": "Each fan-out table is a streaming table with its own flow and checkpoint on bronze. It processes only new bronze rows; the WHERE clause keeps the 20 new marketing events."},
+ {"q": "Five new marketing payloads carry `budget_usd`. Bronze stores `parse_json(value) AS payload`. Where can you read the field right after the update, without changing any code?",
+  "o": ["Nowhere: the update failed on the unknown field", "In `sdpx_marketing_events.budget_usd`", "In bronze, with `payload:budget_usd::DOUBLE`", "Only in `_rescued_data`"], "c": 2,
+  "e": "The VARIANT payload keeps every field. The fan-out table only has the columns its query extracts, so it needs a code change to surface the new field."},
+ {"q": "You add `payload:budget_usd::DOUBLE AS budget_usd` to the marketing streaming table and run a normal update. What happens to the five events that already had a budget and were processed before?",
+  "o": ["They get their budget automatically", "They keep NULL in the new column until that table is fully refreshed", "They are deleted and re-inserted", "The update fails because the schema changed"], "c": 1,
+  "e": "A streaming table does not re-read rows it already processed. Adding a column is allowed, but only new rows fill it. A full refresh of just that table re-reads bronze and backfills it."},
+ {"q": "Bronze has `'pipelines.reset.allowed' = 'false'`. You run a full refresh of the whole multiplex pipeline. What do the fan-out tables contain afterwards?",
+  "o": ["Nothing: they are truncated and bronze sends no rows", "Only events from files that land after the refresh", "The same rows as before, rebuilt from all bronze rows", "Duplicates of every event"], "c": 2,
+  "e": "The fan-out tables are truncated and their checkpoints cleared, so they re-read the protected bronze from the beginning and end up with the same 98 / 94 / 82 / 26 rows."}
+]

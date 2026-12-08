@@ -28,6 +28,11 @@ tags: [CI/CD, GitHub Actions, Service principal, Declarative Automation Bundles,
            {"label": "Manual", "focus": [0, 1], "note": "`workflow_dispatch` adds a **Run workflow** button. Run it on a tag and `deploy-prod` runs for that tag: this is how you roll back."}]}
 ```
 
+```docs
+CI/CD on Databricks | https://docs.databricks.com/aws/en/dev-tools/ci-cd/
+GitHub Actions with Databricks | https://docs.databricks.com/aws/en/dev-tools/ci-cd/github
+```
+
 ## 📜 Triggers and shared settings
 
 ```viz code
@@ -55,6 +60,11 @@ defaults:
 11-13 | defaults | Every `run:` step starts in the bundle folder.
 ```
 
+```docs
+Workflow syntax | https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+Events that trigger workflows | https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+```
+
 ## 🧪 The unit-test job: no Databricks needed
 
 ```viz code
@@ -76,6 +86,11 @@ unit-tests:
 5-8 | Python and Java | Local Spark needs a JVM. The real file writes `with:` over two lines.
 9 | dependencies | `pyspark==4.0.1`, `pytest`, `pandas<3`, `pyarrow` from requirements-dev.txt.
 10 | pytest | `pytest.ini` sets `pythonpath = src`; `conftest.py` starts a local Spark session. Fast, free, no credentials.
+```
+
+```docs
+Building and testing Python | https://docs.github.com/en/actions/tutorials/build-and-test-code/python
+pytest: how to invoke pytest | https://docs.pytest.org/en/stable/how-to/usage.html
 ```
 
 ## 🚀 Deploy jobs: the CLI as a service principal
@@ -108,6 +123,12 @@ deploy-prod:
 
 `validate` and `deploy-staging` look the same, with `environment: staging`. Staging runs `databricks bundle deploy -t staging` and then `databricks bundle run -t staging retail_job`.
 
+```docs
+databricks/setup-cli action | https://github.com/databricks/setup-cli
+OAuth M2M with a service principal | https://docs.databricks.com/aws/en/dev-tools/auth/oauth-m2m
+Using secrets in GitHub Actions | https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets
+```
+
 ## 🔧 One-time setup
 
 These are admin tasks in Databricks and GitHub, so they stay display-only here:
@@ -119,6 +140,12 @@ These are admin tasks in Databricks and GitHub, so they stay display-only here:
 Newer workspaces can also use **workload identity federation**: GitHub's OIDC token is exchanged for a Databricks token, so no client secret is stored at all. Ask your admin whether it is enabled.
 
 > 🎯 **Exam tip:** "manual approval before prod, everything else automatic" is **continuous delivery**. Without the gate it is **continuous deployment**. The gate here is a GitHub environment with required reviewers.
+
+```docs
+Service principals | https://docs.databricks.com/aws/en/admin/users-groups/service-principals
+GitHub deployment environments | https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments
+Workload identity federation for GitHub | https://docs.databricks.com/aws/en/dev-tools/auth/provider-github
+```
 
 ## 🎮 Play: push a change to prod
 
@@ -142,6 +169,11 @@ caption: Try all three changes, approve the gate, then press roll back prod.
 ```
 
 A roll-**forward** is the other option: `git revert` the bad commit, merge, tag `v1.4.1`.
+
+```docs
+GitHub releases and tags | https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases
+bundle command group | https://docs.databricks.com/aws/en/dev-tools/cli/bundle-commands
+```
 
 ## Exercise 1: read the workflow from this notebook
 

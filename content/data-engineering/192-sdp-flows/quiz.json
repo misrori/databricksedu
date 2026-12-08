@@ -16,7 +16,7 @@
    "c": 3,
    "e": "Expectations cannot be defined on a flow. They live on the target table and apply to all flows that write into it."},
   {"q": "Old orders exist as CSV exports and must be loaded into `orders_all` one time, next to the flows that keep running. What fits?",
-   "o": ["Add the files to the UNION query of the table", "A flow with `INSERT INTO ONCE` (or `@dp.append_flow(..., once=True)`)", "Rename an existing flow so it re-reads everything", "Set `pipelines.reset.allowed = false`"],
+   "o": ["Add the files to the UNION query of the table", "A flow with `INSERT ONCE INTO` (or `@dp.append_flow(..., once=True)`)", "Rename an existing flow so it re-reads everything", "Set `pipelines.reset.allowed = false`"],
    "c": 1,
    "e": "A ONCE flow is a backfill: it runs one time instead of on every update, and the regular flows are not affected."}
 ]

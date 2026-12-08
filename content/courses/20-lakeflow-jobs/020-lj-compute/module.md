@@ -25,6 +25,11 @@ kind: lesson
 
 Control-flow tasks (If/else, For each) need no compute of their own. A **pipeline task** has no compute setting in the job: the pipeline uses the compute defined in its own settings.
 
+```docs
+Configure compute for jobs | https://docs.databricks.com/aws/en/jobs/compute
+Serverless compute for jobs | https://docs.databricks.com/aws/en/jobs/run-serverless-jobs
+```
+
 ## ⚡ Serverless: performance optimized or standard
 
 Serverless jobs have a job-level setting called **Performance optimized**.
@@ -38,6 +43,10 @@ Serverless jobs have a job-level setting called **Performance optimized**.
 ```
 
 The setting applies only to tasks that run on serverless compute. You switch it in the job details panel, or set `performance_target` in the job JSON.
+
+```docs
+Select a performance mode | https://docs.databricks.com/aws/en/jobs/run-serverless-jobs#select-a-performance-mode
+```
 
 ## 🧱 Job compute: one cluster, shared by tasks
 
@@ -55,6 +64,10 @@ With classic compute you define **job clusters** once and point tasks at them wi
 
 The cluster starts when the first task needs it and is terminated when the job run ends. You pay the cloud VMs too, and you wait for them to start.
 
+```docs
+Share compute across tasks | https://docs.databricks.com/aws/en/jobs/compute#share-compute-across-tasks
+```
+
 ## 💸 Why not an all-purpose cluster?
 
 When you pick an existing all-purpose cluster for a task, the UI warns you. Three reasons:
@@ -65,6 +78,11 @@ When you pick an existing all-purpose cluster for a task, the UI warns you. Thre
 
 > 🎯 **Exam tip:** "What is the most cost-effective way to run a scheduled production job?" The answer is **job compute or serverless**, never an all-purpose (interactive) cluster.
 
+```docs
+Recommended compute for each task | https://docs.databricks.com/aws/en/jobs/compute#recommended-compute-for-each-task
+Classic compute overview | https://docs.databricks.com/aws/en/compute/use-compute
+```
+
 ## 🎮 Compare the options
 
 Pick a task type and a workload, then try each compute. Watch the start-up bar, the relative cost and the JSON. A SQL task can only use a SQL warehouse; a pipeline task has no choice at all.
@@ -73,6 +91,10 @@ Pick a task type and a workload, then try each compute. Watch the start-up bar, 
 title: Compute chooser
 height: 660
 caption: The numbers are illustrative. The point is the trade-off between start-up time, cost and control.
+```
+
+```docs
+Configure compute for jobs | https://docs.databricks.com/aws/en/jobs/compute
 ```
 
 ## 📦 Serverless environments
@@ -88,6 +110,10 @@ A serverless notebook task uses the notebook's own environment. Python script an
 
 Pin the versions of your dependencies, so tomorrow's run uses the same libraries as today's.
 
+```docs
+Configure the serverless environment | https://docs.databricks.com/aws/en/compute/serverless/dependencies#configure-environment-for-job-tasks
+```
+
 ## 🧪 Try it: SQL warehouses you can use
 
 SQL tasks need a warehouse. List the ones you can see; the course uses a warehouse only in display-only examples, so an empty list is fine.
@@ -101,6 +127,11 @@ whs = list(w.warehouses.list())
 for wh in whs:
     print(f"{wh.id}  {wh.name[:40]:40}  size={wh.cluster_size}  serverless={wh.enable_serverless_compute}  state={wh.state.value if wh.state else '?'}")
 print(len(whs), "warehouse(s)")
+```
+
+```docs
+SQL warehouses | https://docs.databricks.com/aws/en/compute/sql-warehouse/
+SQL task for jobs | https://docs.databricks.com/aws/en/jobs/tasks/sql
 ```
 
 ## 🧪 Try it: what does a run cost?
@@ -122,6 +153,11 @@ except Exception as e:
 ```
 
 The `sku_name` tells you whether a job ran on serverless, job compute or all-purpose compute.
+
+```docs
+Monitor job costs with system tables | https://docs.databricks.com/aws/en/admin/system-tables/jobs-cost
+Billable usage system table | https://docs.databricks.com/aws/en/admin/system-tables/billing
+```
 
 ## ⚠️ Common mistakes
 

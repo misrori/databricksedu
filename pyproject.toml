@@ -49,8 +49,9 @@ artifacts = ["src/databricksedu/_content/**", "src/databricksedu/assets/**"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src/databricksedu", "content", "tools/build.py", "tools/render.py", "tools/assets", "hatch_build.py",
-           "README.md", "LICENSE", "CONTENT_GUIDE.md", "tests"]
-exclude = ["**/__pycache__"]
+           "README.md", "LICENSE", "CONTENT_GUIDE.md", "tests", "site/extras"]
+# the storyboards are packed into the notebook simulators; the big stand-alone extras are not needed for that
+exclude = ["**/__pycache__", "site/extras/databricks-story", "site/extras/optimize-vacuum", "site/extras/broadcast-hash-join"]
 artifacts = ["src/databricksedu/_content/**", "src/databricksedu/assets/**"]
 
 [tool.pytest.ini_options]

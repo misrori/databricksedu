@@ -97,7 +97,7 @@ def archive_backfill():                # runs one time, not on every update
     return spark.read.table("flw_orders_archive")
 ```
 
-The second flow is a **backfill**: a batch read of old data that runs once. In SQL it is `CREATE FLOW archive_backfill AS INSERT INTO ONCE flw_orders_all BY NAME SELECT ...`. A full refresh runs it again.
+The second flow is a **backfill**: a batch read of old data that runs once. In SQL it is `CREATE FLOW archive_backfill AS INSERT ONCE INTO flw_orders_all BY NAME SELECT ...`. A full refresh runs it again.
 
 ## ⚖️ Many flows or one UNION?
 
@@ -252,7 +252,7 @@ print("All answered:", answers)
 ```python solution
 answers = {
     "a_a_fourth_region_starts_sending_orders_to_its_own_kafka_topic": "FLOW",     # only the new flow backfills
-    "b_load_three_years_of_old_csv_exports_into_the_same_table_one_time": "ONCE", # INSERT INTO ONCE / once=True
+    "b_load_three_years_of_old_csv_exports_into_the_same_table_one_time": "ONCE", # INSERT ONCE INTO / once=True
     "c_reject_rows_with_negative_quantity_from_every_source": "TARGET",           # expectations live on the table
     "d_a_colleague_wants_to_rename_web_flow_to_match_a_naming_standard": "KEEP_NAME",  # new name = new checkpoint = duplicates
 }
@@ -285,6 +285,6 @@ print("All correct")
 | A table with its default flow | `CREATE OR REFRESH STREAMING TABLE t AS SELECT ... FROM STREAM(src)` | `@dp.table` returning a streaming DataFrame |
 | An empty target for flows | `CREATE OR REFRESH STREAMING TABLE t;` | `dp.create_streaming_table("t")` |
 | Add a source | `CREATE FLOW f AS INSERT INTO t BY NAME SELECT ... FROM STREAM(src)` | `@dp.append_flow(target="t", name="f")` |
-| Load history one time | `CREATE FLOW f AS INSERT INTO ONCE t BY NAME SELECT ...` | `@dp.append_flow(target="t", once=True)` |
+| Load history one time | `CREATE FLOW f AS INSERT ONCE INTO t BY NAME SELECT ...` | `@dp.append_flow(target="t", once=True)` |
 | Quality rules for all flows | `CONSTRAINT ... EXPECT` on `t` | `expect_all_or_drop={...}` in `create_streaming_table` |
 | Clustered target | `CLUSTER BY AUTO` or `CLUSTER BY (cols)` on `t` | `cluster_by=[...]` in `create_streaming_table` |

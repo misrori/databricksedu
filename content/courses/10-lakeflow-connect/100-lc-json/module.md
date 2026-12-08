@@ -26,6 +26,12 @@ kind: demo
 
 For a bronze table that must keep everything, **VARIANT** is the recommended default on current runtimes. STRUCT is the right shape for silver, once you know the fields.
 
+```docs
+Query variant data | https://docs.databricks.com/aws/en/semi-structured/variant
+Complex data types | https://docs.databricks.com/aws/en/semi-structured/complex-types
+Query JSON strings | https://docs.databricks.com/aws/en/semi-structured/json
+```
+
 ## 👀 Meet the events
 
 ```python run
@@ -35,6 +41,10 @@ print(open(DA.path("raw", "web_events", "events_2026-11-03.json")).read())
 ```
 
 Look closely: `e-1001` has an **empty** `items` array, `e-1004` has **no** `items` key, `e-1007` has `"items": null`. Only some events have `coupon` or `experiment`.
+
+```docs
+JSON files | https://docs.databricks.com/aws/en/query/formats/json
+```
 
 ## 🧱 read_files gives you STRUCT and ARRAY
 
@@ -47,6 +57,11 @@ FROM read_files(vol || '/raw/web_events', format => 'json');
 Run `DESCRIBE QUERY` on it: `device` is `STRUCT<app_version, os>`, `items` is `ARRAY<STRUCT<price, product_id, qty>>`. The schema is the union of all keys seen, so `coupon` and `experiment` exist and are NULL where missing.
 
 > A file with **one JSON document spread over many lines** (a pretty-printed array) needs `multiLine => true`. JSON lines, one event per line, do not.
+
+```docs
+JSON files | https://docs.databricks.com/aws/en/query/formats/json
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+```
 
 ## 🔎 Dot paths and array indexes
 
@@ -61,6 +76,12 @@ ORDER BY event_id;
 ```
 
 `items[0]` also works (it counts from 0), but with ANSI mode on, which is the default on serverless, an index past the end is an **error**, and `e-1001` has an empty array. `try_element_at` counts from 1 and returns NULL instead. `transform` maps a lambda over every element.
+
+```docs
+Complex data types | https://docs.databricks.com/aws/en/semi-structured/complex-types
+try_element_at | https://docs.databricks.com/aws/en/sql/language-manual/functions/try_element_at
+transform | https://docs.databricks.com/aws/en/sql/language-manual/functions/transform
+```
 
 ## 💥 explode vs explode_outer
 
@@ -87,6 +108,11 @@ FROM (SELECT event_id, explode_outer(items) AS item FROM read_files(vol || '/raw
 
 > 🎯 **Exam tip:** "count page views per customer after flattening the items" with `explode` gives the wrong answer: page views have no items, so they vanish. Use `explode_outer`, or count before you explode.
 
+```docs
+explode | https://docs.databricks.com/aws/en/sql/language-manual/functions/explode
+explode_outer | https://docs.databricks.com/aws/en/sql/language-manual/functions/explode_outer
+```
+
 ## 🧵 JSON as a STRING
 
 Read the file as text: one column `value`, one line per row. The **colon** syntax queries a JSON string; `from_json` turns it into a STRUCT.
@@ -99,6 +125,12 @@ FROM read_files(vol || '/raw/web_events', format => 'text');
 ```
 
 The colon always returns a STRING (or NULL when the key is missing). The struct `s` has **only** the fields of the sample: `experiment` and `coupon` were dropped while parsing.
+
+```docs
+Query JSON strings | https://docs.databricks.com/aws/en/semi-structured/json
+from_json | https://docs.databricks.com/aws/en/sql/language-manual/functions/from_json
+schema_of_json | https://docs.databricks.com/aws/en/sql/language-manual/functions/schema_of_json
+```
 
 ## 🌈 JSON as VARIANT
 
@@ -118,6 +150,12 @@ FROM lc_web_events_v ORDER BY event_id;
 
 The colon on VARIANT returns VARIANT; `::type` casts it. Missing keys give NULL. Ask the data what it holds with `schema_of_variant(v)`.
 
+```docs
+Query variant data | https://docs.databricks.com/aws/en/semi-structured/variant
+parse_json | https://docs.databricks.com/aws/en/sql/language-manual/functions/parse_json
+schema_of_variant | https://docs.databricks.com/aws/en/sql/language-manual/functions/schema_of_variant
+```
+
 ## 🎮 Play with the shapes
 
 Decode a Kafka-style payload, then switch the same events between STRING, STRUCT and VARIANT and try a path that only some events have.
@@ -126,6 +164,10 @@ Decode a Kafka-style payload, then switch the same events between STRING, STRUCT
 title: JSON shape lab
 height: 760
 caption: Try experiment.variant in all three shapes. Then compare explode with explode_outer.
+```
+
+```docs
+Query variant data | https://docs.databricks.com/aws/en/semi-structured/variant
 ```
 
 ## Exercise 1: revenue per purchase
@@ -147,6 +189,11 @@ GROUP BY ALL ORDER BY event_id;
 -- 3 purchases: e-1003 20.9, e-1006 59.7, e-1008 144.65
 ```
 
+```docs
+variant_explode | https://docs.databricks.com/aws/en/sql/language-manual/functions/variant_explode
+Query variant data | https://docs.databricks.com/aws/en/semi-structured/variant
+```
+
 ## Exercise 2: the key nobody announced
 
 Count the events per `experiment.variant` in all three shapes: the STRING (colon), a STRUCT from `from_json` with the sample schema above, and the VARIANT table. Which one cannot see the experiment, and why?
@@ -158,6 +205,12 @@ SELECT v:experiment.variant::string AS variant, count(*) FROM lc_web_events_v GR
 -- because from_json dropped the key while parsing.
 -- Clean up when you are done
 -- DROP TABLE lc_web_events_v;
+```
+
+```docs
+Query JSON strings | https://docs.databricks.com/aws/en/semi-structured/json
+from_json | https://docs.databricks.com/aws/en/sql/language-manual/functions/from_json
+Query variant data | https://docs.databricks.com/aws/en/semi-structured/variant
 ```
 
 ## ⚠️ Common mistakes

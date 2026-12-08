@@ -27,6 +27,11 @@ tags: [Declarative Pipelines, AUTO CDC, Change data capture, SCD Type 1, SCD Typ
 
 Doing this with `MERGE` means: deduplicate per key, keep the newest event, ignore older ones that arrive late, handle deletes, and, for history, close the old row and open a new one. AUTO CDC does all of that from six lines of SQL.
 
+```docs
+What is change data capture (CDC)? | https://docs.databricks.com/aws/en/data-engineering/what-is-cdc
+The AUTO CDC APIs | https://docs.databricks.com/aws/en/ldp/cdc
+```
+
 ## 📜 The pipeline file
 
 ```viz code
@@ -55,6 +60,12 @@ STORED AS SCD TYPE 2;
 The same file defines bronze, a silver table with three `DROP ROW` rules (no key, an unknown operation, no `changed_at`), and the SCD Type 1 target `sdp_customers_current`. Bad events stop in silver, before they can touch a customer.
 
 > 🎯 **Exam tip:** `AUTO CDC INTO` is the new name of `APPLY CHANGES INTO` (Python: `dp.create_auto_cdc_flow`, formerly `dlt.apply_changes`). Without `STORED AS`, the target is **SCD Type 1**.
+
+```docs
+The AUTO CDC APIs | https://docs.databricks.com/aws/en/ldp/cdc
+AUTO CDC INTO (SQL) | https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-apply-changes-into
+CREATE FLOW | https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-create-flow
+```
 
 ## 🎮 Try it before the real thing
 
@@ -104,6 +115,10 @@ display(spark.sql("SELECT customer_id, city, tier, __START_AT, __END_AT FROM sdp
 - SCD 2: Cork is slotted **in between**: Dublin now ends at 11-03 15:00, Cork runs until 11-04 08:00. Dora's row is closed at 11-06 18:00. 10 rows.
 - The event without a key never reached either table: `valid_key` dropped it in silver (1 failed record in the event log).
 
+```docs
+The AUTO CDC APIs | https://docs.databricks.com/aws/en/ldp/cdc
+```
+
 ## 📨 Batch 3: wrong order, and a customer comes back
 
 Eva's update to **Gold** (11-08) arrives **before** her update to Bronze (11-07). Dora is inserted again, now in Brno.
@@ -129,6 +144,10 @@ display(spark.sql("SELECT customer_id, city, tier, __START_AT, __END_AT FROM sdp
 
 After batch 3: **6** current customers, **14** history rows.
 
+```docs
+Advanced AUTO CDC topics | https://docs.databricks.com/aws/en/ldp/cdc-advanced
+```
+
 ## ⏱️ Querying a Type 2 table
 
 ```sql run
@@ -144,6 +163,10 @@ ORDER BY view, customer_id;
 The current view matches `sdp_customers_current` row for row. On 4 November Dora was still a customer, in Prague, and Ben already lived in London.
 
 > 🎯 **Exam tip:** current rows of an SCD Type 2 target are `WHERE __END_AT IS NULL`. The two columns have the type of the `SEQUENCE BY` column, here a timestamp.
+
+```docs
+The AUTO CDC APIs | https://docs.databricks.com/aws/en/ldp/cdc
+```
 
 ## 🐍 The same in Python, and more options
 
@@ -169,6 +192,11 @@ dp.create_auto_cdc_flow(
 | History only for some columns | `TRACK HISTORY ON * EXCEPT (email)` | `track_history_except_column_list=["email"]` |
 | Tie-breaker in the order | `SEQUENCE BY STRUCT(changed_at, event_id)` | `sequence_by=F.struct(...)` |
 | Full snapshots, not events | (Python only) | `dp.create_auto_cdc_from_snapshot_flow` |
+
+```docs
+create_auto_cdc_flow (Python) | https://docs.databricks.com/aws/en/ldp/developer/ldp-python-ref-apply-changes
+create_streaming_table (Python) | https://docs.databricks.com/aws/en/ldp/developer/ldp-python-ref-streaming-table
+```
 
 ## ⚠️ Common mistakes
 

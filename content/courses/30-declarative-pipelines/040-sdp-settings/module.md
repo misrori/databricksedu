@@ -31,6 +31,10 @@ print(json.dumps({k: spec.get(k) for k in ["name", "catalog", "schema", "configu
 
 > If `find_pipeline` returns `None`, run the previous demo first: it creates the retail pipeline.
 
+```docs
+Configure pipelines | https://docs.databricks.com/aws/en/ldp/configure-pipeline
+```
+
 ## 📍 Where the tables go
 
 - **Default catalog and schema**: a dataset with a plain name (`sdp_orders_silver`) is created there.
@@ -38,6 +42,11 @@ print(json.dumps({k: spec.get(k) for k in ["name", "catalog", "schema", "configu
 - The pipeline **owns** its datasets: other jobs cannot write to them, and deleting the pipeline drops them.
 
 > 🎯 **Exam tip:** inside a pipeline you refer to another dataset of the same pipeline by its name. The old `LIVE.` prefix (`FROM LIVE.orders_bronze`) comes from Delta Live Tables; it still works in old code but is not needed.
+
+```docs
+Set the target catalog and schema | https://docs.databricks.com/aws/en/ldp/target-schema
+The LIVE schema (legacy) | https://docs.databricks.com/aws/en/ldp/live-schema
+```
 
 ## 🔤 Parameters
 
@@ -56,6 +65,10 @@ source = spark.conf.get("source")
 
 Typical keys: the landing path, a start date, an environment name (`dev`, `prod`). A bundle or a job can set them per target.
 
+```docs
+Use parameters with pipelines | https://docs.databricks.com/aws/en/ldp/parameters
+```
+
 ## ☁️ Compute
 
 | Option | What you get |
@@ -65,12 +78,22 @@ Typical keys: the landing path, a start date, an environment name (`dev`, `prod`
 
 The course pipelines are serverless. Classic compute needs permission to create clusters and is mainly for special libraries or network setups.
 
+```docs
+Configure a serverless pipeline | https://docs.databricks.com/aws/en/ldp/serverless
+Configure classic compute for pipelines | https://docs.databricks.com/aws/en/ldp/configure-compute
+Serverless vs. classic compute | https://docs.databricks.com/aws/en/ldp/concepts/serverless-vs-classic-compute
+```
+
 ## ⏰ Triggered or continuous
 
 - **Triggered**: an update processes everything that is available when it starts, then stops and releases compute. You start it by hand, from a **schedule**, or from a job. Cheap; data is as fresh as the schedule.
 - **Continuous**: the pipeline keeps running and processes new data within seconds to minutes. Fresh; compute runs all the time.
 
 Both use the **same code**. Switching is a setting, not a rewrite.
+
+```docs
+Triggered vs. continuous pipeline mode | https://docs.databricks.com/aws/en/ldp/concepts/pipeline-mode
+```
 
 ## 🧪 Development or production mode
 
@@ -81,6 +104,10 @@ Both use the **same code**. Switching is a setting, not a rewrite.
 | Typical use | building in the editor | scheduled and continuous runs |
 
 The mode is a switch in the pipeline settings (`development: true/false`). The code is the same.
+
+```docs
+Run a pipeline update | https://docs.databricks.com/aws/en/ldp/updates
+```
 
 ## 🎮 Compare the modes
 
@@ -109,6 +136,12 @@ AS SELECT * FROM STREAM read_files('${source}/events', format => 'json');
 
 > 🎯 **Exam tip:** `pipelines.reset.allowed = false` blocks a full refresh **of that table** (it keeps its rows and checkpoint). Normal updates still append to it.
 
+```docs
+Run a pipeline update | https://docs.databricks.com/aws/en/ldp/updates
+Full refresh for streaming tables | https://docs.databricks.com/aws/en/ldp/full-refresh-st
+Pipeline properties reference | https://docs.databricks.com/aws/en/ldp/properties
+```
+
 ## 🛰️ Other settings worth knowing
 
 - **Channel**: `CURRENT` (the stable runtime, for production) or `PREVIEW` (the next version, to test upcoming changes).
@@ -116,6 +149,11 @@ AS SELECT * FROM STREAM read_files('${source}/events', format => 'json');
 - **Run as**: by default the owner. In production, run as a **service principal** so the pipeline does not depend on a person.
 - **Budget policy and tags**: attribute serverless cost to a team or project.
 - **Event log**: publish it as a table in Unity Catalog (our helper does).
+
+```docs
+Configure pipelines | https://docs.databricks.com/aws/en/ldp/configure-pipeline
+Identities, permissions and privileges for pipelines | https://docs.databricks.com/aws/en/ldp/privileges
+```
 
 ## 🔧 Change a setting from code
 
@@ -125,6 +163,10 @@ Add a parameter and read the settings back. `make_pipeline` sends the whole sett
 # Add a configuration parameter "env" to the retail pipeline, keep everything else
 make_pipeline("retail", "retail", conf={"env": "dev"})
 print(w.pipelines.get(retail_id).spec.configuration)
+```
+
+```docs
+Databricks SDK for Python | https://docs.databricks.com/aws/en/dev-tools/sdk-python
 ```
 
 ## ⚠️ Common mistakes

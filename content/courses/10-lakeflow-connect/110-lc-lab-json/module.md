@@ -54,6 +54,11 @@ SELECT * FROM read_files(vol || '/raw/kafka', format => 'json');
 DESCRIBE QUERY SELECT * FROM read_files(vol || '/raw/kafka', format => 'json');
 ```
 
+```docs
+JSON files | https://docs.databricks.com/aws/en/query/formats/json
+DESCRIBE QUERY | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-aux-describe-query
+```
+
 ## Task 2: the bronze table
 
 Create `lc_kafka_bronze`: all envelope columns, `timestamp` hinted as BIGINT, plus `source_file` and `ingested_at`. Show the rows where `_rescued_data` is not NULL.
@@ -76,6 +81,11 @@ SELECT `offset`, `timestamp`, _rescued_data FROM lc_kafka_bronze WHERE _rescued_
 
 > Column names like `offset`, `partition` and `timestamp` are SQL keywords. Quote them with backticks so every statement parses.
 
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+Rescued data column | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+```
+
 ## Task 3: decode key, value and time
 
 Select `topic`, `` `partition` ``, `` `offset` ``, the key and the payload as readable text (`customer_key`, `payload`), and the Kafka time as a TIMESTAMP (`kafka_ts`, from epoch milliseconds).
@@ -93,6 +103,11 @@ SELECT topic, `partition`, `offset`,
        timestamp_millis(`timestamp`)   AS kafka_ts
 FROM lc_kafka_bronze
 ORDER BY `offset`;
+```
+
+```docs
+unbase64 | https://docs.databricks.com/aws/en/sql/language-manual/functions/unbase64
+timestamp_millis | https://docs.databricks.com/aws/en/sql/language-manual/functions/timestamp_millis
 ```
 
 ## Task 4: parse without failing
@@ -125,6 +140,11 @@ spark.sql("""
 display(spark.sql("SELECT count(*) AS messages, count_if(v IS NULL) AS unparsed FROM lc_kafka_events"))
 ```
 
+```docs
+try_parse_json | https://docs.databricks.com/aws/en/sql/language-manual/functions/try_parse_json
+parse_json | https://docs.databricks.com/aws/en/sql/language-manual/functions/parse_json
+```
+
 ## Task 5: quarantine the broken message
 
 Write the query a data quality alert would run: messages whose payload did not parse, with everything needed to find them again in Kafka.
@@ -139,6 +159,10 @@ Write the query a data quality alert would run: messages whose payload did not p
 SELECT topic, `partition`, `offset`, customer_key, payload
 FROM lc_kafka_events
 WHERE v IS NULL;
+```
+
+```docs
+try_parse_json | https://docs.databricks.com/aws/en/sql/language-manual/functions/try_parse_json
 ```
 
 ## Task 6: flatten the good events
@@ -169,6 +193,11 @@ SELECT count(DISTINCT event_id) AS events, count(product_id) AS item_rows FROM l
 
 SELECT event_type, round(sum(qty * price), 2) AS revenue
 FROM lc_kafka_items GROUP BY event_type ORDER BY event_type;
+```
+
+```docs
+Query variant data | https://docs.databricks.com/aws/en/semi-structured/variant
+variant_explode_outer | https://docs.databricks.com/aws/en/sql/language-manual/functions/variant_explode_outer
 ```
 
 ## Task 7 (challenge): did Kafka lose anything?
@@ -210,6 +239,10 @@ The export had base64 text because JSON cannot hold bytes. A real Kafka source g
     .option("checkpointLocation", "<checkpoint>")
     .trigger(availableNow=True)
     .toTable("web_events_bronze"))
+```
+
+```docs
+Kafka | https://docs.databricks.com/aws/en/connect/streaming/kafka
 ```
 
 ## 🏁 What you practised

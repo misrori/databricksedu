@@ -54,6 +54,11 @@ Look at what each line does. Only the first and last steps touch the outside wor
  ]}
 ```
 
+```docs
+Testing PySpark | https://spark.apache.org/docs/latest/api/python/getting_started/testing_pyspark.html
+Parameterize jobs | https://docs.databricks.com/aws/en/jobs/parameters
+```
+
 ## 📜 What a pure function looks like
 
 `src/retail_etl/transforms.py`, the cleaning step:
@@ -84,6 +89,10 @@ def clean_orders(orders: DataFrame) -> DataFrame:
 
 `order_size(amount_col)` returns a **Column**, not a DataFrame: a reusable piece of an expression you can drop into any `select` or `withColumn`.
 
+```docs
+Unit testing for notebooks | https://docs.databricks.com/aws/en/notebooks/testing
+```
+
 ## 📦 Import it like any package
 
 Code you want to import goes in **`.py` workspace files**, not in notebooks. The package folder is `src/`, so add that to `sys.path`.
@@ -102,6 +111,11 @@ print("valid statuses:", transforms.VALID_STATUSES)
 ```
 
 The thin notebook `src/notebooks/ingest_orders` does the same with `os.path.abspath("..")`: its working directory is its own folder.
+
+```docs
+Work with Python modules | https://docs.databricks.com/aws/en/files/workspace-modules
+Share code between notebooks | https://docs.databricks.com/aws/en/notebooks/share-code
+```
 
 ## 🧪 Run the pure steps on the landing file
 
@@ -123,6 +137,10 @@ silver.printSchema()
 
 Expected: **20,000 → 18,400**. The 1,600 missing rows are the CANCELLED and TEST orders of the file.
 
+```docs
+DataFrame.transform | https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.transform.html
+```
+
 ## 🧱 Columns as building blocks
 
 A Column function composes with anything. Use `order_size` and `revenue_by_category` on the silver DataFrame.
@@ -135,6 +153,10 @@ display(transforms.revenue_by_category(silver))
 
 Electronics has far fewer orders than Books but the most revenue: the expensive products are rare.
 
+```docs
+pyspark.sql.Column | https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.Column.html
+```
+
 ## 💾 The other edge: write
 
 Writing is the notebook's job. Here we write the same table the job's `ingest` task writes, so later lessons can check it.
@@ -143,6 +165,10 @@ Writing is the notebook's job. Here we write the same table the job's `ingest` t
 # Edge: write the silver table into your schema
 silver.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable("dv_orders_silver")
 print(DA.table("dv_orders_silver"), spark.table("dv_orders_silver").count(), "rows")
+```
+
+```docs
+DataFrameWriter.saveAsTable | https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrameWriter.saveAsTable.html
 ```
 
 ## 🔄 Changed the module? Reload it
@@ -158,6 +184,11 @@ importlib.reload(transforms)          # one module, now
 ```
 
 > 🎯 **Exam tip:** `%run ./other_notebook` pastes another **notebook** into this one (its variables appear here). `import` works on **`.py` files** (workspace files or a package) and is what you test. Questions about "sharing code between notebooks" and "making code testable" want modules and `import`, not `%run`.
+
+```docs
+Work with Python modules (autoreload) | https://docs.databricks.com/aws/en/files/workspace-modules
+Share code between notebooks | https://docs.databricks.com/aws/en/notebooks/share-code
+```
 
 ## Exercise 1: spot the impure function
 

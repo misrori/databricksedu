@@ -22,7 +22,7 @@ slides and **interactive simulators**, hands-on labs on data generated for you, 
 
 | Track | Courses |
 |---|---|
-| 🛠️ Data Engineering | Data Ingestion with Lakeflow Connect · Deploy Workloads with Lakeflow Jobs · Build Data Pipelines with Lakeflow Spark Declarative Pipelines · DevOps Engineering for Data Engineers |
+| 🛠️ Data Engineering | **Associate level:** Data Ingestion with Lakeflow Connect · Deploy Workloads with Lakeflow Jobs · Build Data Pipelines with Lakeflow Spark Declarative Pipelines · DevOps Engineering for Data Engineers. **Advanced level:** Declarative Pipelines in Depth: Flows, Multiplex, Sinks and SCD Type 2 |
 | 🤖 Machine Learning | Data Preparation for Machine Learning · Machine Learning with MLflow and Unity Catalog |
 | ✨ Generative AI | Generative AI Foundations · RAG, Agents and Evaluation |
 

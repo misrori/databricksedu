@@ -203,6 +203,60 @@ def _setup_code(course, catalog=None, schema=None, volume=None):
     return "\n".join(lines)
 
 
+def _course_tables(course):
+    from . import data as _data
+    return [t["name"] for name in course["setup"].get("datasets", []) for t in _data.describe(name)["tables"]]
+
+
+def _needs(course, cells):
+    """Which course tables, landing folders and hand-made files a notebook's code mentions."""
+    code = "\n".join(c.get("c", "") for c in cells if c["k"] in ("py", "sql", "magic") and not c.get("sim"))
+    word = lambda w: re.search(r"(?<![\w.])%s(?!\w)" % re.escape(w), code) is not None
+    ref = lambda p: re.search(r"""["'/]%s(?=["'/])""" % re.escape(p.strip("/")), code) is not None  # "x", /x/, x/'...
+    tables = [t for t in _course_tables(course) if word(t)]
+    folders = [f["folder"] for f in course["setup"].get("files", []) if ref(f["folder"])]
+    files = []
+    for f in course["setup"].get("extra_files", []):
+        folder = f["path"].rsplit("/", 1)[0]
+        if f["path"] in code:
+            files.append(f["path"])
+        elif ref(folder) and folder not in files:
+            files.append(folder)
+    return tables, folders, files
+
+
+def _check_code(course, needs):
+    """The first code cell of a course notebook: a few lines that check (not create) the classroom."""
+    tables, folders, files = needs
+    args = ['"%s"' % course["id"]]
+    if tables:
+        args.append("tables=[%s]" % ", ".join('"%s"' % t for t in tables))
+    if folders:
+        args.append("folders=[%s]" % ", ".join('"%s"' % f for f in folders))
+    if files:
+        args.append("files=[%s]" % ", ".join('"%s"' % f for f in files))
+    call = "DA = classroom.check(" + ", ".join(args) + ")"
+    if len(call) > 110:
+        call = "DA = classroom.check(" + (",\n" + " " * len("DA = classroom.check(")).join(args) + ")"
+    return "\n".join([
+        "from databricksedu import classroom, data", "",
+        "# 00 - Classroom Setup made the data once and noted where. This finds it, checks it and shows it:",
+        call,
+        "CATALOG, SCHEMA, VOLUME_PATH = DA.catalog, DA.schema, DA.volume_path"])
+
+
+def _check_md(course, needs):
+    tables, folders, files = needs
+    uses = ["<code>%s</code>" % _html_escape(t) for t in tables] + ["<code>%s/</code>" % _html_escape(f) for f in folders] \
+        + ["<code>%s</code>" % _html_escape(f) for f in files]
+    return ('<div class="sec-head"><span class="sec-num">▶</span><span class="sec-icon">🏫</span><h2>Check the classroom '
+            'setup</h2></div><p>The data of this course is made once, by <b>00 - Classroom Setup</b>, which also notes '
+            'where it put it. The next cell only checks it and sets <code>CATALOG</code>, <code>SCHEMA</code>, '
+            '<code>VOLUME_PATH</code> and <code>DA</code>: if everything is there it shows the data this notebook works with (columns, a few rows, the raw '
+            'files), and you can go on. If something is missing, it links to the Classroom Setup and stops: run that '
+            'notebook, then come back.</p>%s' % ("<p>This notebook uses: %s.</p>" % ", ".join(uses) if uses else ""))
+
+
 def _setup_md(course):
     s = course["setup"]
     items = ['<li><code>classroom.connect(...)</code> creates your schema and volume if they are missing and makes them the '
@@ -221,20 +275,24 @@ def _setup_md(course):
             'later runs only check (a second).</p><ul>%s</ul>' % "".join(items))
 
 
-def _course_cells(cells, course, setup_code):
-    """A module's notebook cells, adapted to a course: no per-module data setup, the visible lab setup instead."""
+def _course_cells(cells, course):
+    """A module's notebook cells, adapted to a course: no per-module data setup, a check of the classroom instead."""
     out, done = [], False
-    block = [{"k": "md", "h": _setup_md(course)}, {"k": "py", "t": "🏫 Lab environment: catalog, schema, volume and data",
-                                                  "c": setup_code}]
+    needs = _needs(course, cells)
+    block = [{"k": "md", "h": _check_md(course, needs)},
+             {"k": "py", "t": "🏫 Check the classroom setup and show the data of this notebook",
+              "c": _check_code(course, needs)}]
+    if not any(c["k"] in ("py", "sql", "magic") and not c.get("present") and not c.get("sim") for c in cells):
+        block = []                                      # nothing runs on data here (a quiz-only exam): no check
     for cell in cells:
         if cell.get("setup"):
             continue                                    # data.create(... FILL_IN ...) is done by the setup cell
         if cell.get("setup_md"):
             name = cell["setup_md"]
             out.append({"k": "md", "h": cell.get("head", "") + (
-                '<div class="tryit"><span style="font-size:22px">🏫</span><div><b>The data is ready.</b> The lab '
-                'setup cell at the top of this notebook created the <code>%s</code> tables in your schema. Plain table '
-                'names work in the next cells.</div></div>' % _html_escape(name))})
+                '<div class="tryit"><span style="font-size:22px">🏫</span><div><b>The data is ready.</b> '
+                '00 - Classroom Setup created the <code>%s</code> tables in your schema, and the check cell at the top of '
+                'this notebook confirmed them. Plain table names work in the next cells.</div></div>' % _html_escape(name))})
             continue
         out.append(cell)
         if cell["k"] == "pip" and not done:
@@ -255,8 +313,8 @@ def _overview_notebook(course, setup_code):
     hero = ('<div class="hero"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="hero-in">'
             '<div class="kicker">%s · start here</div><h1><span class="hero-icon">🏫</span>Classroom Setup</h1>'
             '<p class="sub">Run this notebook first. It creates your lab environment (a schema, a volume for raw files) and '
-            'all the data of the course, and shows what was made. Every other notebook starts with the same setup cell, '
-            'so you can also open any lesson directly.</p></div></div>' % _html_escape(course["title"]))
+            'all the data of the course, and shows what was made. Every other notebook starts with a quick check of '
+            'what is made here, and sends you back here if something is missing.</p></div></div>' % _html_escape(course["title"]))
     return [
         {"k": "md", "h": hero},
         {"k": "pip"},
@@ -275,29 +333,79 @@ def _overview_notebook(course, setup_code):
     ]
 
 
-def course_files(course, catalog=None, schema=None, volume=None):
+OVERVIEW_NOTEBOOK = "00 - Course Overview"
+_KIND = {"lesson": ("📖", "Lesson"), "demo": ("🧪", "Demo"), "lab": ("✍️", "Lab"), "exam": ("🎯", "Final exam")}
+
+
+def _course_notebooks(course):
+    """[(notebook name, item, entry, kind)] in course order: what the overview lists."""
+    out = []
+    for it in course["items"]:
+        entry = catalog_entry(it["id"])
+        kind = it.get("kind", "lesson")
+        title = re.sub(r"^(demo|lab|lesson|final exam|exam)\s*:\s*", "", entry["title"], flags=re.I)
+        for k, _ in enumerate(entry.get("notebooks") or [None]):
+            if kind == "exam":
+                name, kk = "%02d - Final Exam - %s" % (it["n"], title), "exam"
+            elif k == 0:
+                name, kk = "%02d - %s - %s" % (it["n"], {"lab": "Lab", "demo": "Demo"}.get(kind, "Lesson"), title), kind
+            else:
+                name, kk = "%02dL - Lab - %s" % (it["n"], title), "lab"
+            out.append((_safe(name), it, entry, kk, k))
+    return out
+
+
+def _overview_cells(course, links=None):
+    """00 - Course Overview: what the course is, then every notebook (a link when known) with what you do in it."""
+    links = links or {}
+    a = lambda name, label: ('<a href="%s" target="_blank">%s</a>' % (_html_escape(links[name]), label)
+                             if links.get(name) else label)
+    hero = ('<div class="hero"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="hero-in">'
+            '<div class="kicker">%s · %s · about %s hours</div><h1><span class="hero-icon">%s</span>%s</h1>'
+            '<p class="sub">%s</p></div></div>'
+            % (_html_escape(course.get("level", "")), _html_escape(course.get("short", "")), _html_escape(course.get("hours", "")),
+               course.get("icon", "🎓"), _html_escape(course["title"]), _html_escape(course["summary"])))
+    about = course.get("about_html") or ""
+    learn = "".join("<li>%s</li>" % _html_escape(o) for o in course.get("outcomes", []))
+    pre = "".join("<li>%s</li>" % _html_escape(o) for o in course.get("prerequisites", []))
+    intro = (about + ('<h3>What you will learn</h3><ul>%s</ul>' % learn if learn else "")
+             + ('<h3>Before you start</h3><ul>%s</ul>' % pre if pre else ""))
+    rows = ['<tr><td style="white-space:nowrap">🏫</td><td><b>%s</b><div style="color:#64748b">Run it first, once. It creates '
+            'your schema, volume and all the data of the course, and shows what it made. Every other notebook starts by '
+            'checking it.</div></td><td style="white-space:nowrap">5 min</td></tr>' % a("00 - Classroom Setup", "00 - Classroom Setup")]
+    for name, it, entry, kind, k in _course_notebooks(course):
+        icon, label = _KIND.get(kind, ("📖", "Lesson"))
+        if k == 0:
+            what = entry["summary"]
+        else:
+            what = ("The exercises of %s: work through the tasks, each with a starter cell and a hidden solution."
+                    % entry["title"])
+        rows.append('<tr><td style="white-space:nowrap">%s</td><td><b>%s</b> <span style="font-size:11.5px;color:#64748b;'
+                    'text-transform:uppercase;letter-spacing:.06em">%s</span><div style="color:#475569">%s</div></td>'
+                    '<td style="white-space:nowrap">%s</td></tr>'
+                    % (icon, a(name, _html_escape(name)), label, _html_escape(what),
+                       "%s min" % entry.get("minutes", "") if k == 0 else ""))
+    table = ('<div class="sec-head"><span class="sec-num">01</span><span class="sec-icon">🗂️</span><h2>The notebooks of '
+             'the course</h2></div><p>Work through them in order. %s</p><div class="tbl"><table><tr><th></th><th>notebook · what '
+             'you do and learn in it</th><th>time</th></tr>%s</table></div>'
+             % ("Click a name to open it." if links else "They are in the same folder as this notebook.", "".join(rows)))
+    return [{"k": "md", "h": hero}, {"k": "md", "h": intro}, {"k": "md", "h": table}]
+
+
+def course_files(course, catalog=None, schema=None, volume=None, links=None):
     """[(relative path, kind, text)] for a whole course, under a folder named after it."""
     folder = _safe(course["title"])
     code = _setup_code(course, catalog, schema, volume)
-    out = [("%s/00 - Classroom Setup" % folder, "notebook", notebook_source(_overview_notebook(course, code)))]
-    for it in course["items"]:
-        entry = catalog_entry(it["id"])
-        bundle = _catalog_mod.notebook_bundle(it["id"])
-        kind = it.get("kind", "lesson")
-        title = re.sub(r"^(demo|lab|lesson|final exam|exam)\s*:\s*", "", entry["title"], flags=re.I)
-        for k, nb in enumerate(bundle["notebooks"]):
-            if kind == "exam":
-                name = "%02d - Final Exam - %s" % (it["n"], title)
-            elif k == 0:
-                label = {"lab": "Lab", "demo": "Demo"}.get(kind, "Lesson")
-                name = "%02d - %s - %s" % (it["n"], label, title)
-            else:
-                name = "%02dL - Lab - %s" % (it["n"], title)
-            out.append(("%s/%s" % (folder, _safe(name)), "notebook", notebook_source(_course_cells(nb["cells"], course, code))))
+    out = [("%s/%s" % (folder, OVERVIEW_NOTEBOOK), "notebook", notebook_source(_overview_cells(course, links))),
+           ("%s/00 - Classroom Setup" % folder, "notebook", notebook_source(_overview_notebook(course, code)))]
+    for name, it, entry, kind, k in _course_notebooks(course):
+        nb = _catalog_mod.notebook_bundle(it["id"])["notebooks"][k]
+        out.append(("%s/%s" % (folder, name), "notebook", notebook_source(_course_cells(nb["cells"], course))))
     for rel, text in sorted((course.get("workspace_files") or {}).items()):
         out.append(("%s/%s" % (folder, rel), "file", text))
     readme = ["# %s" % course["title"], "", course["summary"], "",
-              "Start with **00 - Classroom Setup**, then work through the numbered notebooks.", ""]
+              "Open **00 - Course Overview** for what each notebook teaches. Run **00 - Classroom Setup** once, "
+              "then work through the numbered notebooks.", ""]
     readme += ["- %02d %s" % (it["n"], catalog_entry(it["id"])["title"]) for it in course["items"]]
     out.append(("%s/README.md" % folder, "file", "\n".join(readme) + "\n"))
     return folder, out
@@ -316,7 +424,8 @@ def install_course(course_id, catalog=None, schema=None, volume=None, target=Non
 
     catalog / schema / volume   written into the setup cell of every notebook (default: current catalog, course schema)
     target                      workspace folder (default /Workspace/Users/<you>/databricksedu)
-    Open "00 - Classroom Setup" first: it generates the course data.
+    Open "00 - Course Overview" for the plan, and run "00 - Classroom Setup" once: it generates the course data.
+    Every other notebook starts with classroom.check(), which confirms that data and shows it.
     """
     from databricks.sdk.service.workspace import ImportFormat, Language
     from . import catalog as _cat
@@ -327,7 +436,9 @@ def install_course(course_id, catalog=None, schema=None, volume=None, target=Non
     folder, files = course_files(course, catalog, schema, volume)
     full = "%s/%s" % (base, folder)
     saved = []
-    for rel, kind, text in files:
+    overview = "%s/%s" % (folder, OVERVIEW_NOTEBOOK)
+
+    def put(rel, kind, text):
         path = "%s/%s" % (base, rel)
         parent = path.rsplit("/", 1)[0]
         clients.call(lambda w: w.workspace.mkdirs(parent))
@@ -345,13 +456,26 @@ def install_course(course_id, catalog=None, schema=None, volume=None, target=Non
                                                               overwrite=overwrite))
                 except Exception as exc:
                     print("  could not copy %s (%s)" % (rel, exc))
-                    continue
+                    return
         saved.append(path)
+
+    for rel, kind, text in files:
+        if rel != overview:
+            put(rel, kind, text)
+    links = {}                                          # the overview links every notebook: it needs their ids
+    if clients.host:
+        try:
+            for obj in clients.call(lambda w: list(w.workspace.list(full))):
+                if obj.object_id and obj.path:
+                    links[obj.path.rsplit("/", 1)[-1]] = "%s/editor/notebooks/%s" % (clients.host, obj.object_id)
+        except Exception:
+            pass
+    put(overview, "notebook", notebook_source(_overview_cells(course, links)))
     url = start_url = None
     try:
         oid = clients.call(lambda w: w.workspace.get_status(full).object_id)
         url = "%s/browse/folders/%s" % (clients.host, oid) if clients.host else None
-        sid = clients.call(lambda w: w.workspace.get_status(full + "/00 - Classroom Setup").object_id)
+        sid = clients.call(lambda w: w.workspace.get_status(full + "/" + OVERVIEW_NOTEBOOK).object_id)
         start_url = "%s/editor/notebooks/%s" % (clients.host, sid) if clients.host else None
     except Exception:
         pass
@@ -367,9 +491,10 @@ def _show_course(r):
     link = lambda u, t: '<a href="%s" target="_blank">%s</a>' % (u, t) if u else t
     h = ('<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;padding:12px 16px;border-radius:12px;'
          'background:#ECFDF3;border:1px solid #A7F3D0;color:#065F46"><b>🎓 %s is in your workspace.</b><br>'
-         'Folder: %s<br>▶ Next: open %s and run it. It creates your schema, volume and the course data.</div>'
+         'Folder: %s<br>▶ Next: open %s. It lists every notebook and what you learn in it. Run '
+         '<b>00 - Classroom Setup</b> once: it creates your schema, volume and the course data.</div>'
          % (_html_escape(r["title"]), link(r["url"], _html_escape(r["folder"])),
-            link(r["start"], "<b>00 - Classroom Setup</b>")))
+            link(r["start"], "<b>%s</b>" % OVERVIEW_NOTEBOOK)))
     try:
         display_html(h, fallback_browser=False, framed=False)
     except Exception:

@@ -28,6 +28,11 @@ The saved schema is what makes the stream stable: a file with odd values tomorro
 
 > 🎯 **Exam tip:** in the Python `cloudFiles` source, CSV and JSON columns come in as **STRING** by default. `read_files` in SQL infers types by default. Questions about "all columns are strings" point to `cloudFiles.inferColumnTypes`.
 
+```docs
+Auto Loader schema inference and evolution | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+Auto Loader options | https://docs.databricks.com/aws/en/spark/api-options
+```
+
 ## 🧬 The four evolution modes
 
 ```viz compare
@@ -42,6 +47,10 @@ The saved schema is what makes the stream stable: a file with odd values tomorro
 
 A **type** mismatch (`"n/a"` in a DOUBLE) never adds a column, in any mode: the value goes to `_rescued_data`. Newer runtimes also have `addNewColumnsWithTypeWidening`, which additionally widens types such as INT to BIGINT; check that your runtime supports it before you rely on it.
 
+```docs
+Auto Loader schema inference and evolution | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+```
+
 ## 🎮 Make a stream fail on purpose
 
 Pick a mode, land a normal file, run, then land a file with a new column and run again. Restart. Watch `_schemas/` and the table.
@@ -50,6 +59,10 @@ Pick a mode, land a normal file, run, then land a file with a new column and run
 title: Schema evolution modes
 height: 760
 caption: In addNewColumns the failure is the feature: it stops before writing rows with a schema the table does not know.
+```
+
+```docs
+Auto Loader schema inference and evolution | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
 ```
 
 ## 🔁 Why "fail, then restart"?
@@ -66,6 +79,11 @@ caption: In addNewColumns the failure is the feature: it stops before writing ro
   {"label": "Save", "focus": [2], "note": "Before stopping, Auto Loader merges the new column into the schema and writes the next version to the schema location."},
   {"label": "Restart", "focus": [3, 4], "note": "The restarted stream reads the new schema, adds `coupon` to the Delta table (with `mergeSchema` on the writer) and loads the file. Jobs with retries and Lakeflow pipelines restart on their own."}
  ]}
+```
+
+```docs
+Auto Loader schema inference and evolution | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+Production considerations for Structured Streaming | https://docs.databricks.com/aws/en/structured-streaming/production
 ```
 
 ## 🧪 Try it: a clean landing folder
@@ -117,6 +135,11 @@ load_orders()
 
 20,000 rows. The table has the seven order columns, `_rescued_data` and `source_file`.
 
+```docs
+Auto Loader options | https://docs.databricks.com/aws/en/spark/api-options
+Auto Loader schema inference and evolution | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+```
+
 ## 🎟️ The coupon file arrives
 
 ```python run
@@ -127,6 +150,10 @@ print(sorted(os.listdir(checkpoint + "/_schemas")))
 ```
 
 The stream stopped with an error about a new field, and `_schemas/` now holds two versions: `0` and `1`. No coupon row was written yet.
+
+```docs
+Auto Loader schema inference and evolution | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+```
 
 ## ♻️ Restart: the same code
 
@@ -140,6 +167,11 @@ display(spark.sql("""SELECT order_id, status, coupon, source_file
 3 rows with the new column, `coupon` is NULL for 900002 (an empty value) and for all 20,000 older rows. In production a job with a retry, or a pipeline, does this restart for you.
 
 > 🎯 **Exam tip:** "the stream failed after a new column appeared; what should you do?" In `addNewColumns` mode: **restart it** (or let the job retry). Do not delete the checkpoint, and do not change the code.
+
+```docs
+Auto Loader schema inference and evolution | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+Update Delta table schema | https://docs.databricks.com/aws/en/tables/update-schema
+```
 
 ## Exercise 1: rescue instead of evolve
 
@@ -179,6 +211,10 @@ display(spark.sql("SELECT order_id, _rescued_data, _rescued_data:coupon AS coupo
 # The schema did not change; AUTUMN10 is inside _rescued_data as {"coupon":"AUTUMN10", ...}
 ```
 
+```docs
+Auto Loader schema inference and evolution | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+```
+
 ## Exercise 2: predict, then explain
 
 Without running anything: the same stream, but with a **full** `.schema(...)` of the seven order columns and no `schemaEvolutionMode`. Which mode is used, and what happens to `coupon`?
@@ -189,6 +225,10 @@ Without running anything: the same stream, but with a **full** `.schema(...)` of
 # (or rescue mode) is worth adding even when you know the schema.
 # Clean up when you are done
 # spark.sql("DROP TABLE IF EXISTS lc_orders_evolve"); spark.sql("DROP TABLE IF EXISTS lc_orders_rescue")
+```
+
+```docs
+Auto Loader schema inference and evolution | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
 ```
 
 ## ⚠️ Common mistakes

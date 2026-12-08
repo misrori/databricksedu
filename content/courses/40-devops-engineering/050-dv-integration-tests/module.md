@@ -34,6 +34,11 @@ height: 620
 caption: Sort each test into unit, integration or system, then balance a suite.
 ```
 
+```docs
+Unit testing for notebooks | https://docs.databricks.com/aws/en/notebooks/testing
+Testing PySpark | https://spark.apache.org/docs/latest/api/python/getting_started/testing_pyspark.html
+```
+
 ## 📜 The checks
 
 `src/retail_etl/quality.py`: each check returns a name and the number of rows that break the rule.
@@ -151,6 +156,11 @@ Only `foreign_key(product_id)` fails: order 70011 is valid in every column, but 
  ]}
 ```
 
+```docs
+Configure task dependencies | https://docs.databricks.com/aws/en/jobs/run-if
+Configure tasks | https://docs.databricks.com/aws/en/jobs/configure-task
+```
+
 ## 🛡️ Three places to guard data
 
 ```viz compare
@@ -165,6 +175,11 @@ Only `foreign_key(product_id)` fails: order 70011 is valid in every column, but 
 ```
 
 `retail_gold.sql` uses the middle one: `CONSTRAINT has_category EXPECT (category IS NOT NULL) ON VIOLATION DROP ROW`.
+
+```docs
+Pipeline expectations | https://docs.databricks.com/aws/en/ldp/expectations
+Constraints on Databricks | https://docs.databricks.com/aws/en/tables/constraints
+```
 
 ## 🔒 A CHECK constraint, live
 
@@ -185,6 +200,10 @@ print("rows:", spark.table("dv_constraint_demo").count())
 Still 100 rows: the insert was rejected as a whole.
 
 > 🎯 **Exam tip:** know who drops what. An SDP expectation with `ON VIOLATION DROP ROW` drops **only the bad rows** and records them in the event log; `FAIL UPDATE` stops the update. A Delta `CHECK` constraint rejects the **entire write** (no rows are added). A Python check after the load fails the **task**, but the rows are already in the table.
+
+```docs
+Constraints on Databricks | https://docs.databricks.com/aws/en/tables/constraints
+```
 
 ## Exercise 1: one more rule
 
@@ -244,6 +263,10 @@ for table in ["fact_orders", "dv_orders_dirty"]:
 # fact_orders passes all seven checks; dv_orders_dirty fails 4 of 7, exactly like a failed job task
 # Clean up when you are done
 # spark.sql("DROP TABLE IF EXISTS dv_orders_dirty"); spark.sql("DROP TABLE IF EXISTS dv_constraint_demo")
+```
+
+```docs
+Run a notebook from another (dbutils.notebook.run) | https://docs.databricks.com/aws/en/notebooks/notebook-workflows
 ```
 
 ## ⚠️ Common mistakes

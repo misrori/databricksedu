@@ -77,6 +77,10 @@ with open(f"{COURSE_DIR}/pipelines/{LAB_FOLDER}/quarantine.sql", "w") as f:
 
 > The condition is the exact negation of the silver rule. Because the rule never returns NULL, `NOT (rule)` never returns NULL either, and every reading lands in exactly one of the two tables.
 
+```docs
+Expectation recommendations and advanced patterns | https://docs.databricks.com/aws/en/ldp/expectation-patterns
+```
+
 ## 🧩 Task 2: run and prove that nothing is lost
 
 Run the pipeline (dry run first if you like). A new dataset reads its source from the beginning, so the quarantine table gets the bad readings of **all** files that are already in bronze.
@@ -102,6 +106,10 @@ FROM (SELECT (SELECT count(*) FROM sdp_lab_readings_bronze)     AS b,
 
 Expected with only the first file: 4,999 = 4,906 + 93 (41 missing, 52 impossible). If you landed a second file in the first lab, the numbers are larger, and `nothing_lost` is still true.
 
+```docs
+Streaming tables | https://docs.databricks.com/aws/en/ldp/concepts/streaming-tables
+```
+
 ## 🧩 Task 3: update history
 
 Using the published event log `sdp_lab_iot_event_log`, list every update with its start time and final state, newest first.
@@ -118,6 +126,10 @@ FROM sdp_lab_iot_event_log
 WHERE event_type = 'update_progress'
 GROUP BY origin.update_id
 ORDER BY started DESC;
+```
+
+```docs
+Pipeline event log | https://docs.databricks.com/aws/en/ldp/monitor-event-logs
 ```
 
 ## 🧩 Task 4: rows per flow in the latest update
@@ -144,6 +156,10 @@ ORDER BY origin.flow_name;
 
 Look for `sdp_lab_readings_quarantine`: in its first update it read all of bronze. The other streaming tables read nothing new.
 
+```docs
+Event log schema | https://docs.databricks.com/aws/en/ldp/monitor-event-log-schema
+```
+
 ## 🧩 Task 5: the quality report
 
 One row per expectation with passed and failed records over all updates, and the failure rate in percent.
@@ -167,6 +183,11 @@ ORDER BY failed DESC;
 ```
 
 Expected: `valid_temperature` fails for about 1.9% of the readings (93 of 4,999 in the first file), `valid_status` and `valid_device` never fail. Does the failed count of `valid_temperature` equal the quarantine row count? It should.
+
+```docs
+Manage data quality with expectations | https://docs.databricks.com/aws/en/ldp/expectations
+Pipeline event log | https://docs.databricks.com/aws/en/ldp/monitor-event-logs
+```
 
 ## 🧩 Task 6: think
 

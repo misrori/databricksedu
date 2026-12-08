@@ -6,6 +6,7 @@
     databricksedu.start()                      # the app: browse modules, play slides, read notes
     databricksedu.present("delta-table-anatomy")   # just one presentation
     databricksedu.read("delta-table-anatomy")      # the same module as a document
+    databricksedu.sim("ingestion-storyboard#menu") # one interactive simulator in a cell
     databricksedu.save("delta-table-anatomy")      # copy its notebooks into your workspace
     databricksedu.save("data-engineering")         # ...a whole track, or save("all")
     databricksedu.modules()                    # list everything
@@ -19,10 +20,10 @@ Unofficial educational material. Not affiliated with or endorsed by Databricks.
 """
 from . import data
 from ._version import __version__
-from .app import present, read, start
+from .app import present, read, sim, start
 from .catalog import course_list as courses
 from .catalog import modules
 from .workspace import install_course, notebook_source, save
 
-__all__ = ["start", "present", "read", "save", "modules", "courses", "install_course", "notebook_source", "data",
+__all__ = ["start", "present", "read", "sim", "save", "modules", "courses", "install_course", "notebook_source", "data",
            "__version__"]

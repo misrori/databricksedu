@@ -37,6 +37,11 @@ WHEN NOT MATCHED AND s.operation <> 'DELETE' THEN
 7-9 | Insert | New keys are inserted, unless the change is a delete of a customer we never had.
 ```
 
+```docs
+MERGE INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-merge-into
+Upsert into a Delta table using merge | https://docs.databricks.com/aws/en/delta/merge
+```
+
 ## 🎮 Run a MERGE yourself
 
 Switch clauses on and off, swap the order of UPDATE and DELETE, add a duplicate row for one key. Watch what the target does.
@@ -45,6 +50,10 @@ Switch clauses on and off, swap the order of UPDATE and DELETE, add a duplicate 
 title: MERGE INTO upsert simulator
 height: 760
 caption: Try "two rows for id 2" without deduplication. Then turn deduplication on.
+```
+
+```docs
+Upsert into a Delta table using merge | https://docs.databricks.com/aws/en/delta/merge
 ```
 
 ## 🧪 Try it: the snapshot and the feed
@@ -58,6 +67,10 @@ FROM customers_changes GROUP BY operation;
 ```
 
 200 customers in the target. 600 events: 111 INSERT, 429 UPDATE, 60 DELETE, for 286 different customers. Many customers changed more than once.
+
+```docs
+Upsert into a Delta table using merge | https://docs.databricks.com/aws/en/delta/merge
+```
 
 ## 💥 The naive MERGE fails
 
@@ -76,6 +89,10 @@ Delta refuses to guess which of the changes for one customer should win: the MER
 
 > 🎯 **Exam tip:** "multiple source rows matched and attempted to modify the same target row" means the source has duplicate keys. The fix is to deduplicate the source (latest per key), not to add `DISTINCT` to the target or retry.
 
+```docs
+Upsert into a Delta table using merge | https://docs.databricks.com/aws/en/delta/merge
+```
+
 ## 🧹 Keep the latest change per key
 
 ```sql run
@@ -88,6 +105,11 @@ SELECT operation, count(*) FROM lc_changes_latest GROUP BY operation;
 ```
 
 286 rows. Order by `sequence_num`, the true order in the CRM, never by `arrival_order`: about 8% of the events arrived late. In this feed both orders happen to pick the same last change per customer, but you cannot count on that.
+
+```docs
+QUALIFY | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-qry-select-qualify
+row_number | https://docs.databricks.com/aws/en/sql/language-manual/functions/row_number
+```
 
 ## ✅ The real MERGE
 
@@ -106,6 +128,11 @@ WHEN NOT MATCHED AND s.operation <> 'DELETE' THEN
 
 The result row says it all: 133 updated, 42 deleted, 93 inserted. 18 changes did nothing: customers created **and** deleted during October. `SELECT count(*) FROM lc_customers` gives 251.
 
+```docs
+MERGE INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-merge-into
+Upsert into a Delta table using merge | https://docs.databricks.com/aws/en/delta/merge
+```
+
 ## 🧠 What happened, row by row
 
 ```viz table
@@ -118,6 +145,10 @@ The result row says it all: 133 updated, 42 deleted, 93 inserted. 18 changes did
   {"label": "Untouched", "note": "120 has no change in the feed, so it is not in the source at all. Without `WHEN NOT MATCHED BY SOURCE` it stays as it is.", "hl": [2]},
   {"label": "Insert", "note": "205 is not in the target. Its latest change is an UPDATE of a row the feed inserted earlier: NOT MATCHED inserts it with the latest values.", "add": [[205, "Lyon", "Silver", "INSERT, then UPDATE"]]}
  ]}
+```
+
+```docs
+MERGE INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-merge-into
 ```
 
 ## 🗑️ WHEN NOT MATCHED BY SOURCE
@@ -133,6 +164,11 @@ WHEN NOT MATCHED BY SOURCE THEN DELETE;
 ```
 
 `NOT MATCHED BY SOURCE` acts on **target** rows that have no source row. Use it only when the source holds every row. With a change feed it would delete every customer that simply did not change.
+
+```docs
+MERGE INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-merge-into
+Upsert into a Delta table using merge | https://docs.databricks.com/aws/en/delta/merge
+```
 
 ## 🌱 A new column: WITH SCHEMA EVOLUTION
 
@@ -151,6 +187,11 @@ SELECT tier, count(*) AS customers, count(loyalty_points) AS with_points FROM lc
 `UPDATE SET *` and `INSERT *` map columns **by name**. Gold customers get 100 points; everyone else has NULL.
 
 > 🎯 **Exam tip:** `MERGE WITH SCHEMA EVOLUTION` (or the older session setting for automatic schema merge) is what lets `UPDATE SET *` / `INSERT *` add source columns to the target. In a pipeline, `AUTO CDC ... SEQUENCE BY` (formerly `APPLY CHANGES INTO`) does all of this lesson declaratively, including out-of-order events.
+
+```docs
+Upsert into a Delta table using merge | https://docs.databricks.com/aws/en/delta/merge
+Update Delta table schema | https://docs.databricks.com/aws/en/tables/update-schema
+```
 
 ## Exercise 1: run it twice
 
@@ -184,6 +225,10 @@ WHEN NOT MATCHED AND s.operation <> 'DELETE' THEN
 -- an old change that arrives late from overwriting a newer one.
 ```
 
+```docs
+MERGE INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-merge-into
+```
+
 ## Exercise 2: sync with a full export
 
 Copy the snapshot into `lc_customers_sync`. The CRM's full export today is "the snapshot without the customers whose id ends in 0". Write a MERGE that makes the target equal to the export. How many rows are deleted?
@@ -205,6 +250,10 @@ WHEN NOT MATCHED BY SOURCE THEN DELETE;
 -- 180 updated, 20 deleted, 0 inserted: 180 rows remain.
 -- Clean up when you are done
 -- DROP TABLE lc_customers_sync; DROP TABLE lc_customers_ex; DROP TABLE lc_customers;
+```
+
+```docs
+MERGE INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-merge-into
 ```
 
 ## ⚠️ Common mistakes

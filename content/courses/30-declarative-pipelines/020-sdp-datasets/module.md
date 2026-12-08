@@ -31,6 +31,11 @@ tags: [Declarative Pipelines, Streaming tables, Materialized views, Views, Flows
 
 All four can be read by other datasets of the same pipeline. Streaming tables and materialized views are also real tables in Unity Catalog that anyone with `SELECT` can query.
 
+```docs
+Pipeline concepts | https://docs.databricks.com/aws/en/ldp/concepts/
+Tables and views in Databricks | https://docs.databricks.com/aws/en/data-engineering/tables-views
+```
+
 ## ⚡ Streaming tables: each input row once
 
 A streaming table is fed by a **stream**. The pipeline keeps a checkpoint for it, so an update reads only what arrived since the last one.
@@ -56,6 +61,11 @@ FROM STREAM read_files('${source}/retail/fact_orders', format => 'json');
 
 Inside the pipeline, a streaming table reads another dataset with `STREAM(name)`: `FROM STREAM(sdp_orders_bronze)` reads only the bronze rows silver has not seen yet.
 
+```docs
+Streaming tables | https://docs.databricks.com/aws/en/ldp/concepts/streaming-tables
+CREATE STREAMING TABLE (pipelines) | https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-create-streaming-table
+```
+
 ## 🧮 Materialized views: always the current answer
 
 A materialized view stores the result of its query and, at every update, brings it up to date with **all** of its input. If an order is corrected in silver, the gold totals change too.
@@ -71,6 +81,12 @@ GROUP BY order_date, category;
 - Either way the result is the same: the query over all input.
 - Use them for aggregates, joins, and small reference data that is replaced rather than appended (our product list).
 
+```docs
+Materialized views | https://docs.databricks.com/aws/en/ldp/concepts/materialized-views
+CREATE MATERIALIZED VIEW (pipelines) | https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-create-materialized-view
+Incremental refresh for materialized views | https://docs.databricks.com/aws/en/ldp/incremental-refresh
+```
+
 ## 👁️ Views and temporary views
 
 ```sql
@@ -84,6 +100,11 @@ SELECT * FROM sdp_orders_silver WHERE status = 'OPEN';
 ```
 
 A view runs its query every time it is read, so it costs nothing to keep but something on every read. A published view cannot be the streaming source of another dataset.
+
+```docs
+CREATE VIEW (pipelines) | https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-create-view
+CREATE TEMPORARY VIEW (pipelines) | https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-create-temporary-view
+```
 
 ## 🎮 Streaming table or materialized view?
 
@@ -118,6 +139,11 @@ caption: Step through what an update reads for each kind of dataset.
 
 Every streaming table and materialized view is filled by a **flow**: a query plus a target. Usually the flow is implicit: `CREATE ... AS SELECT` defines the table and its one flow together. You write flows yourself when one table has several sources (`CREATE FLOW ... INSERT INTO`) or for AUTO CDC (`CREATE FLOW ... AS AUTO CDC INTO`). The next lesson is about flows.
 
+```docs
+Flows | https://docs.databricks.com/aws/en/ldp/concepts/flows
+CREATE FLOW | https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-create-flow
+```
+
 ## 🐍 The same datasets in Python
 
 ```python
@@ -138,6 +164,12 @@ def completed_orders():
 ```
 
 The dataset name is the function name unless you pass `name=`. The complete Python version of the course pipeline is in `pipelines/retail_python/orders.py`.
+
+```docs
+Pipelines Python language reference | https://docs.databricks.com/aws/en/ldp/developer/python-ref
+@table decorator | https://docs.databricks.com/aws/en/ldp/developer/ldp-python-ref-table
+@temporary_view decorator | https://docs.databricks.com/aws/en/ldp/developer/ldp-python-ref-view
+```
 
 ## 🧪 Try it: look at the inputs
 

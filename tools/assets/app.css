@@ -173,6 +173,13 @@ body:has(#dbe.page){overflow:hidden}
 .tcard h3{margin:12px 0 6px;font-size:20px;color:var(--navy)}
 .tcard p{margin:0 0 10px;color:#475569;font-size:13.5px;line-height:1.5}
 .tcard ol{margin:0 0 12px;padding-left:20px;color:#334155;font-size:13.5px;line-height:1.7;flex:1}
+.tcard .tlvl{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#94A3B8;margin:6px 0 2px}
+.tcard .tlvl+ol{flex:0}.tcard ol:last-of-type{flex:1}
+.lvl{margin:26px 0 8px;padding-top:6px}
+.lvlh{display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;padding:14px 18px;box-shadow:0 4px 14px rgba(27,49,57,.07);border-left:5px solid var(--accent)}
+.lvlh .lvli{font-size:30px}.lvlh>div:nth-child(2){flex:1}
+.lvlh h2{margin:0;font-size:20px;color:var(--navy)}.lvlh p{margin:3px 0 0;color:#475569;font-size:13.5px;line-height:1.5}
+.lvlh .mchips{flex-shrink:0}
 .tgo{margin-top:10px;align-self:flex-start;border:0;border-radius:999px;padding:9px 18px;background:linear-gradient(135deg,var(--accent),var(--purple));color:#fff;font-weight:700;cursor:pointer;font-size:14px;box-shadow:0 6px 16px rgba(124,77,255,.25)}
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:8px 0 18px}
 .how div{background:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:#334155;border:1px solid var(--line)}

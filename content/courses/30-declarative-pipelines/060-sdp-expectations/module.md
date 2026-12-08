@@ -39,6 +39,10 @@ AS SELECT ...
 5 | output columns | Rules see the **output** of the query: `unit_price` comes from the join with products.
 ```
 
+```docs
+Manage data quality with expectations | https://docs.databricks.com/aws/en/ldp/expectations
+```
+
 ## ⚖️ Three actions
 
 ```viz compare
@@ -50,6 +54,10 @@ AS SELECT ...
 ```
 
 > 🎯 **Exam tip:** know the three clauses by heart. No clause = **warn** (keep and record). `ON VIOLATION DROP ROW` = drop. `ON VIOLATION FAIL UPDATE` = fail. In Python: `@dp.expect`, `@dp.expect_or_drop`, `@dp.expect_or_fail`.
+
+```docs
+Manage data quality with expectations | https://docs.databricks.com/aws/en/ldp/expectations
+```
 
 ## 🎮 Expectations lab
 
@@ -76,6 +84,10 @@ def sdp_py_orders_silver():
 ```
 
 `expect_all`, `expect_all_or_drop` and `expect_all_or_fail` take a dictionary of rules. Keeping rules in a dictionary lets you reuse them, for example to build the quarantine condition.
+
+```docs
+Python expectations | https://docs.databricks.com/aws/en/ldp/developer/ldp-python-ref-expectations
+```
 
 ## 🧰 Helpers
 
@@ -133,6 +145,10 @@ caption: Every row lands in exactly one place, as long as the conditions never e
 
 > 🎯 **Exam tip:** there is no automatic quarantine. You build it: either a second table with `NOT (rules)`, or one table with a flag column (`is_quarantined`) and two views on top of it.
 
+```docs
+Expectation recommendations and advanced patterns | https://docs.databricks.com/aws/en/ldp/expectation-patterns
+```
+
 ## 💥 A failed update
 
 `staging/orders_broken_batch.json` has two orders **without** `order_id`. `valid_order_id` is a FAIL rule. ⏳ About 2 to 4 minutes; the expected result is `FAILED`.
@@ -145,6 +161,11 @@ print("Expected FAILED, got", state)
 ```
 
 Open the pipeline page: `sdp_orders_silver` is red, with the message that `valid_order_id` was violated. Bronze **did** ingest the two rows (it has no rules). Silver committed **nothing** from this batch and its checkpoint did not move; the gold views were not refreshed.
+
+```docs
+Manage data quality with expectations | https://docs.databricks.com/aws/en/ldp/expectations
+Run a pipeline update | https://docs.databricks.com/aws/en/ldp/updates
+```
 
 ## 🔧 Fix it and run again
 

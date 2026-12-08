@@ -101,6 +101,10 @@ print("user:", me, "| schema:", f"{CATALOG}.{SCHEMA}", "| notebooks in:", TASK_D
 
 In the UI: open the failed run, click **Repair run**, check the tasks (failed ones and their dependents are preselected), optionally change parameters, **Repair run**.
 
+```docs
+Troubleshoot and repair job failures | https://docs.databricks.com/aws/en/jobs/repair-job-failures
+```
+
 ## 🎮 Repair in the simulator
 
 Plant a bug, run, then fix it and repair: only red and grey tasks run again.
@@ -109,6 +113,10 @@ Plant a bug, run, then fix it and repair: only red and grey tasks run again.
 title: Run, fail, repair
 height: 680
 caption: Plant a 🐞 in silver_orders, run, fix it, then press Repair. Count the tasks that run twice.
+```
+
+```docs
+Re-run failed and skipped tasks | https://docs.databricks.com/aws/en/jobs/repair-job-failures#re-run-failed-and-skipped-tasks
 ```
 
 ## 🧪 Step 1: a job with a switch that breaks silver
@@ -147,6 +155,10 @@ job_id = recreate_job("repair", max_concurrent_runs=1,
                      depends_on=[jobs.TaskDependency(task_key="silver_orders")])])
 ```
 
+```docs
+Job parameters | https://docs.databricks.com/aws/en/jobs/job-parameters
+```
+
 ## 💥 Step 2: the nightly run fails
 
 ```python run
@@ -158,6 +170,10 @@ before = {t.task_key: t.run_id for t in run.tasks}
 ```
 
 `silver_orders` is **FAILED**, `gold_daily_revenue` **UPSTREAM_FAILED**, the other two **SUCCESS**. The failed task's output shows the error message: that is where you start reading.
+
+```docs
+Identify the cause of failure | https://docs.databricks.com/aws/en/jobs/repair-job-failures#identify-the-cause-of-failure
+```
 
 ## 🔧 Step 3: repair with a corrected parameter
 
@@ -185,6 +201,10 @@ for h in repaired.repair_history:
     print(f"  {h.type.value if h.type else '?':9} id={h.id}  {h.state.result_state.value if h.state and h.state.result_state else '-':10} task runs {h.task_run_ids}")
 ```
 
+```docs
+Re-run failed and skipped tasks | https://docs.databricks.com/aws/en/jobs/repair-job-failures#re-run-failed-and-skipped-tasks
+```
+
 ## 🔍 Step 4: prove what ran again
 
 ```python run
@@ -201,6 +221,10 @@ outputs(repaired)
 Expected: bronze and customers **kept**, silver and gold **re-run** and successful; gold reports 669 days. The `loaded_at` of bronze is the time of the first attempt.
 
 > 🎯 **Exam tip:** "A task in the middle of a long job failed; rerun it **without** re-running the tasks that succeeded" is a **repair run**. A new **Run now** starts from the beginning. During a repair you may change parameters, and the repair uses the **latest** job settings, so a fixed notebook is picked up.
+
+```docs
+View job run details | https://docs.databricks.com/aws/en/jobs/monitor#view-job-run-details
+```
 
 ## 📊 Three places to watch runs
 
@@ -219,6 +243,12 @@ for r in w.jobs.list_runs(job_id=job_id, limit=5):
     print(r.run_id, r.trigger, r.state.result_state, f"{((r.end_time or 0) - (r.start_time or 0)) / 1000:.0f}s", r.run_page_url)
 ```
 
+```docs
+Monitor and observe jobs | https://docs.databricks.com/aws/en/jobs/monitor
+Jobs system tables | https://docs.databricks.com/aws/en/admin/system-tables/jobs
+tour: Databricks Workflows product tour | https://www.databricks.com/resources/demos/tours/data-engineering/databricks-workflows
+```
+
 ## 🗄️ The system.lakeflow tables
 
 | Table | One row per | Key columns |
@@ -229,6 +259,10 @@ for r in w.jobs.list_runs(job_id=job_id, limit=5):
 | `job_task_run_timeline` | task run, per time slice | `job_run_id`, `task_key`, `result_state` |
 
 Long runs are split into **hourly slices**; `result_state` is set only on the last slice. For the current name of a job, take its latest row by `change_time`. Rows arrive with a delay (often minutes, sometimes hours), so today's demo run may not be there yet. Reading them needs `SELECT` on the `system.lakeflow` schema, which an admin grants.
+
+```docs
+Jobs system tables | https://docs.databricks.com/aws/en/admin/system-tables/jobs
+```
 
 ## 🧪 Step 5: query the run history
 
@@ -266,6 +300,11 @@ GROUP BY ALL ORDER BY seconds DESC LIMIT 10""")
 The durations are summed over the slices of each task run. Put such queries in a dashboard or a SQL alert, and the whole team sees failing jobs without opening each one.
 
 > 🎯 **Exam tip:** "Report the failure rate of all jobs in the workspace over the last month" is a query on **`system.lakeflow.job_run_timeline`** (joined to `system.lakeflow.jobs` for names), not a loop over the Jobs UI.
+
+```docs
+Jobs system tables: example queries | https://docs.databricks.com/aws/en/admin/system-tables/jobs#common-join-patterns
+Monitor job costs with system tables | https://docs.databricks.com/aws/en/admin/system-tables/jobs-cost
+```
 
 ## ⚠️ Common mistakes
 

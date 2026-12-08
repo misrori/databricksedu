@@ -108,6 +108,10 @@ w.jobs.update(job_id, new_settings=jobs.JobSettings(
 
 > 🎯 **Exam tip:** "A production job failed after its creator left the company. What should the team have done?" Run the job **as a service principal**, and make the service principal (or a group) own the job. Also remember: a scheduled production job belongs on **job compute or serverless**, never on an all-purpose cluster.
 
+```docs
+Job owner and Run as | https://docs.databricks.com/aws/en/jobs/privileges#configure-the-run-as-user-for-job-runs
+```
+
 ## 🌿 Where the code comes from: Git source
 
 A notebook task can read its notebook from the workspace, or from a **remote Git repository**. With a Git source the job checks out the repository at the start of every run and resolves task paths relative to the repository root.
@@ -132,6 +136,10 @@ lang: json
 
 A branch is convenient for a test job; a production job should run a **tag or a commit**, so that the code of last night's run is known. In the SDK this is `jobs.GitSource(git_url=..., git_provider=jobs.GitProvider.GIT_HUB, git_tag="v1.4.0")` and `jobs.NotebookTask(..., source=jobs.Source.GIT)`.
 
+```docs
+Use Git with jobs | https://docs.databricks.com/aws/en/jobs/git
+```
+
 ## 📦 Jobs as code: Declarative Automation Bundles
 
 The most common production setup does not point jobs at Git directly. A **bundle** (formerly Databricks Asset Bundles) keeps the job YAML next to the code, and CI deploys both to a workspace: `databricks bundle deploy -t prod`.
@@ -155,6 +163,12 @@ targets:
 
 `mode: production` checks that the deployment is clean and that the job runs as a service principal. `mode: development` prefixes resource names with your user name and pauses schedules, so your copy does not fire at 02:00.
 
+```docs
+Declarative Automation Bundles | https://docs.databricks.com/aws/en/dev-tools/bundles/
+Develop a job with bundles | https://docs.databricks.com/aws/en/dev-tools/bundles/jobs-tutorial
+Bundle resources | https://docs.databricks.com/aws/en/dev-tools/bundles/resources
+```
+
 ## 🔐 Who may do what
 
 | Permission | Can | Typical holder |
@@ -165,6 +179,10 @@ targets:
 | **IS_OWNER** | one principal; the default identity for Run as | a service principal |
 
 Workspace admins can manage every job. Grant permissions to **groups**, not people. Tags (`"tags": {"team": "retail", "cost_center": "4711"}`) flow into the billing system table, so cost reports can be split per team.
+
+```docs
+Job permissions | https://docs.databricks.com/aws/en/jobs/privileges#configure-job-permissions
+```
 
 ## 🧪 Try it: read the permissions of a job
 
@@ -183,6 +201,10 @@ for acl in w.jobs.get_permissions(str(ping_id)).access_control_list or []:
 
 Granting a group would be `w.jobs.update_permissions(str(ping_id), access_control_list=[jobs.JobAccessControlRequest(group_name="retail-oncall", permission_level=jobs.JobPermissionLevel.CAN_MANAGE_RUN)])`. We do not run it: the group may not exist in your workspace.
 
+```docs
+Job permissions | https://docs.databricks.com/aws/en/jobs/privileges#configure-job-permissions
+```
+
 ## 🧩 Modular jobs: the Run Job task
 
 Two pipelines need the same "daily revenue" step. Copying the tasks into both jobs means two places to fix. A **Run Job** task starts another job, waits for it, and succeeds or fails with it. The child keeps its own runs, history and permissions; the parent passes values down with `job_parameters`.
@@ -191,6 +213,10 @@ Two pipelines need the same "daily revenue" step. Copying the tasks into both jo
 title: Parent and child jobs
 height: 640
 caption: Break a child task, run the parent, then repair: the Run Job task starts a whole new child run.
+```
+
+```docs
+Run Job task | https://docs.databricks.com/aws/en/jobs/tasks/run-job
 ```
 
 ## 🧪 Try it: a child job and a parent job
@@ -226,6 +252,10 @@ parent_id = recreate_job("parent", parameters=[jobs.JobParameterDefinition(name=
 ])
 ```
 
+```docs
+Run Job task | https://docs.databricks.com/aws/en/jobs/tasks/run-job
+```
+
 ## ▶️ Run the parent, find the child run
 
 ```python run
@@ -244,6 +274,11 @@ except Exception as e:
 
 **Expected:** three tasks SUCCESS, `publish` reports 669 days, and the child job has a run of its own (open the child job's **Runs** tab). The run page of the parent links to it.
 
+```docs
+Run Job task | https://docs.databricks.com/aws/en/jobs/tasks/run-job
+View job run details | https://docs.databricks.com/aws/en/jobs/monitor#view-job-run-details
+```
+
 ## 💥 Break the child
 
 Start the parent with an override that the child refuses.
@@ -255,6 +290,10 @@ show_run(bad)
 ```
 
 **Expected:** `check_inputs` SUCCESS, `run_child` FAILED, `publish` UPSTREAM_FAILED, and the child job shows a FAILED run with `unknown status 'SHIPPED'`. Repairing the parent re-runs `run_child`, which starts a **new** child run (the child job runs from the start).
+
+```docs
+Configure task dependencies (Run if) | https://docs.databricks.com/aws/en/jobs/run-if
+```
 
 ## ⚠️ Common mistakes
 

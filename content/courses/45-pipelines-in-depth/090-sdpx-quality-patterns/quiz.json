@@ -1,0 +1,17 @@
+[
+ {"q": "A silver table has `CONSTRAINT valid_discount EXPECT (discount_pct BETWEEN 0 AND 100) ON VIOLATION DROP ROW`. Discount is optional, and 30% of the orders have none. What happens to those orders?",
+  "o": ["They are kept: a NULL result counts as a pass", "They are dropped and counted as violations, because a NULL result is not TRUE", "The update fails because the rule returned NULL", "They are kept, but not counted in any metric"], "c": 1,
+  "e": "`NULL BETWEEN 0 AND 100` is NULL, and an expectation passes only on TRUE. The rule must state its NULL policy: `discount_pct IS NULL OR discount_pct BETWEEN 0 AND 100`."},
+ {"q": "Silver converts `qty` with `TRY_CAST(qty AS INT)`. Quantity is required. Which rule catches a file that contains `qty = 'two'`?",
+  "o": ["`qty IS NULL OR qty > 0`", "`qty > 0`", "`qty IS NOT NULL AND qty > 0`", "`CASE WHEN qty IS NOT NULL THEN qty > 0 ELSE TRUE END`"], "c": 2,
+  "e": "TRY_CAST turns 'two' into NULL. The NULL-strict rule makes that FALSE. The tolerant forms pass it as 'missing', and `qty > 0` alone returns NULL, which also leaves a hole in an inverse-logic flag."},
+ {"q": "A source team announces that `shipping_cost` will appear in the sales files next month. Bronze reads with `read_files` and `schemaEvolutionMode => 'rescue'`. What lets silver use the column from today, with NULL for older rows?",
+  "o": ["`schemaHints => 'shipping_cost STRING'`", "Switch to `schemaEvolutionMode => 'addNewColumns'`", "`inferColumnTypes => true`", "Add the column to silver and run a full refresh next month"], "c": 0,
+  "e": "A schema hint can add a column that is not in the files yet. It exists from the first update; old rows hold NULL and new rows fill it, with no code change and no restart."},
+ {"q": "An Auto Loader stream must never stop when the source adds a column nobody announced, and the values of that column must not be lost. Which `schemaEvolutionMode` fits?",
+  "o": ["`addNewColumns`", "`none`", "`failOnNewColumns`", "`rescue`"], "c": 3,
+  "e": "`rescue` never changes the schema and never fails; unknown columns go to `_rescued_data` as JSON. `addNewColumns` stops the stream once per change, `failOnNewColumns` stays failed, `none` drops the values."},
+ {"q": "A quarantine table computes `is_quarantined = NOT (rule1 AND rule2 AND rule3)`, and two tables filter on `is_quarantined` and `NOT is_quarantined`. The valid and quarantine counts do not add up to the input. What is the most likely cause, and fix?",
+  "o": ["The rules use WARN; change them to DROP ROW", "One rule returns NULL for some rows, so the flag is NULL; make each rule NULL-safe and use `NOT coalesce(..., FALSE)`", "Streaming tables lose rows; use materialized views", "The pipeline needs a full refresh"], "c": 1,
+  "e": "If one rule is NULL and the others TRUE, the AND is NULL and NOT(NULL) is NULL: the row matches neither filter. DROP ROW would make it worse: the bad rows would vanish before they are flagged."}
+]

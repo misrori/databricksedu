@@ -22,6 +22,10 @@ tags: [Operations, Monitoring, System tables, Alerts, Cost]
             {"icon": "💰", "title": "Cost", "sub": "what it took", "color": "amber", "items": ["DBUs per job", "tags: project, owner, env"]}]}
 ```
 
+```docs
+Monitor Lakeflow Jobs | https://docs.databricks.com/aws/en/jobs/monitor
+```
+
 ## 🔔 Alerts as code
 
 The retail job already sends `email_notifications.on_failure` to `${var.notify}`: Anna in dev, `data-oncall@retail.example` in prod. These keys can be added to `resources/retail_job.yml` (display-only):
@@ -45,6 +49,12 @@ The retail job already sends `email_notifications.on_failure` to `${var.notify}`
 
 Because the value is a variable, dev pages nobody important and prod pages on-call. Bundle `presets.tags` adds tags to every resource of a target in one place.
 
+```docs
+Job notifications | https://docs.databricks.com/aws/en/jobs/notifications
+Bundle resources | https://docs.databricks.com/aws/en/dev-tools/bundles/resources
+Deployment modes and presets | https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes
+```
+
 ## 🐍 Run history from the SDK
 
 `list_runs` returns the newest runs first, for one job or for every job you can see.
@@ -66,6 +76,11 @@ print(dict(stats) or "no completed runs yet: run the automation lab first")
 ```
 
 This is fine for one job. For "every failed run of the last week, across all jobs and workspaces" you want SQL.
+
+```docs
+Databricks SDK for Python | https://docs.databricks.com/aws/en/dev-tools/sdk-python
+Jobs API: runs/list | https://docs.databricks.com/api/jobs/v2/list-runs
+```
 
 ## 🗄️ The jobs system tables
 
@@ -105,6 +120,11 @@ except Exception as e:
 
 > 🎯 **Exam tip:** the run result in `job_run_timeline` is `SUCCEEDED`, `FAILED`, `CANCELLED`…, while the Jobs API says `SUCCESS`. Questions about "history across all jobs" or "cost per job" point to **system tables**; questions about one run point to the run page or the API.
 
+```docs
+Jobs system table reference | https://docs.databricks.com/aws/en/admin/system-tables/jobs
+System tables reference | https://docs.databricks.com/aws/en/admin/system-tables/
+```
+
 ## 💰 Cost per job and per tag
 
 `system.billing.usage` has one row per usage record: `usage_date`, `sku_name`, `usage_quantity` (DBUs), `usage_metadata.job_id` and `custom_tags`. Join it to the jobs table to group by the job's own tags.
@@ -128,9 +148,19 @@ except Exception as e:
 
 Multiply DBUs by `system.billing.list_prices` for an estimated amount. For serverless, an admin can also attach a **budget policy** whose tags land in `custom_tags`.
 
+```docs
+Billable usage system table | https://docs.databricks.com/aws/en/admin/system-tables/billing
+Monitor job costs with system tables | https://docs.databricks.com/aws/en/admin/system-tables/jobs-cost
+Pricing system table | https://docs.databricks.com/aws/en/admin/system-tables/pricing
+```
+
 ## 📣 SQL alerts
 
 A **Databricks SQL alert** runs a saved query on a schedule and notifies when a condition is true, for example "failed runs of `retail_nightly` in the last 24 hours > 0" or "rows in `revenue_by_category` < 5". Create it in **Alerts → Create alert**: pick the query, the column and condition, a schedule, and a notification destination. It needs a SQL warehouse, so it is display-only here. Recent CLI versions can also declare SQL alerts as bundle resources, so they deploy with the job.
+
+```docs
+Databricks SQL alerts | https://docs.databricks.com/aws/en/sql/user/alerts/
+```
 
 ## Exercise 1: a failure rate per job
 

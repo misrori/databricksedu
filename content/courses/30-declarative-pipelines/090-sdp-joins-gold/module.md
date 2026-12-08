@@ -27,6 +27,10 @@ tags: [Declarative Pipelines, Stream-static join, Stream-stream join, Watermarks
 ]}
 ```
 
+```docs
+Transform data with pipelines (joins) | https://docs.databricks.com/aws/en/ldp/transform
+```
+
 ## ⚡ Stream-static: the silver join
 
 Silver reads only new bronze rows and joins each micro-batch to the **whole** product list.
@@ -49,6 +53,11 @@ WHERE o.status <> 'TEST';
 ```
 
 > 🎯 **Exam tip:** in a stream-static join, a change to the static table only affects rows processed **after** the change. To apply it to old rows, run a **full refresh** of the streaming table, or do the join in a materialized view instead.
+
+```docs
+Transform data with pipelines (joins) | https://docs.databricks.com/aws/en/ldp/transform
+Streaming tables | https://docs.databricks.com/aws/en/ldp/concepts/streaming-tables
+```
 
 ## 🎮 Play with stream-static and stream-stream joins
 
@@ -79,6 +88,11 @@ LEFT JOIN STREAM(shipments)   WATERMARK shipped_ts DELAY OF INTERVAL 1 HOUR s
 
 > 🎯 **Exam tip:** a stream-stream **outer** join needs a watermark on both sides and a time condition in `ON`. Unmatched rows are written only when the watermark passes, not in the batch in which they arrive.
 
+```docs
+Optimize stateful processing with watermarks | https://docs.databricks.com/aws/en/ldp/stateful-processing
+Apply watermarks | https://docs.databricks.com/aws/en/structured-streaming/watermarks
+```
+
 ## 🐍 The same join in Python
 
 ```python
@@ -95,6 +109,10 @@ def order_shipments():
 ```
 
 The stream-static version is the same `join` with `spark.read.table(...)` on one side, as in `pipelines/retail_python/orders.py`.
+
+```docs
+Pipelines Python language reference | https://docs.databricks.com/aws/en/ldp/developer/python-ref
+```
 
 ## 🥇 Gold: materialized views over silver
 
@@ -116,6 +134,10 @@ The stream-static version is the same `join` with `spark.read.table(...)` on one
 ```
 
 Gold tables are materialized views because the answer must cover **all** completed orders, including corrections, and because a join inside a materialized view always matches the current state of both sides.
+
+```docs
+Materialized views | https://docs.databricks.com/aws/en/ldp/concepts/materialized-views
+```
 
 ## 🧰 Helpers
 
@@ -160,6 +182,10 @@ LIMIT 10;
 
 Expected: one row per product (40 or fewer). Cheap Books sell most often, but expensive Electronics bring in more revenue per order.
 
+```docs
+CREATE MATERIALIZED VIEW (pipelines) | https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-create-materialized-view
+```
+
 ## 🧮 How was each view refreshed?
 
 On serverless the engine plans every materialized view refresh: incremental when it can derive the change from the input changes, a full recompute when that is cheaper or required. The choice is in `planning_information` events.
@@ -177,6 +203,10 @@ display(spark.sql("""
 ```
 
 The message names the technique, for example `COMPLETE_RECOMPUTE`, `GROUP_AGGREGATE`, `ROW_BASED` or `NO_OP`. The first refresh of `sdp_product_sales` was a full computation (there was nothing to build on). After the new batch you will often see an incremental technique for the aggregates; the result is the same either way.
+
+```docs
+Incremental refresh for materialized views | https://docs.databricks.com/aws/en/ldp/incremental-refresh
+```
 
 ## ⚠️ Common mistakes
 

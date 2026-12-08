@@ -24,6 +24,10 @@ kind: demo
 | Dirty values | `$4.20`, `n/a` | schema + rescued data |
 | Local formats | `20/06/2025`, `19,90` | `dateFormat`, or repair from `_rescued_data` |
 
+```docs
+CSV files | https://docs.databricks.com/aws/en/query/formats/csv
+```
+
 ## 👀 Meet the messy products file
 
 ```python run
@@ -43,6 +47,11 @@ SELECT * FROM read_files(vol || '/raw/products/products_messy.csv', format => 'c
 
 Every row loads and `_rescued_data` is NULL everywhere. Looks fine? Run `DESCRIBE QUERY` on it: `unit_price` and `launched_on` are **STRING**. Nothing failed, because every value fits a STRING. Your bronze table now has prices you cannot sum.
 
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+DESCRIBE QUERY | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-aux-describe-query
+```
+
 ## 📌 Say what you expect
 
 ```sql run
@@ -57,6 +66,11 @@ Now `unit_price` is a DOUBLE. Rows 103 and 104 have a NULL price, and `_rescued_
 
 > 🎯 **Exam tip:** with an explicit `schema`, `read_files` adds **no** rescued column unless you ask for it with `rescuedDataColumn`. Without a schema it adds `_rescued_data` on its own.
 
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+Rescued data column | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+```
+
 ## 🎮 Try every switch
 
 Load the messy products preset in the playground. Compare: no schema, explicit schema without rescue (values silently lost), explicit schema with rescue, and `mode` FAILFAST.
@@ -65,6 +79,10 @@ Load the messy products preset in the playground. Compare: no schema, explicit s
 title: read_files options playground
 height: 760
 caption: Count the values that would be lost without a rescued data column.
+```
+
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
 ```
 
 ## 🧷 Schema hints: pin only what matters
@@ -80,6 +98,11 @@ SELECT * FROM read_files(vol || '/raw/products/products_messy.csv',
 
 Same rescued rows as before, and `_rescued_data` appeared by itself, because the rest of the schema is still inferred.
 
+```docs
+read_files | https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files
+Schema hints | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+```
+
 ## 🎚️ What happens to bad rows: the mode option
 
 | `mode` | A row that does not parse |
@@ -89,6 +112,11 @@ Same rescued rows as before, and `_rescued_data` appeared by itself, because the
 | `FAILFAST` | stops the read with an error |
 
 A rescued data column makes PERMISSIVE safe: you keep the row **and** the evidence.
+
+```docs
+CSV files | https://docs.databricks.com/aws/en/query/formats/csv
+Handle bad records | https://docs.databricks.com/aws/en/ingestion/bad-records
+```
 
 ## 🔦 Find the rescued rows
 
@@ -107,6 +135,11 @@ WHERE _rescued_data IS NOT NULL;
 
 Three rows. The colon returns a STRING; cast it when you need a number.
 
+```docs
+Rescued data column | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+Query JSON strings | https://docs.databricks.com/aws/en/semi-structured/json
+```
+
 ## 🩹 Repair what you can
 
 Repairing belongs to silver, but it is good to know it is possible. Strip the dollar sign and parse the other date format.
@@ -123,6 +156,12 @@ ORDER BY product_id;
 
 103 gets 4.2 and 105 gets 2025-06-20. 104 stays NULL: `n/a` really is unknown, and that is the honest answer.
 
+```docs
+try_cast | https://docs.databricks.com/aws/en/sql/language-manual/functions/try_cast
+try_to_date | https://docs.databricks.com/aws/en/sql/language-manual/functions/try_to_date
+coalesce | https://docs.databricks.com/aws/en/sql/language-manual/functions/coalesce
+```
+
 ## 🐍 In Python
 
 ```python run
@@ -133,6 +172,11 @@ df = (spark.read.format("csv")
         .schema("product_id INT, product_name STRING, category STRING, unit_price DOUBLE, launched_on DATE")
         .load(DA.path("raw", "products", "products_messy.csv")))
 display(df)
+```
+
+```docs
+CSV files | https://docs.databricks.com/aws/en/query/formats/csv
+Handle bad records | https://docs.databricks.com/aws/en/ingestion/bad-records
 ```
 
 ## ⚠️ Common mistakes

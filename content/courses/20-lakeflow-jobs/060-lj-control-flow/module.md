@@ -29,6 +29,10 @@ Every task with dependencies has a `run_if`. The default is `ALL_SUCCESS`.
 
 A task whose condition is not met does not run: it is **Upstream failed** when a failure caused it, otherwise **Excluded**. Use `ALL_DONE` for clean-up, `AT_LEAST_ONE_FAILED` for an alert or rollback task.
 
+```docs
+Configure task dependencies (Run if) | https://docs.databricks.com/aws/en/jobs/run-if
+```
+
 ## 🎮 Play with Run if
 
 Click the upstream tasks to change how they ended and read the result of all six rules. The second step joins two If/else branches: find the one rule that lets `publish` run either way but not after a failure.
@@ -41,6 +45,10 @@ caption: Set the outcome of three upstream tasks, then join two If/else branches
 
 > 🎯 **Exam tip:** "A task must run after the others even if some of them failed" → **All done**. "Send an alert only when something failed" → **At least one failed**. Joining two If/else branches → **None failed**, because one branch is always skipped.
 
+```docs
+Configure task dependencies (Run if) | https://docs.databricks.com/aws/en/jobs/run-if
+```
+
 ## 🔀 If/else condition task
 
 A condition task compares two operands: `left`, `op`, `right`. Operands are usually references such as `{{tasks.quality_check.values.bad_rows}}` or `{{job.parameters.env}}`.
@@ -50,12 +58,20 @@ A condition task compares two operands: `left`, `op`, `right`. Operands are usua
 - The result is the outcome `true` or `false`. A downstream task picks a branch with `depends_on: [{"task_key": "has_bad_rows", "outcome": "true"}]`.
 - The branch that is not taken is **Excluded**, and so is everything that depends only on it.
 
+```docs
+If/else condition task | https://docs.databricks.com/aws/en/jobs/tasks/if-else
+```
+
 ## 🔁 For each task
 
 A For each task runs one **nested task** once per element of `inputs`: a JSON array, or a reference to one (a task value or a job parameter).
 
 The nested task is a normal task (here a notebook task) with its own parameters; the JSON is at the end of the demo. 
 Inside the nested task, `{{input}}` is the current element; for an array of objects, `{{input.region}}` reads one field. `concurrency` (default 1, up to 100) is how many iterations run at once. If any iteration fails, the For each task fails, and tasks that depend on it follow their Run if.
+
+```docs
+For each task | https://docs.databricks.com/aws/en/jobs/tasks/for-each
+```
 
 ## 🎮 Branch and loop
 
@@ -65,6 +81,10 @@ Compare a task value the way the condition task does (try `"12.0"` with EQUAL_TO
 title: If/else and For each
 height: 680
 caption: String versus numeric comparison, then iterations with a concurrency setting.
+```
+
+```docs
+Control the flow of tasks | https://docs.databricks.com/aws/en/jobs/control-flow
 ```
 
 ## 🗺️ The job we build now
@@ -82,6 +102,10 @@ caption: String versus numeric comparison, then iterations with a concurrency se
   {"label": "Join", "focus": [3], "note": "`silver_orders` depends on both branches. NONE_FAILED lets it run although one branch was skipped."},
   {"label": "Loop", "focus": [4], "note": "Four iterations, two at a time. A last task `notify_on_failure` (AT_LEAST_ONE_FAILED) watches silver and the loop."}
  ]}
+```
+
+```docs
+Control the flow of tasks | https://docs.databricks.com/aws/en/jobs/control-flow
 ```
 ## 🧰 Before you start: the SDK client and the course helpers
 
@@ -231,6 +255,11 @@ job_id = recreate_job("flow",
     ])
 ```
 
+```docs
+If/else condition task | https://docs.databricks.com/aws/en/jobs/tasks/if-else
+For each task | https://docs.databricks.com/aws/en/jobs/tasks/for-each
+```
+
 ## ▶️ Step 3: three runs, three paths
 
 A helper prints what the control-flow tasks decided. Then we run the job three times: with the defaults, with no bad rows, and with a broken region.
@@ -263,6 +292,10 @@ flow_summary(run3)
 
 **Expected:** run 2 takes the `false` branch (`quarantine` is EXCLUDED). In run 3, `region_reports` FAILED with 3/4 iterations, and `notify_on_failure` runs and succeeds. Open run 3 in the UI: the For each task shows a table of iterations, and you can open the failed one.
 
+```docs
+View For each task runs | https://docs.databricks.com/aws/en/jobs/monitor#view-foreach-task-runs
+```
+
 ## 🧾 The control-flow parts in JSON
 
 ```viz code
@@ -289,6 +322,12 @@ lang: json
 ```
 
 > 🎯 **Exam tip:** an If/else condition task does not run code and needs no compute. Questions that ask how to "run task B only if task A found bad records" want a **task value** plus an **If/else condition task**, not a notebook that calls the Jobs API.
+
+```docs
+If/else condition task | https://docs.databricks.com/aws/en/jobs/tasks/if-else
+For each task | https://docs.databricks.com/aws/en/jobs/tasks/for-each
+Run if | https://docs.databricks.com/aws/en/jobs/run-if
+```
 
 ## 🧹 Clean up
 

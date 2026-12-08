@@ -1,0 +1,17 @@
+[
+ {"q": "Four event types share one Kafka topic. A colleague proposes four streaming tables in one pipeline, each reading the topic with its own `WHERE topic = ...`. What is the main cost compared with a multiplex design?",
+  "o": ["Nothing: one pipeline means one read of the topic", "Every reader scans every message and keeps its own checkpoint on the source, and a reader added later cannot see expired messages", "Streaming tables cannot filter on a column", "The four tables cannot be in the same schema"], "c": 1,
+  "e": "Each streaming table on the source is its own reader. A multiplex bronze reads the topic once; fan-out tables then read bronze, which keeps every message even after the topic's retention expires."},
+ {"q": "A marketing payload in a VARIANT column has no `warehouse_id` field. What does `payload:warehouse_id::STRING` return for it?",
+  "o": ["An error that fails the query", "The empty string", "NULL", "The string 'null'"], "c": 2,
+  "e": "A path that does not exist in the VARIANT value returns NULL. Only a value that exists but cannot be cast raises an error with `::`."},
+ {"q": "Producers start adding a `budget_usd` field to some payloads. What must change in the multiplex bronze table that stores `parse_json(value) AS payload`?",
+  "o": ["Nothing: the new field is stored in the VARIANT value, and old rows return NULL for it", "Add a budget_usd column and run a full refresh of bronze", "Enable schema evolution with mergeSchema", "Switch the payload column to a STRUCT"], "c": 0,
+  "e": "VARIANT needs no schema up front. Only the fan-out table that wants the field must add a column for it."},
+ {"q": "Bronze reads a topic with 7 days of retention and has `'pipelines.reset.allowed' = 'false'`. What happens when you run a full refresh of the whole pipeline after 30 days?",
+  "o": ["The full refresh fails", "Bronze is truncated and re-reads 7 days of messages", "Bronze is not reset and keeps 30 days; the downstream streaming tables are truncated and rebuilt from bronze", "Nothing is refreshed at all"], "c": 2,
+  "e": "The property protects one table from being reset. The rest of the pipeline is fully refreshed and rebuilds from the protected bronze, so no data is lost."},
+ {"q": "The unrouted table uses `WHERE topic IS NULL OR topic NOT IN ('marketing', 'logistics', 'store_ops')`. Why the `topic IS NULL` part?",
+  "o": ["For performance only", "Because `NULL NOT IN (...)` evaluates to NULL, so messages without a topic would match no table at all", "Because VARIANT columns are never NULL", "It is required syntax for streaming tables"], "c": 1,
+  "e": "Comparisons with NULL give NULL, and a WHERE clause keeps only TRUE rows. Without the explicit check, a message with no topic would land in no fan-out table and not in the unrouted one either."}
+]

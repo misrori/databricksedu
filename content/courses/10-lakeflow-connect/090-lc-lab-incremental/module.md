@@ -43,6 +43,10 @@ print("source:    ", sorted(os.listdir(prices_raw)))
  ]}
 ```
 
+```docs
+Structured Streaming checkpoints | https://docs.databricks.com/aws/en/structured-streaming/checkpoints
+```
+
 ## Task 1: land October, write the loader
 
 Copy `price_list_2026-10.csv` into `landing`. Then write a function `load_prices()` that runs an Auto Loader stream:
@@ -86,6 +90,11 @@ def load_prices():
         print("🛑 stream stopped:", str(e).splitlines()[0][:300])
 ```
 
+```docs
+Auto Loader | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/
+Auto Loader options | https://docs.databricks.com/aws/en/spark/api-options
+```
+
 ## Task 2: the first run
 
 Run `load_prices()`. Then show every row with its `_rescued_data`.
@@ -102,6 +111,10 @@ display(spark.sql("SELECT product_id, valid_from, list_price, _rescued_data, sou
                   "FROM lc_prices_inc ORDER BY product_id"))
 ```
 
+```docs
+Rescued data column | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+```
+
 ## Task 3: run it again
 
 Run `load_prices()` once more, with no new file. Then look at the table history.
@@ -115,6 +128,10 @@ Run `load_prices()` once more, with no new file. Then look at the table history.
 ```python solution
 load_prices()
 display(spark.sql("DESCRIBE HISTORY lc_prices_inc").select("version", "operation", "operationMetrics"))
+```
+
+```docs
+Delta table history | https://docs.databricks.com/aws/en/tables/history
 ```
 
 ## Task 4: November brings a new column
@@ -138,6 +155,10 @@ display(spark.sql("SELECT source_file, product_id, list_price, promo FROM lc_pri
                   "ORDER BY source_file, product_id"))
 ```
 
+```docs
+Auto Loader schema inference and evolution | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+```
+
 ## Task 5: the supplier re-sends October
 
 The supplier mails October again "just in case", and someone saves it as `price_list_2026-10_resent.csv`. Copy it into `landing` under that name, run the loader and count rows per file.
@@ -154,6 +175,11 @@ shutil.copy(os.path.join(prices_raw, "price_list_2026-10.csv"),
 load_prices()
 display(spark.sql("SELECT source_file, count(*) AS row_count, count_if(_rescued_data IS NOT NULL) AS rescued "
                   "FROM lc_prices_inc GROUP BY source_file ORDER BY source_file"))
+```
+
+```docs
+Auto Loader | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/
+File metadata column | https://docs.databricks.com/aws/en/ingestion/file-metadata-column
 ```
 
 ## Task 6 (challenge): find the duplicates in SQL
@@ -180,6 +206,11 @@ ORDER BY product_id, valid_from;
 
 -- Clean up when you are done
 -- DROP TABLE lc_prices_inc;
+```
+
+```docs
+QUALIFY | https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-qry-select-qualify
+row_number | https://docs.databricks.com/aws/en/sql/language-manual/functions/row_number
 ```
 
 ## 🏁 What you practised

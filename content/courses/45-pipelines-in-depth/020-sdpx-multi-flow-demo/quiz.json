@@ -1,0 +1,17 @@
+[
+ {"q": "The multi-flow pipeline has run once (web and app, 4,000 rows each). One new app file with 2,000 orders lands, and an ordinary update runs. How many rows do `sdpx_web_orders_flow` and `sdpx_app_orders_flow` write?",
+  "o": ["web 4,000, app 6,000", "web 0, app 2,000", "web 0, app 6,000", "Both 0 until a full refresh"], "c": 1,
+  "e": "Each flow has its own checkpoint. The web flow finds nothing new; the app flow reads only the file it has not seen yet."},
+ {"q": "`store_flow.sql` is copied into the pipeline folder and an ordinary update runs. Why does the new store flow read all 2,000 store orders while web and app read none?",
+  "o": ["Because the pipeline detects the changed graph and runs a partial full refresh", "Because the new flow name has no checkpoint yet, so it starts from the first file; the other flows continue from theirs", "Because store files are CSV", "Because silver is clustered with CLUSTER BY AUTO"], "c": 1,
+  "e": "A new flow is a new checkpoint: it backfills its whole source once. Existing flows are not affected by a new sibling."},
+ {"q": "You want the number of rows each streaming flow wrote in the latest update from the event log. Which approach is right?",
+  "o": ["Filter `event_type = 'flow_progress'` for the latest update and sum `details:flow_progress.metrics.num_output_rows` per `origin.flow_name`", "Read `details:update_progress.rows` from `update_progress` events", "Count the rows of the event log per flow", "Query `DESCRIBE HISTORY` of the event log table"], "c": 0,
+  "e": "For streaming tables each RUNNING flow_progress event reports one micro-batch's output rows, so summing per flow and update gives the total. update_progress only carries the update's state."},
+ {"q": "Right after the first update, `DESCRIBE DETAIL sdpx_orders_silver` (defined with CLUSTER BY AUTO) shows an empty `clusteringColumns` list. What does that mean?",
+  "o": ["Clustering failed and the pipeline must be fully refreshed", "CLUSTER BY AUTO is not supported on streaming tables", "Automatic clustering is on, but no keys have been chosen yet: predictive optimization picks them from the table's query history", "The table is partitioned instead"], "c": 2,
+  "e": "With CLUSTER BY AUTO, Databricks selects keys based on the observed workload, which needs predictive optimization and some query history. The gold view with CLUSTER BY (order_date) shows its keys immediately."},
+ {"q": "Web and app both number their orders from 1. Which key identifies one order in `sdpx_orders_silver`?",
+  "o": ["order_id", "(order_id, order_date)", "(channel, order_id)", "source_file"], "c": 2,
+  "e": "Order ids repeat across channels, so the channel column that each flow sets is part of the key. That is why bronze adds `channel` in every flow."}
+]
