@@ -1,0 +1,22 @@
+[
+  {"q": "Release v1.4.0 wrote wrong rows to an append-only prod table last night. You redeploy v1.3.0 and the next run succeeds. What is in the table now?",
+   "o": ["Only correct rows: the redeploy undid last night's run", "Last night's wrong rows plus new correct rows: the code rollback did not touch the data", "An empty table: a redeploy recreates tables", "The table as it was before v1.4.0, because bundles keep a data snapshot per deploy"],
+   "c": 1,
+   "e": "A bundle deploy changes code and resource definitions, not table contents. The rows v1.4.0 wrote stay until you restore or repair them."},
+  {"q": "`databricks bundle deploy -t prod` fails because a variable has no value. What must you do about the prod data?",
+   "o": ["Nothing: the deploy failed before anything ran, so no data changed", "RESTORE every prod table to the previous version", "Rewind the pipeline to the last rewind point", "Run a full refresh of all prod tables"],
+   "c": 0,
+   "e": "A failed deploy is a build problem. Fix the configuration and redeploy; use `--force-lock` only if an interrupted deploy left a stale lock."},
+  {"q": "Which statement about rolling back a bundle deployment is true?",
+   "o": ["`databricks bundle rollback -t prod` restores the previous deployment", "Deployment history (Beta) has a button that restores an older version", "You redeploy the last good Git tag, or revert the bad commit and release a new tag", "Rolling back is impossible once a release tag is pushed"],
+   "c": 2,
+   "e": "There is no built-in bundle rollback. Deployment history shows who deployed which commit and what changed, which helps impact analysis, but it cannot restore."},
+  {"q": "A bad release wrote wrong data into streaming tables and materialized views of a pipeline three days ago. The pipeline has rewind enabled and no full refresh happened since. What is the best first option?",
+   "o": ["`RESTORE TABLE` on each streaming table", "A targeted `DELETE` on the materialized views", "Drop and recreate the pipeline", "Rewind to a rewind point before the release, then start an update with the fixed code to replay"],
+   "c": 3,
+   "e": "Rewind restores table versions, source offsets and state together within its 7-day window, and the next update replays with the current code. RESTORE is not the tool for pipeline tables, and a DELETE on a materialized view is undone by the next refresh."},
+  {"q": "Which preparation makes a data rollback of a plain Delta gold table cheapest?",
+   "o": ["Shortening `delta.deletedFileRetentionDuration` to save storage", "A `DEEP CLONE` snapshot and the table version written in the release notes before the release", "Running `VACUUM` right before every release", "Deploying straight to prod without a staging target"],
+   "c": 1,
+   "e": "A snapshot and a known pre-release version give you a restore point and something to compare with. Short retention and VACUUM remove exactly the history a rollback needs."}
+]

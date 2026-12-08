@@ -1,0 +1,22 @@
+[
+  {"q": "Your workspace runs in a region with three availability zones, and one zone fails. What do you need to do?",
+   "o": ["Fail over to the secondary region", "Usually nothing: the control plane runs across zones and recovers on its own, and clusters restart in another zone", "Restore every table from a deep clone", "Recreate the Unity Catalog metastore"],
+   "c": 1,
+   "e": "A zone failure is a high-availability case, handled inside the region. Failing over to another region is for the loss of the whole region."},
+  {"q": "A team agrees on an RPO of 15 minutes for orders. What does that number limit?",
+   "o": ["How long the service may be down", "How often the runbook is tested", "How much recent data may be lost, so replication must never fall more than 15 minutes behind", "How long a failover takes in the account console"],
+   "c": 2,
+   "e": "RPO is the tolerated data loss. RTO is the tolerated downtime. A sync job that runs every hour cannot meet a 15-minute RPO."},
+  {"q": "Why is cloud bucket replication of a Delta table folder a risky way to build a DR copy?",
+   "o": ["Files are copied one by one, asynchronously, so the copy can contain a commit whose data files have not arrived yet", "Bucket replication deletes the `_delta_log` folder", "Delta tables cannot be stored in another region", "Bucket replication is always slower than a deep clone"],
+   "c": 0,
+   "e": "The copy does not respect Delta commits. The docs advise against relying on geo-redundant storage and recommend deep clone, which syncs a consistent version incrementally."},
+  {"q": "A buggy release overwrote a production table an hour ago. Replication to the secondary region runs every 15 minutes. What helps?",
+   "o": ["Fail over to the secondary region", "Fail over, then fail back", "Nothing can recover the data", "Time travel or `RESTORE` on the primary table: the bad write has already been replicated"],
+   "c": 3,
+   "e": "DR protects against losing a region, not against corrupted data. The bad version is copied to the secondary as well."},
+  {"q": "In a pilot light setup, the same bundle deploys the nightly job to a `prod` target and a `dr` target. What should differ in the `dr` target?",
+   "o": ["The job code", "The schedule is paused (or concurrency set to zero) until failover", "The `dr` target uses `mode: development`", "Nothing; both regions run the job every night"],
+   "c": 1,
+   "e": "The definition is identical so the secondary is ready, but it must not process data while the primary is active. At failover you unpause it."}
+]

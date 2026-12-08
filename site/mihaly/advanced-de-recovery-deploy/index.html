@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Helyreállítás, promóció és data rollback · Mihály jegyzetei</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <h1>Helyreállítás, promóció és data rollback</h1>
+  <span class="tag">ügyfélkérés · Advanced Data Engineering · 2026-12-08</span>
+</header>
+<p><a href="../">← Mihály jegyzetei</a></p>
+
+<p class="lead"><b>Röviden:</b> igen, mindkét forgatókönyv belefér. Az építőkockák (time travel, séma-evolúció, flow-k és backfill, bundle targetek, CI/CD) már megvannak a tananyagban, de külön leckékben. Ami hiányzik, az a két végigvitt incidens-forgatókönyv. Ezt egy kb. <b>3 órás, kézzelfogható blokkban</b> érdemes hozzáadni, amely az ügyfél „kulcsterületére”, a rossz release után írt adat helyreállítására épül.</p>
+
+<div class="box tip"><b>Új modulok a könyvtárban</b> (Data Engineering → Reliability and recovery), a kérés alapján, slides + dokumentum + notebook formában:
+<ul>
+<li>🚑 <a href="../../#doc/pipeline-recovery">Pipeline recovery: retry, backfill or rebuild</a> (14 perc): séma-változás, késő adat, event log hatáselemzés, döntés, validálás; futtatható demó egy rossz batch-csel.</li>
+<li>⏪ <a href="../../#doc/release-rollback">Failed releases: rolling back code and data</a> (14 perc): bundle promóció, kétféle elrontott deploy, kód- vs data rollback, Rewind, runbook, megelőzés; futtatható demó egy hibás v1.4-gyel.</li>
+<li>🌍 <a href="../../#doc/disaster-recovery">High availability and disaster recovery on Databricks</a> (15 perc): HA vs DR, RPO/RTO, négy stratégia, managed DR, mit kell replikálni, régiókiesés runbook; futtatható deep clone replika és lag-mérés.</li>
+</ul></div>
+
+<nav class="toc">
+<ol>
+<li><a href="#kerdes">Mit kér az ügyfél</a></li>
+<li><a href="#lefedes">Mennyit fed le a tananyag</a></li>
+<li><a href="#s1">1. forgatókönyv: séma-változás, késő adat</a></li>
+<li><a href="#dontes">Döntési fa: retry, backfill vagy rebuild</a></li>
+<li><a href="#s2">2. forgatókönyv: promóció és elrontott release</a></li>
+<li><a href="#datarollback">Data rollback: a lehetőségek</a></li>
+<li><a href="#validalas">Validálás a helyreállítás után</a></li>
+<li><a href="#hadr">Bónusz: HA, DR, régiókiesés</a></li>
+<li><a href="#agenda">Javasolt blokk és demók</a></li>
+<li><a href="#ellenorizni">Kipróbálandó a tréning előtt</a></li>
+<li><a href="#email">Válaszvázlat az ügyfélnek</a></li>
+<li><a href="#forrasok">Források</a></li>
+</ol>
+</nav>
+
+<h2 id="kerdes">Mit kér az ügyfél</h2>
+<div class="grid">
+  <div class="card"><b>1. Pipeline megbízhatóság és helyreállítás</b><br>Séma-változás vagy késve érkező update esetén: hatáselemzés, döntés (retry / backfill / rebuild), majd annak ellenőrzése, hogy az adat helyes és konzisztens.</div>
+  <div class="card"><b>2. Promóció, deploy, rollback</b><br>Ugyanaz a pipeline dev → prod Declarative Automation Bundles-szel, egy <b>elrontott deploy</b>-jal együtt. A kód és a config visszaállításán túl: <b>a rossz release által már beírt adat</b> visszafordítása. <span class="bad">Ez a fő érdeklődési pont.</span></div>
+</div>
+<p>Általános elvárás: gyakorlati, technikai fókusz, élő demók, valós példák, sok idő a kérdésekre.</p>
+
+<h2 id="lefedes">Mennyit fed le a tananyag</h2>
+<table>
+<tr><th>Téma</th><th>Hol van már</th><th>Állapot</th></tr>
+<tr><td>Time travel, <code>RESTORE</code>, <code>VACUUM</code>, retention</td><td><a href="../../markdown/delta-time-travel-vacuum.md">delta-time-travel-vacuum</a></td><td class="ok">✅ megvan (sima Delta táblákra)</td></tr>
+<tr><td>Séma-enforcement és -evolúció, <code>_rescued_data</code>, <code>schemaHints</code></td><td><a href="../../markdown/schema-enforcement-evolution.md">schema-enforcement-evolution</a>, Pipelines in Depth 090/100</td><td class="ok">✅ megvan</td></tr>
+<tr><td>Késő adat: watermark, AUTO CDC <code>SEQUENCE BY</code></td><td><a href="../../markdown/watermarks-stateful-streaming.md">watermarks-stateful-streaming</a>, Pipelines in Depth 070/080</td><td class="ok">✅ megvan</td></tr>
+<tr><td>Flow = checkpoint, <code>INSERT ONCE INTO</code> backfill, <code>pipelines.reset.allowed</code>, full refresh</td><td>Pipelines in Depth 010/020, <a href="../../markdown/sdp-flows.md">sdp-flows</a></td><td class="ok">✅ megvan</td></tr>
+<tr><td>Event log lekérdezése</td><td>Declarative Pipelines 070 (event log)</td><td class="ok">✅ megvan</td></tr>
+<tr><td>Bundles: dev / staging / prod targetek, <code>mode</code>, változók</td><td>DevOps 100 (Declarative Automation Bundles)</td><td class="ok">✅ megvan</td></tr>
+<tr><td>CI/CD GitHub Actions-szel, promóció tag alapján, kód-rollback</td><td>DevOps 110 (CI/CD), szimulátorral</td><td class="ok">✅ megvan</td></tr>
+<tr><td>Job repair, retry</td><td>Lakeflow Jobs 090/100</td><td class="ok">✅ megvan</td></tr>
+<tr><td>Pipeline-táblák visszaállítása (RESTORE helyett: <b>Rewind</b>, refresh selection, checkpoint reset)</td><td><a href="../../#doc/pipeline-recovery">pipeline-recovery</a>, <a href="../../#doc/release-rollback">release-rollback</a></td><td class="ok">✅ új modul</td></tr>
+<tr><td><b>Elrontott deploy + data rollback</b> végigvitt forgatókönyve</td><td><a href="../../#doc/release-rollback">release-rollback</a> (korábban csak egy mondat a DevOps 110-ben)</td><td class="ok">✅ új modul (ez a fő kérés)</td></tr>
+<tr><td>Hatáselemzés → döntés → validálás egy folyamatban</td><td><a href="../../#doc/pipeline-recovery">pipeline-recovery</a></td><td class="ok">✅ új modul</td></tr>
+<tr><td>Write-audit-publish (staging séma, ellenőrzés, aztán publikálás)</td><td><a href="../../#doc/release-rollback">release-rollback</a> (megelőzés rész)</td><td class="ok">✅ új modul</td></tr>
+<tr><td>HA / DR, régiókiesés (nem kérték, de rákérdezhetnek)</td><td><a href="../../#doc/disaster-recovery">disaster-recovery</a></td><td class="ok">✅ új modul</td></tr>
+</table>
+
+<h2 id="s1">1. forgatókönyv: séma-változás és késő adat</h2>
+<h3>Mi történik séma-változáskor</h3>
+<table>
+<tr><th>Auto Loader <code>schemaEvolutionMode</code></th><th>Új oszlop esetén</th></tr>
+<tr><td><code>addNewColumns</code> (alapértelmezett, ha nincs megadott séma)</td><td>A stream <b>leáll</b> (<code>UnknownFieldException</code>), újraindítás után az új sémával fut tovább. Jobból/production módban automatikus az újrapróbálás.</td></tr>
+<tr><td><code>addNewColumnsWithTypeWidening</code> (Public Preview, DBR 16.4+)</td><td>Mint fent, plusz típusszélesítés. Ami nem szélesíthető, a <code>_rescued_data</code>-ba megy.</td></tr>
+<tr><td><code>rescue</code></td><td>A séma nem változik, az új oszlop a <code>_rescued_data</code>-ba kerül, a stream <b>nem áll le</b>.</td></tr>
+<tr><td><code>failOnNewColumns</code></td><td>Leáll, és úgy marad, amíg a sémát vagy a fájlt nem javítják.</td></tr>
+<tr><td><code>none</code> (alapértelmezett megadott sémánál)</td><td>Az új oszlopot figyelmen kívül hagyja.</td></tr>
+</table>
+<ul>
+<li><b>Streaming tábla sémájának helyben módosítása:</b> <code>ALTER TABLE</code> oszlop hozzáadás / törlés / átnevezés és típusszélesítés metaadat-szintű, <i>nem kell full refresh és nem nullázza a checkpointot</i>. Feltétel: UC publishing mode és <code>pipelines.externalMetadata.enabled=true</code>. Törléshez és átnevezéshez <code>delta.columnMapping.mode=name</code> kell (visszafordíthatatlan). AUTO CDC célon a DROP/RENAME tiltott.</li>
+<li><b>Csapda:</b> egy későbbi full refresh a <i>forráskódból</i> építi újra a táblát, tehát az ALTER-rel tett változást a kódba is át kell vezetni.</li>
+<li><b>Inkompatibilis típusváltás</b> (pl. STRING → INT): új oszlop, backfill, régi törlése, átnevezés. Vagy full refresh.</li>
+<li><b>Full refresh kell</b>, ha: megváltozott az aggregáció, join vagy dedup logikája; más lett a forrás vagy a helye; a forrás Delta táblát eldobták és újra létrehozták; lejárt a CDC log; sérült a checkpoint; inkompatibilis típusváltás vagy column mapping nélküli átnevezés történt.</li>
+</ul>
+<h3>Késve érkező adat</h3>
+<ul>
+<li><b>AUTO CDC <code>SEQUENCE BY</code></b>: a sorrendet a sequence oszlop dönti el, a késve érkező régebbi update nem írja felül az újabbat. A sequence oszlop nem lehet NULL. SCD 2-nél a késő esemény a megfelelő helyre kerül a verziók között (ezt a Pipelines in Depth 080 demó mutatja).</li>
+<li><b>Watermark</b> streaming aggregációnál: a watermark után érkező rekord eldobódhat, a lezárt ablak nem fogad új adatot. Ez szándékos kompromisszum (állapotméret ↔ késés).</li>
+<li><b>Materialized view</b>: minden refresh ugyanazt az eredményt adja, mint egy teljes újraszámolás, tehát a késő adat a következő refresh-nél megjelenik.</li>
+<li><b>Késő adat a watermarkon túl:</b> egy egyszeri backfill flow (<code>INSERT ONCE INTO</code>) vagy egy célzott refresh selection hozza be.</li>
+</ul>
+
+<h2 id="dontes">Döntési fa: retry, backfill vagy rebuild</h2>
+<ol class="steps tree">
+<li><span class="q">Hatáselemzés az event logból.</span> Melyik flow hibázott, mi a hiba (<code>flow_progress</code>, <code>update_progress</code>), mi van alatta és fölötte (<code>flow_definition</code>: <code>input_datasets</code>, <code>output_dataset</code>), mikor írt utoljára jót, mennyi sort írt azóta (<code>num_output_rows</code> összege), és hogyan alakultak az expectation-számok.</li>
+<li><span class="q">Átmeneti hiba (hálózat, kvóta, egy fájl, ami azóta javítva)?</span> → <b>Retry</b>: sima update, vagy „Refresh failed tables” (a hibás táblák és ami utánuk jön). Productionben a job / production mód magától újrapróbál.</li>
+<li><span class="q">Csak hiányzik adat (késő fájl, lyuk egy időszakban), a meglévő jó?</span> → <b>Backfill</b>: <code>INSERT ONCE INTO</code> / <code>@dp.append_flow(once=True)</code>, vagy checkpoint reset egy flow-ra (<code>reset_checkpoint_selection</code>, teljes <code>catalog.schema.flow</code> névvel) egy kezdőponttal (<code>modifiedAfter</code>, <code>startingVersion</code>, <code>startingOffsets</code>). Vigyázat: mindkettő duplikátumot hozhat, tehát dedup / MERGE kell utána.</li>
+<li><span class="q">Rossz adat került be egy időszakban (bug, rossz release)?</span> → <b>Rewind</b> (Beta) egy jó pontra, majd újrafuttatás, ha be van kapcsolva és még megvannak a fájlok és a forrás. Ha nincs: <b>full refresh</b> csak az érintett táblákra (<code>full_refresh_selection</code>), ha a forrás újraolvasható. Különben célzott javítás (DELETE / MERGE) a downstream táblákon.</li>
+<li><span class="q">Megváltozott a logika vagy inkompatibilis a séma?</span> → <b>Rebuild</b>: full refresh a kiválasztott táblákra. Ha a forrás már nem tartja meg a régi adatot (Kafka retention!), akkor <b>nem</b> full refresh, hanem új flow vagy új streaming tábla, és a régi meg az új egy view-ban egyesítve. A bronze táblákat ezért védjük <code>pipelines.reset.allowed=false</code>-szal.</li>
+<li><span class="q">Validálás</span> (lásd <a href="#validalas">lent</a>), és csak utána engedjük tovább a downstream fogyasztókat.</li>
+</ol>
+<pre><code>-- Hatáselemzés: mi történt az utolsó updatekben, flow-nként
+SELECT timestamp, origin.flow_name, details:flow_progress.status AS status,
+       details:flow_progress.metrics.num_output_rows::bigint AS rows_out,
+       details:flow_progress.data_quality.dropped_records::bigint AS dropped
+FROM event_log(TABLE(main.sales.orders_silver))
+WHERE event_type = 'flow_progress'
+ORDER BY timestamp DESC;
+
+-- Lineage: mi függ a hibás táblától?
+SELECT details:flow_definition.output_dataset, details:flow_definition.input_datasets
+FROM event_log(TABLE(main.sales.orders_silver))
+WHERE event_type = 'flow_definition';</code></pre>
+
+<h2 id="s2">2. forgatókönyv: promóció dev → prod és egy elrontott release</h2>
+<div class="box tip"><b>Név:</b> 2026. március 16-tól a Databricks Asset Bundles neve <b>Declarative Automation Bundles</b>. Nem törő változás: ugyanaz a <code>databricks bundle …</code> CLI és konfiguráció, a rövidítés továbbra is DAB. 2026 júniusától (CLI 1.3.0) a <i>direct deployment engine</i> az alapértelmezett.</div>
+<h3>A promóció menete</h3>
+<ol class="steps">
+<li>Egy bundle, targetek: <code>dev</code> (<code>mode: development</code>: felhasználói prefix, szüneteltetett schedule-ök), <code>staging</code>, <code>prod</code> (<code>mode: production</code>: <code>development: false</code> a pipeline-on, git branch ellenőrzés, <code>run_as</code> service principal). A catalog és a séma változóból jön targetenként.</li>
+<li>PR-ra: <code>databricks bundle validate</code> + unit tesztek + deploy a dev/staging targetre + integrációs futás.</li>
+<li>Merge vagy tag után: <code>databricks bundle plan -t prod</code> (mi fog változni), majd <code>deploy -t prod</code>, végül <code>run</code>. GitHub Actions-ben <code>databricks/setup-cli</code>, OIDC-vel hitelesítve, <code>concurrency</code> beállítva.</li>
+<li>Release tag (<code>v1.4.0</code>) minden prod deployhoz: ez lesz a kód-rollback „mentési pontja”.</li>
+</ol>
+<h3>Kétféle elrontott deploy (mindkettőt érdemes megmutatni)</h3>
+<table>
+<tr><th>Típus</th><th>Példa</th><th>Mi történik</th><th>Teendő</th></tr>
+<tr><td><b>A deploy maga bukik el</b></td><td>Hibás YAML, hiányzó jogosultság, hiányzó változó, megszakított deploy</td><td><code>validate</code> vagy <code>deploy</code> hibát ad. Adat nem íródik. Megszakadt deploy után zárolás maradhat.</td><td>Javítás és újra-deploy, beragadt zárnál <code>--force-lock</code>. Az adattal nincs teendő.</td></tr>
+<tr><td><b>A deploy sikeres, a logika rossz</b></td><td>Rossz szűrő, rossz join, elcserélt oszlop, rossz expectation (<code>DROP ROW</code> túl sokat dob)</td><td>A pipeline lefut, és <b>rossz adatot ír</b> a prod táblákba, ami továbbmegy a gold rétegbe és a fogyasztókhoz.</td><td>Kód-rollback <b>és</b> data rollback. Ez az ügyfél kulcskérdése.</td></tr>
+</table>
+<h3>Kód és config visszaállítása</h3>
+<ul>
+<li><b>Nincs beépített <code>bundle rollback</code> parancs.</b> A rollback: az előző git tag újra-deployolása (<code>git checkout v1.3.0 &amp;&amp; databricks bundle deploy -t prod</code>, vagy a CI workflow futtatása a régi tagre). A másik út a roll-forward: <code>git revert</code>, majd új tag.</li>
+<li><b>Deployment history</b> (Beta, CLI 1.23.0, csak direct engine): kiírja, ki, melyik commitból és milyen erőforrás-változással deployolt. Hatáselemzésre jó, visszaállítani nem tud.</li>
+<li><code>bundle deployment bind/unbind</code> meglévő erőforrást köt a bundle-höz. Nem rollback-eszköz.</li>
+<li>Vigyázat: ha egy erőforrást kivesznek a configból, a deploy <b>törli</b> a workspace-ből.</li>
+</ul>
+
+<h2 id="datarollback">Data rollback: a lehetőségek</h2>
+<div class="box bad"><b>A legfontosabb üzenet a tréningen:</b> a kód-rollback nem állítja vissza az adatot. A rossz release által írt sorok ott maradnak a táblában, és a régi kód is csak <i>onnan</i> folytatja. Az adatot külön kell kezelni, és ehhez <b>a release előtt</b> kell felkészülni.</div>
+<table>
+<tr><th>Eszköz</th><th>Sima Delta tábla</th><th>SDP streaming tábla</th><th>SDP materialized view</th></tr>
+<tr><td>Time travel (<code>VERSION AS OF</code>)</td><td class="ok">✅</td><td class="warn">✅ a doksi szerint, de vannak jelzések hibákról: kipróbálni</td><td class="bad">❌</td></tr>
+<tr><td><code>RESTORE TABLE</code></td><td class="ok">✅</td><td class="bad">❌ (<code>STREAMING_TABLE_OPERATION_NOT_ALLOWED</code>, fórumforrás)</td><td class="bad">❌</td></tr>
+<tr><td><code>DEEP CLONE</code> mentés</td><td class="ok">✅</td><td class="warn">⚠️ ellentmondásos doksi, helyette CTAS</td><td class="warn">⚠️ CTAS</td></tr>
+<tr><td><b>Rewind</b> (Beta)</td><td>—</td><td class="ok">✅</td><td class="ok">✅</td></tr>
+<tr><td>Full refresh (selection)</td><td>—</td><td class="ok">✅ ha a forrás újraolvasható</td><td class="ok">✅</td></tr>
+<tr><td>Célzott DELETE / MERGE</td><td class="ok">✅</td><td class="warn">⚠️ lehetséges, de a downstream streamek miatt <code>skipChangeCommits</code> kell</td><td class="bad">❌ (a következő refresh felülírja)</td></tr>
+</table>
+<h3>Rewind (Beta): az SDP-s „undo”</h3>
+<ul>
+<li>Együtt állítja vissza a táblaverziókat, a forrás-offseteket és az állapotot a streaming táblákon és a materialized view-kon, és a downstream táblákra is továbbviszi. A következő normál update újrajátssza az adatot (már a javított kóddal).</li>
+<li>Bekapcsolás: Preview channel + <code>pipelines.rewind.betaEnabled=true</code>. Indítás a UI-ból vagy API-n <code>rewind_spec</code>-kel (<code>rewind_point_id</code> a <code>rewind_summary</code> eseményekből vagy <code>rewind_timestamp</code>, és van <code>dry_run</code>).</li>
+<li>Korlátok: a rewind pontok 7 napig élnek. Full refresh előtti pontra nem lehet visszamenni. Hibát ad, ha a VACUUM vagy a rövid forrás-retention már eltüntette a szükséges adatot. Külső olvasókat és más pipeline-okat nem koordinál. Row filter / column mask alatti táblán nem működik. <b>Kódot, configot, jogosultságot nem állít vissza</b>, ahhoz a bundle-rollback kell.</li>
+</ul>
+<div class="box tip"><b>A Databricks blog szerint</b> (<a href="https://www.databricks.com/blog/incremental-rewind-spark-declarative-pipelines">Incremental rewind for Spark Declarative Pipelines</a>, 2026-12-02):
+<ul>
+<li><b>Miért nem elég a RESTORE pipeline-ban:</b> a RESTORE egy táblát állít vissza, de az író flow-k továbbra is feldolgozottnak tekintik az adatot, ezért eseti backfillek kellenek. A Rewind az <i>egész pipeline</i> összes tábláját és flow-ját együtt állítja vissza, az offsetekkel, a checkpointokkal és az állapottal együtt. <b>Ez a legjobb egymondatos válasz az ügyfél kulcskérdésére.</b></li>
+<li><b>Nincs duplikáció replay-nél:</b> egy új „control batch” típus átugorja azt, amit egy flow már beolvasott. Az Auto Loader egy „rewind loggal” találja meg a szükséges checkpoint-fájlokat.</li>
+<li><b>Sorrend:</b> előbb a kódot javítjuk, utána rewind, és a következő update a javított logikával játssza újra az adatot. Így a backfill gyakran fölösleges.</li>
+<li><b>Részleges javítás:</b> a rossz adatot ki lehet szűrni, és a többit beengedni, amíg a rossz rész a backfillre vár.</li>
+<li><b>Megőrzés:</b> egy streaming verzió „pinnelhető”, így akkor is megmarad legfeljebb 7 napig, ha a normál 100 batch-es ablak már lejárt.</li>
+<li><b>Még nem tudja (jövőbeli munka):</b> a pipeline-definíció visszaállítását (kód, paraméterek, SQL configok, táblaszintű policy-k). Ezért kell mellé a bundle-rollback. A pipeline-on kívüli fogyasztók nem tudják megkülönböztetni a rewindot egy normál update-től, ezért őket értesíteni kell.</li>
+<li>A cikk hivatalosan Beta funkcióként írja le, a demó előtt ellenőrizni kell, hogy az ügyfél workspace-én elérhető-e.</li>
+</ul></div>
+
+<h3>Javasolt runbook rossz release után</h3>
+<ol class="steps">
+<li><b>Megállítás:</b> pipeline leállítása, a schedule / trigger szüneteltetése, hogy ne írjon tovább rossz adatot.</li>
+<li><b>Hatáselemzés:</b> deployment history (melyik commit, mikor), event log (melyik update óta, mely táblák, hány sor), lineage (ki fogyasztja).</li>
+<li><b>Kód-rollback:</b> az előző tag deployolása prodra.</li>
+<li><b>Data rollback</b>, ebben a sorrendben vizsgálva:
+  <ul>
+  <li>Rewind egy release előtti pontra, ha be van kapcsolva és 7 napon belül vagyunk;</li>
+  <li>különben <code>full_refresh_selection</code> az érintett silver / gold táblákra, ha a forrás újraolvasható (a bronze-t védi a <code>pipelines.reset.allowed=false</code>);</li>
+  <li>különben checkpoint reset + backfill a release előtti kezdőponttól, utána dedup;</li>
+  <li>sima Delta táblákon (például a sinkek célpontjai, downstream jobok táblái) <code>RESTORE</code> vagy célzott MERGE a release előtti verzióból.</li>
+  </ul></li>
+<li><b>Validálás</b> (lent), csak utána a schedule visszakapcsolása és a fogyasztók értesítése.</li>
+<li><b>Megjegyzés:</b> ha a rossz release inkompatibilisen változtatott egy streaming lekérdezést, a visszaállított kód is full refresh-t kérhet.</li>
+</ol>
+<h3>Megelőzés: hogy a következő release ne fájjon</h3>
+<ul>
+<li><b>Write-audit-publish:</b> az új verzió először egy staging sémába vagy staging targetre ír (ugyanaz a bundle, másik <code>schema</code> változó), validáljuk, és csak utána promotáljuk prodra. Hivatalos Databricks oldal erről nincs, egy Databricks-munkatárs fórumválasza írja le. Az SDP-n belüli rokona a quarantine minta (Pipelines in Depth 090/100).</li>
+<li><b>Release előtti mentés:</b> sima Delta táblákról <code>DEEP CLONE</code>, pipeline-táblákról CTAS egy backup sémába. A release előtti táblaverzió és rewind pont feljegyzése a release jegyzetbe.</li>
+<li><b>Retention:</b> <code>delta.logRetentionDuration</code> (alapból 30 nap) és <code>deletedFileRetentionDuration</code> (alapból 7 nap) legyen hosszabb, mint az az idő, amíg egy hibát észrevesznek. DBR 18.0-tól a VACUUM-határon túli time travel tiltott.</li>
+<li><b>Bronze védelem:</b> <code>pipelines.reset.allowed=false</code>, hogy egy véletlen full refresh ne törölje azt, amit a forrás már nem tart meg.</li>
+<li><b>Expectations <code>FAIL UPDATE</code>-tel</b> a kritikus szabályokra: a rossz release inkább bukjon el, mint hogy csendben rossz adatot írjon.</li>
+</ul>
+
+<h2 id="validalas">Validálás a helyreállítás után</h2>
+<table>
+<tr><th>Ellenőrzés</th><th>Hogyan</th></tr>
+<tr><td>Expectations</td><td>Az event log <code>flow_progress.data_quality</code> mezői: passed / failed / dropped a helyreállítás utáni updatere.</td></tr>
+<tr><td>Sorszám-egyeztetés</td><td>Forrás ↔ bronze ↔ silver ↔ gold számok időszakonként; a bronze-silver különbség = dropped + quarantine.</td></tr>
+<tr><td>Verzió-összehasonlítás</td><td><code>SELECT * FROM t EXCEPT SELECT * FROM t VERSION AS OF n</code> mindkét irányban (sima Delta és streaming tábla; MV-nél a CTAS mentéssel).</td></tr>
+<tr><td>Kulcs- és üzleti szabályok</td><td>Duplikátum a kulcson (<code>GROUP BY key HAVING count(*) &gt; 1</code>), SCD 2-nél kulcsonként pontosan egy nyitott verzió (<code>__END_AT IS NULL</code>), összegek egyezése a forrásrendszer riportjával.</td></tr>
+<tr><td>Frissesség és teljesség</td><td>Data quality monitoring (anomáliadetektálás frissességre és teljességre, data profiling; korábban Lakehouse Monitoring).</td></tr>
+<tr><td><code>DESCRIBE HISTORY</code></td><td>A helyreállítás műveletei és sorszám-metrikái látszanak-e, és nem írt-e bele más közben.</td></tr>
+</table>
+<pre><code>-- Duplikátum és nyitott SCD 2 verzió ellenőrzés
+SELECT customer_id, count(*) FROM customers_scd2 WHERE __END_AT IS NULL
+GROUP BY customer_id HAVING count(*) &gt; 1;          -- elvárt: 0 sor
+
+-- Mi változott a release óta (streaming táblán / sima Delta táblán)
+SELECT 'added' AS diff, * FROM orders_silver
+EXCEPT SELECT 'added', * FROM orders_silver VERSION AS OF 41
+UNION ALL
+SELECT 'removed', * FROM orders_silver VERSION AS OF 41
+EXCEPT SELECT 'removed', * FROM orders_silver;</code></pre>
+
+<h2 id="hadr">Bónusz: HA, DR és régiókiesés (ha rákérdeznek)</h2>
+<table>
+<tr><th></th><th>High availability</th><th>Disaster recovery</th></tr>
+<tr><td>Mit véd ki</td><td>Node- vagy zónahibát egy régión belül</td><td>Egy teljes régió kiesését</td></tr>
+<tr><td>Ki intézi</td><td>Nagyrészt a platform és a felhő (multi-AZ, retry-k, zónaredundáns storage)</td><td>Te: a workspace és a Unity Catalog metastore regionális, automatikus régióváltás nincs</td></tr>
+<tr><td>Mérőszám</td><td>Rendelkezésre állás</td><td><b>RPO</b> (mennyi adatot veszíthetünk) és <b>RTO</b> (mennyi idő alatt állunk talpra)</td></tr>
+</table>
+<ul>
+<li><b>Stratégiák</b> drágulási sorrendben: backup/restore → pilot light (hideg active-passive) → warm standby (meleg active-passive) → active-active. A Databricks doksi active-passive és active-active néven írja le őket.</li>
+<li><b>Managed DR</b> (Public Preview 2026 júniusa óta, gated, AWS és Azure): failover group két workspace és két metastore között, a managed táblák, a jogosultságok, a notebookok és a jobok folyamatosan replikálódnak, a secondary csak olvasható, failover az account console-ból percek alatt, stabil URL. Mission Critical add-on, Enterprise tier és serverless kell hozzá. <span class="warn">Pipeline-ok, streaming táblák, MV-k még Private Preview; secrets, managed volumes, modellek nem replikálódnak.</span></li>
+<li><b>DIY megoldásban replikálni kell:</b> adat (DEEP CLONE szinkron job, nem nyers fájlmásolás), UC objektumok és jogosultságok, kód és jobok (ugyanaz a bundle egy <code>dr</code> targettel, szüneteltetett schedule-lel), secrets, identitások (account szintű SCIM), hálózat.</li>
+<li><b>Streaming checkpoint nem vihető át régiók között:</b> a secondaryban egy kiválasztott pontról újraindítás és dedup.</li>
+<li><b>Fontos csapda:</b> a DR nem véd rossz release ellen. A replikáció a rossz adatot is átviszi. Erre a rollback (fent) a válasz.</li>
+<li>Részletesen: <a href="../../#doc/disaster-recovery">disaster-recovery modul</a> · <a href="https://docs.databricks.com/aws/en/admin/disaster-recovery">DR doksi</a> · <a href="https://docs.databricks.com/aws/en/admin/managed-disaster-recovery">Managed DR</a></li>
+</ul>
+
+<h2 id="agenda">Javasolt blokk és demók (kb. 3 óra)</h2>
+<table>
+<tr><th>Idő</th><th>Rész</th><th>Forma</th></tr>
+<tr><td>20 perc</td><td>Mi romolhat el? Hibatípusok, és melyik eszköz melyikre jó (a döntési fa)</td><td>Rajzolós magyarázat</td></tr>
+<tr><td>40 perc</td><td><b>Demó A: séma-drift és késő adat.</b> Új oszlop érkezik (<code>addNewColumns</code> → leáll → újraindul; <code>rescue</code> → nem áll le). Késő CDC esemény a <code>SEQUENCE BY</code>-jal. Késő fájlok backfillje <code>INSERT ONCE INTO</code>-val. Event log alapú hatáselemzés.</td><td>Élő, a Pipelines in Depth adataira és pipeline-jaira építve</td></tr>
+<tr><td>60 perc</td><td><b>Demó B: elrontott release.</b> Ugyanaz a bundle dev → staging → prod. Aztán egy v1.4.0 bug (rossz szűrő a silverben), ami átmegy a validate-en és a unit teszteken, és rossz adatot ír prodba. Runbook: megállítás → deployment history + event log → v1.3.0 redeploy → Rewind (vagy full refresh selection) → validálás.</td><td>Élő, a DevOps kurzus retail bundle-jére építve</td></tr>
+<tr><td>20 perc</td><td>Demó C: az első fajta hiba is. Elbukó deploy (hiányzó változó vagy jogosultság), beragadt zár.</td><td>Rövid élő</td></tr>
+<tr><td>40 perc</td><td>Megelőzés: write-audit-publish staging targettel, release előtti mentés, retention, bronze védelem, <code>FAIL UPDATE</code>. Utána kérdések, az ügyfél saját eseteivel.</td><td>Beszélgetés</td></tr>
+</table>
+<p>A demókhoz a három új modul futtatható részei adják az alapot (rossz batch helyreállítása, hibás v1.4 visszaállítása, deep clone replika). A pipeline- és bundle-részek bennük display-only, ezeket az élő demóban a DevOps kurzus retail bundle-jén és a Pipelines in Depth pipeline-jain érdemes megmutatni.</p>
+
+<h2 id="ellenorizni">Kipróbálandó a tréning előtt</h2>
+<div class="box warn">
+<ul>
+<li><b>Rewind</b> elérhető-e az ügyfél workspace-én (Preview channel, Beta flag). Ha nem, a demó B a full refresh selection úttal fusson.</li>
+<li><b>Time travel streaming táblán</b>: a doksi szerint megy, a fórumon vannak hibajelentések. Kipróbálni a demótáblán.</li>
+<li><b><code>RESTORE</code> streaming táblán</b>: a tiltás forrása csak fórum. Kipróbálni, és a hibaüzenetet megmutatni a tréningen.</li>
+<li><b>Streaming tábla <code>DEEP CLONE</code></b>: a doksi ellentmondásos. Kipróbálni, addig CTAS.</li>
+<li><b>A Terraform engine kivezetése</b> (CLI 1.20.0) és a deployment history (CLI 1.23.0) pontos állapota a tréning napján.</li>
+<li>Melyik CLI verzió van az ügyfélnél, és GitHub Actions-t vagy Azure DevOps-t használnak-e.</li>
+</ul>
+</div>
+
+<h2 id="email">Válaszvázlat az ügyfélnek</h2>
+<button class="copy" onclick="navigator.clipboard.writeText(document.getElementById('mail').innerText);this.textContent='Copied'">Copy</button>
+<div class="email" id="mail">Hi [Name],
+
+Thank you for the detailed list, this is very helpful.
+
+Both scenarios fit well. The building blocks are already part of the curriculum: Delta time travel and RESTORE, schema evolution and the rescued data column, append flows and one-time backfills, AUTO CDC with out-of-order events, the pipeline event log, and Declarative Automation Bundles with dev, staging and prod targets and CI/CD. What we will add for you is a dedicated, hands-on block of about three hours that connects them into two end-to-end scenarios:
+
+1. Pipeline reliability and data recovery
+A source schema changes and late updates arrive. We use the event log and lineage to assess the impact, then walk through when to retry, when to backfill (one-time flows, checkpoint reset from a chosen starting point) and when to rebuild (full refresh of selected tables only, and why bronze tables should be protected from it). We close with validation checks: expectation metrics, row-count reconciliation, version-to-version comparisons and business-key checks.
+
+2. Promotion, a failed release and data rollback
+We promote the same pipeline from dev to staging to prod with Declarative Automation Bundles and GitHub Actions. Then we ship a release that passes validation and unit tests but writes wrong data to production. We follow a runbook: stop the pipeline, find the release and the affected tables, redeploy the previous version, recover the data with pipeline rewind, which rolls back every table and flow of the pipeline together, including checkpoints and state (or a targeted full refresh where rewind is not available), and validate before re-enabling consumers. We will also show a deployment that fails outright, and the preventive patterns that make rollbacks cheaper: write-audit-publish through a staging target, pre-release snapshots, retention settings and fail-fast expectations.
+
+One point we will make explicit, because it is the heart of your question: rolling back code does not roll back data. Pipeline-managed tables also behave differently from plain Delta tables here (for example, RESTORE is not available on streaming tables), so the recovery approach has to be chosen per table type.
+
+It would help us to know which CI/CD tool you use (GitHub Actions or Azure DevOps), and whether you have a real incident or schema-change case you would like us to use as the example. We will leave generous time for questions.
+
+Best regards,
+Mihály</div>
+
+<h2 id="forrasok">Források</h2>
+<ul class="src">
+<li>Auto Loader séma-evolúció: <a href="https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema">docs.databricks.com/…/auto-loader/schema</a></li>
+<li>Streaming tábla séma-evolúció: <a href="https://docs.databricks.com/aws/en/ldp/streaming-table-schema-evolution">ldp/streaming-table-schema-evolution</a></li>
+<li>Mikor kell full refresh: <a href="https://docs.databricks.com/aws/en/ldp/full-refresh-st">ldp/full-refresh-st</a></li>
+<li>Updatek, refresh selection, checkpoint reset: <a href="https://docs.databricks.com/aws/en/ldp/updates">ldp/updates</a></li>
+<li>Streaming helyreállítás: <a href="https://docs.databricks.com/aws/en/dlt/recover-streaming">dlt/recover-streaming</a></li>
+<li>Egyszeri backfill flow-k: <a href="https://docs.databricks.com/aws/en/ldp/flows-backfill">ldp/flows-backfill</a></li>
+<li>Rewind (Beta): <a href="https://docs.databricks.com/aws/en/ldp/rewind">ldp/rewind</a> · Blog: <a href="https://www.databricks.com/blog/incremental-rewind-spark-declarative-pipelines">Incremental rewind for SDP</a> (2026-12-02)</li>
+<li>SDP korlátok (time travel): <a href="https://docs.databricks.com/aws/en/ldp/limitations">ldp/limitations</a></li>
+<li>AUTO CDC: <a href="https://docs.databricks.com/aws/en/ldp/cdc">ldp/cdc</a> · Állapotos feldolgozás, watermark: <a href="https://docs.databricks.com/aws/en/ldp/stateful-processing">ldp/stateful-processing</a></li>
+<li>Event log: <a href="https://docs.databricks.com/aws/en/ldp/monitor-event-logs">ldp/monitor-event-logs</a></li>
+<li>Táblatörténet, retention: <a href="https://docs.databricks.com/aws/en/tables/history">tables/history</a> · Clone: <a href="https://docs.databricks.com/aws/en/tables/operations/clone">tables/operations/clone</a></li>
+<li>Data quality monitoring: <a href="https://docs.databricks.com/aws/en/data-quality-monitoring/">data-quality-monitoring</a></li>
+<li>Bundles release notes (átnevezés, engine): <a href="https://docs.databricks.com/aws/en/release-notes/dev-tools/bundles">release-notes/dev-tools/bundles</a> · FAQ: <a href="https://docs.databricks.com/aws/en/dev-tools/bundles/faqs">bundles/faqs</a></li>
+<li>Bundle parancsok: <a href="https://docs.databricks.com/aws/en/dev-tools/cli/bundle-commands">cli/bundle-commands</a> · Deployment módok: <a href="https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes">bundles/deployment-modes</a> · Deployment history: <a href="https://docs.databricks.com/aws/en/dev-tools/bundles/deployments">bundles/deployments</a></li>
+<li>CI/CD GitHub Actions-szel: <a href="https://docs.databricks.com/aws/en/dev-tools/ci-cd/github">ci-cd/github</a></li>
+<li>Fórum: RESTORE streaming táblán: <a href="https://community.databricks.com/t5/data-engineering/restoring-a-table-from-a-delta-live-pipeline/m-p/103855">community.databricks.com</a> · Write-audit-publish: <a href="https://community.databricks.com/t5/data-engineering/wap-pattern-unity-catalog/td-p/103587">community.databricks.com</a></li>
+</ul>
+<p class="mute">A doksi-hivatkozásokat 2026-12-08-án ellenőriztük. A Beta / Preview funkciók gyorsan változnak.</p>
+</div>
+</body>
+</html>

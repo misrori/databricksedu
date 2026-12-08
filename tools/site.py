@@ -23,6 +23,8 @@ def main(out="_site"):
     out.mkdir(parents=True)
     (out / "index.html").write_text(app.page(web=True), encoding="utf-8")
     shutil.copytree(ROOT / "site" / "extras", out / "extras")
+    if (ROOT / "site" / "mihaly").exists():         # private notes: not linked, not packaged, noindex
+        shutil.copytree(ROOT / "site" / "mihaly", out / "mihaly")
     md = out / "markdown"
     md.mkdir()
     n = 0

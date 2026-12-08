@@ -1,0 +1,22 @@
+[
+  {"q": "A pipeline update failed on a storage timeout. The file it was reading is fine now, and the rows already in the tables are correct. What is the smallest repair?",
+   "o": ["A full refresh of every table in the pipeline", "A normal update, or Refresh failed tables", "A checkpoint reset of the failed flow", "RESTORE the failed table to its previous version"],
+   "c": 1,
+   "e": "Nothing in the data is wrong, so a retry is enough. Refresh failed tables runs the failed tables and their downstream dependencies."},
+  {"q": "A bronze streaming table reads a Kafka topic with 7 days of retention. Why set `pipelines.reset.allowed = false` on it?",
+   "o": ["It makes the table read-only for all users", "It stops the table from receiving schema changes", "A full refresh would empty the table, and Kafka can no longer give back the older data", "It turns off checkpoints for the table"],
+   "c": 2,
+   "e": "A full refresh re-reads only what the source still holds. The property blocks a full refresh of that table, so its history survives a rebuild of the tables downstream."},
+  {"q": "You reset the checkpoint of one flow with `reset_checkpoint_selection` and a `modifiedAfter` start point one day before the gap. What must you plan for?",
+   "o": ["Rows from the overlap can be appended twice, so deduplicate downstream", "All other flows in the pipeline also start from scratch", "The table is emptied before the flow runs again", "The flow name changes, so the lineage breaks"],
+   "c": 0,
+   "e": "A checkpoint reset keeps the table's rows and reads again from the start point. Anything already loaded after that point comes in a second time."},
+  {"q": "In a plain Delta table, version 2 was a bad batch and version 3 a correct batch that came after it. What does `RESTORE TABLE t TO VERSION AS OF 1` do?",
+   "o": ["Removes only the rows of version 2", "Fails, because version 3 depends on version 2", "Deletes the history after version 1", "Removes the rows of version 2 and of version 3, as a new commit"],
+   "c": 3,
+   "e": "RESTORE brings back the whole table state of version 1 and records it as a new version. To keep version 3, delete only the rows that version 2 added, for example with a MERGE from `v2 EXCEPT v1`."},
+  {"q": "After a repair you compare `SELECT * FROM t EXCEPT SELECT * FROM t VERSION AS OF 0` and get 0 rows. Can you be sure there are no duplicate rows?",
+   "o": ["Yes, EXCEPT compares every row", "No: EXCEPT removes duplicates, so an exact copy of an existing row is not shown. Use EXCEPT ALL or a duplicate-key check", "Yes, Delta tables cannot hold duplicate rows", "No, because EXCEPT ignores NULL values"],
+   "c": 1,
+   "e": "EXCEPT is a set operation. A second copy of a correct row matches the original and disappears; EXCEPT ALL and `GROUP BY key HAVING count(*) > 1` catch it."}
+]
