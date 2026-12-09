@@ -1,0 +1,22 @@
+[
+  {"q": "When is `offsets/n` written?",
+   "o": ["After the rows are committed", "Before batch n runs: it records what the batch will read", "Only when the stream fails", "Once, when the stream is created"],
+   "c": 1,
+   "e": "The offsets file is a write-ahead record of the batch's input. The commit file comes after the rows are in the table."},
+  {"q": "A checkpoint has `offsets/0, 1` and `commits/0`. What does that mean?",
+   "o": ["Batch 1 is done", "Batch 1 failed and will be re-run first, with the same input", "Batch 1 was skipped on purpose", "The checkpoint is corrupt and must be deleted"],
+   "c": 1,
+   "e": "A batch without its commit did not finish. On restart the stream replays it from its offsets before planning a new one."},
+  {"q": "You add a new web file and run all three flows. Which checkpoints get a new batch?",
+   "o": ["All three", "Only web_flow's", "None: the files are read but no batch is written", "web_flow's and the table's"],
+   "c": 1,
+   "e": "Each flow has its own checkpoint and only writes a batch when it has something new to read."},
+  {"q": "Which function lists the files an Auto Loader checkpoint has discovered, with their commit time?",
+   "o": ["`read_files`", "`cloud_files_state`", "`DESCRIBE HISTORY`", "`table_changes`"],
+   "c": 1,
+   "e": "`cloud_files_state(<checkpoint path>)` (or `TABLE(<streaming table>)` for pipeline tables) reads Auto Loader's file index."},
+  {"q": "Why can you look inside this checkpoint but not inside a pipeline flow's checkpoint?",
+   "o": ["Pipeline checkpoints are encrypted with your key", "Pipeline checkpoints are internal to the pipeline; here we chose the location in our own volume", "Pipelines do not use checkpoints", "Volumes cannot store checkpoints"],
+   "c": 1,
+   "e": "In a pipeline the checkpoint locations are managed for you and not accessible. With your own stream you set `checkpointLocation`."}
+]

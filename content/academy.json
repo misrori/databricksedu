@@ -3,13 +3,15 @@
   "id": "data-engineering",
   "title": "Data Engineering",
   "icon": "🛠️",
-  "desc": "From the first ingested file to pipelines in production. Associate level: four courses of about four hours, for the Databricks Certified Data Engineer Associate exam. Advanced level: flows, multiplex, sinks, SCD Type 2 and resilient data quality, toward the Data Engineer Professional exam.",
+  "desc": "From the first ingested file to pipelines in production. Associate level: four courses of about four hours, for the Databricks Certified Data Engineer Associate exam. Advanced level: flows, multiplex, sinks, SCD Type 2 and resilient data quality, a multi-flow demo with failures and checkpoints, and data privacy, toward the Data Engineer Professional exam.",
   "courses": [
    "lakeflow-connect",
    "lakeflow-jobs",
    "declarative-pipelines",
    "devops-engineering",
-   "pipelines-in-depth"
+   "pipelines-in-depth",
+   "multi-flow-demo",
+   "data-privacy"
   ],
   "exam": "exam-data-engineer-associate",
   "storyboards": [
@@ -20,7 +22,8 @@
    "pipelines-storyboard",
    "streaming-storyboard",
    "devops-storyboard",
-   "optimization-storyboard"
+   "optimization-storyboard",
+   "privacy-storyboard"
   ],
   "levels": [
    {
@@ -40,9 +43,11 @@
     "id": "advanced",
     "title": "Advanced level",
     "icon": "🚀",
-    "desc": "For engineers who build pipelines already: many sources, event streams, exports, history and messy data. Toward the Databricks Certified Data Engineer Professional exam.",
+    "desc": "For engineers who build pipelines already: many sources, event streams, exports, history and messy data, then protecting personal data. Toward the Databricks Certified Data Engineer Professional exam.",
     "courses": [
-     "pipelines-in-depth"
+     "pipelines-in-depth",
+     "multi-flow-demo",
+     "data-privacy"
     ],
     "exam": "exam-data-engineer-professional"
    }

@@ -1,0 +1,17 @@
+[
+ {"q": "An analytics team must join orders to customers without ever seeing the real `customer_id`. Which stored value fits best?",
+  "o": ["`base64(aes_encrypt(CAST(customer_id AS STRING), key, 'GCM'))` in both tables", "`sha2(concat(CAST(customer_id AS STRING), secret('scope', 'pepper')), 256)` in both tables", "A column mask on `customer_id` that returns NULL", "A new `uuid()` computed in each table's CREATE statement"], "c": 1,
+  "e": "A peppered hash is deterministic, so the same customer gets the same key in every table and the join works. GCM ciphertext and separate uuid() calls differ every time, and a NULL mask removes the join key."},
+ {"q": "A table stores `sha2(email, 256)` with no salt or pepper. Why is that weak?",
+  "o": ["SHA-256 can be decrypted with the right key", "The hash is longer than the email, which wastes storage", "Anyone who can guess the email format can hash the guesses and match them, re-identifying people", "sha2 returns a different value on each run"], "c": 2,
+  "e": "Hashing is one-way, but guessable inputs (emails, phone numbers, ids) can be hashed by an attacker and compared. A secret pepper stops this, because the attacker cannot compute the same hashes."},
+ {"q": "You run `base64(aes_encrypt('242-23-9935', key, 'GCM'))` twice with the same 32-byte key. What do you get?",
+  "o": ["Two different strings, because GCM uses a fresh random IV each time", "The same string, because encryption is deterministic", "An error, because a 32-byte key is too long", "The same string as `sha2('242-23-9935', 256)`"], "c": 0,
+  "e": "GCM (the default mode) generates a new IV per call, so the ciphertext changes. That is why ciphertext is not a join key. 16, 24 and 32-byte keys are all valid."},
+ {"q": "Which statement about a token vault is right?",
+  "o": ["Tokens are derived from the value with a formula, so they can be recomputed without the vault", "Once data is tokenised it is anonymous and no longer personal data", "Tokens cannot be joined across tables", "The vault maps each value to a random token; only readers of the vault can get the real value back"], "c": 3,
+  "e": "Tokens are random (for example from uuid()), so there is no formula to reverse. Reversal is a join to the vault, which you protect with its own small set of readers. The tokenised data is still personal data."},
+ {"q": "Customer data is pseudonymised with a peppered hash, but `birth_year`, `postal_code` and `region` are kept. Every combination of the three appears exactly once. What should you do?",
+  "o": ["Nothing: the hash already made the data anonymous", "Encrypt the hash a second time", "Generalise the quasi-identifiers (for example birth decade and region) until no group has a single person", "Drop the pepper so the hash is simpler"], "c": 2,
+  "e": "Quasi-identifiers that single out a person allow re-identification by linking to outside data, whatever happened to the id. Generalising them (decades, regions, postal prefixes) closes that route."}
+]

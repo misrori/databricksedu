@@ -22,7 +22,7 @@ slides and **interactive simulators**, hands-on labs on data generated for you, 
 
 | Track | Courses |
 |---|---|
-| 🛠️ Data Engineering | **Associate level:** Data Ingestion with Lakeflow Connect · Deploy Workloads with Lakeflow Jobs · Build Data Pipelines with Lakeflow Spark Declarative Pipelines · DevOps Engineering for Data Engineers. **Advanced level:** Declarative Pipelines in Depth: Flows, Multiplex, Sinks and SCD Type 2 |
+| 🛠️ Data Engineering | **Associate level:** Data Ingestion with Lakeflow Connect · Deploy Workloads with Lakeflow Jobs · Build Data Pipelines with Lakeflow Spark Declarative Pipelines · DevOps Engineering for Data Engineers. **Advanced level:** Declarative Pipelines in Depth: Flows, Multiplex, Sinks and SCD Type 2 · Multi-flow Pipeline Demo (flows, expectations, failures and checkpoints) · Data Privacy on Databricks |
 | 🤖 Machine Learning | Data Preparation for Machine Learning · Machine Learning with MLflow and Unity Catalog |
 | ✨ Generative AI | Generative AI Foundations · RAG, Agents and Evaluation |
 
@@ -48,7 +48,7 @@ visible setup cell: `CATALOG`, `SCHEMA`, `VOLUME`, then `classroom.connect(...)`
 
 | Track | Examples |
 |---|---|
-| 🛠️ Data Engineering | Lakehouse architecture, Parquet files, Medallion architecture, Delta Lake features, Anatomy of a Delta table, the transaction log, ACID transactions, Iceberg compatibility (UniForm), deletion vectors, MERGE, Change Data Feed, Spark joins and shuffles, Auto Loader, Structured Streaming, Declarative Pipelines, flows and multiplex, sinks, advanced expectations, Lakeflow Jobs, Bundles and CI/CD |
+| 🛠️ Data Engineering | Lakehouse architecture, Parquet files, Medallion architecture, Delta Lake features, Anatomy of a Delta table, the transaction log, ACID transactions, Iceberg compatibility (UniForm), deletion vectors, MERGE, Change Data Feed, Spark joins and shuffles, Auto Loader, Structured Streaming, Declarative Pipelines, flows and multiplex, sinks, advanced expectations, Lakeflow Jobs, Bundles and CI/CD, pipeline recovery, release rollback, high availability and disaster recovery |
 | 🔥 Apache Spark Programming | Driver, workers, shuffle and the DAG, reading and writing DataFrames, DataFrame ETL, aggregation, joins and set operations, window functions, complex types, Python UDFs, streaming triggers, output modes, windows, joins and monitoring, real-time mode, the Spark UI, Spark with Delta Lake, optimizing Spark code |
 | 🤖 Machine Learning | ML lifecycle, MLflow tracking, feature engineering, tuning, models in Unity Catalog, serving, monitoring |
 | ✨ Generative AI | How LLMs work, prompting, embeddings and Vector Search, chunking, RAG, agents, evaluation, AI Functions |
@@ -80,7 +80,7 @@ databricksedu.install_course("lakeflow-jobs")  # a whole course with its Classro
 
 Everything is also published as a website: **https://misrori.github.io/databricksedu/**. It has the same app
 (slides, notes, quizzes), the hand-made extras (the Delta Lake storyboard with ACID, data layout (partitioning, Z-ORDER, liquid clustering), Iceberg and open sharing frames, a
-storage path decoder and a Delta table simulator, the Spark optimization storyboard, the Governance storyboard with six SQL labs, the Data preparation storyboard with a prep lab, the Lakeflow storyboard (Connect, Spark Declarative Pipelines, Jobs), the Streaming storyboard with a stream lab, the Pipelines storyboard, the Databricks story, a broadcast
+storage path decoder and a Delta table simulator, the Spark optimization storyboard, the Governance storyboard with six SQL labs, the Data preparation storyboard with a prep lab, the Lakeflow storyboard (Connect, Spark Declarative Pipelines, Jobs), the Streaming storyboard with a stream lab, the Pipelines storyboard, the Data privacy storyboard, the Databricks story, a broadcast
 hash join animation, an OPTIMIZE & VACUUM deck) and the Markdown of every module under `markdown/<module id>.md`. The website is rebuilt from `main` by
 `.github/workflows/pages.yml` (`python tools/build.py && python tools/site.py`).
 

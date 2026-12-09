@@ -1,0 +1,22 @@
+[
+  {"q": "Update 2: new files arrived for web and store only. What does `app_flow` read?",
+   "o": ["All app files again", "Nothing: its checkpoint says every app file was read", "Only the newest app file", "It is skipped and marked FAILED"],
+   "c": 1,
+   "e": "Each flow has its own checkpoint. With no new file in its folder, the app flow reads 0 rows."},
+  {"q": "24 app rows break a silver rule with `ON VIOLATION DROP ROW`. Where are they?",
+   "o": ["Lost everywhere", "In silver, flagged", "Left out of silver, counted in the event log, still in bronze", "In a quarantine table created automatically"],
+   "c": 2,
+   "e": "DROP ROW leaves the row out of that table and records the count. Bronze, upstream, still holds it."},
+  {"q": "In one triggered update, `store_flow` fails on a FAIL UPDATE rule while `web_flow` reads 500 good rows into the same table. What is in bronze afterwards?",
+   "o": ["Nothing from this update: the whole update rolls back", "The 500 web rows; none of the store batch", "The web rows and the store rows that passed the rule", "Only the store rows before the bad one"],
+   "c": 1,
+   "e": "In a triggered pipeline one failing flow does not fail the other parallel flows. The failing flow's batch is rolled back as a whole."},
+  {"q": "After the failure, the store system drops a corrected file next to the bad one. You rerun. What happens?",
+   "o": ["The update succeeds and skips the bad file", "It fails again: the flow replays the same batch, with the bad file, before any new one", "Only the corrected file is read", "The pipeline deletes the bad file"],
+   "c": 1,
+   "e": "The failed batch's offsets are already in the checkpoint. A failed batch must complete first; the new file waits for the next batch."},
+  {"q": "Which fix do the docs prescribe for a flow stopped by an expectation violation?",
+   "o": ["Overwrite the bad file in place", "Delete the bad file", "Fix the pipeline code to handle the invalid data (for example DROP ROW or a quarantine), then rerun", "Rename the flow"],
+   "c": 2,
+   "e": "The expectations docs: fix the pipeline code before re-running. Overwriting gives no guarantee which version is read, deleting breaks the replay, renaming re-reads everything."}
+]

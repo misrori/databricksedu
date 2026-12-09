@@ -1,0 +1,45 @@
+{
+ "title": "Data Privacy on Databricks: Classify, Protect, De-identify and Erase",
+ "short": "Data Privacy",
+ "icon": "🔏",
+ "level": "Advanced",
+ "track": "data-engineering",
+ "hours": 4,
+ "summary": "Handle personal data like an engineer: find and tag it, hide it per reader with dynamic views, row filters, column masks and ABAC policies, de-identify it with masking, hashing, tokens and encryption, erase a person for real, and prove every step with system tables.",
+ "about": "Privacy laws such as GDPR and CCPA say *what* you owe the people in your data. This course is about *how* you deliver it on Databricks, as data engineering work you can test.\n\nYou follow one lifecycle: **identify** personal data (classification and tags), **protect** it (dynamic views, row filters, column masks, ABAC policies, then masking, hashing, tokenization and encryption), **manage** it (a right-to-erasure request that really removes a person, including old file versions and downstream tables), and **verify** it (audit logs, lineage and tags as evidence). Every control is switched on and off on your own user, so you see the data, then you don't, then you do again.\n\nThe data is synthetic: an HR table with emails, national ids and salaries, and a retail customer table with birth years and postal codes. Two labs make you protect a table and fulfil an erasure request yourself.\n\nFor data engineers who know Unity Catalog basics and Delta Lake. It goes toward the Databricks Certified Data Engineer Professional exam. The course is not legal advice.",
+ "outcomes": [
+  "Tell privacy apart from security, governance and compliance, and turn GDPR and CCPA principles into engineering requirements",
+  "Find personal data with profiling and Data Classification, and record it with column tags and governed tags",
+  "Compare dynamic views, row filters, column masks and ABAC policies, and pick the right one for a rule",
+  "Attach and remove row filters, column masks and ABAC policies, and predict what each reader sees",
+  "Generalize quasi-identifiers and measure how unique the remaining rows are",
+  "Choose between masking, hashing with a secret, tokenization and encryption, and know which results are still personal data",
+  "Erase a person from Delta tables for real: DELETE, deletion vectors, REORG TABLE ... APPLY (PURGE), VACUUM and downstream propagation with Change Data Feed",
+  "Prove what happened with the audit log, lineage system tables and information_schema tags"
+ ],
+ "prerequisites": [
+  "Unity Catalog basics: catalogs, schemas, grants and groups",
+  "Comfortable with SQL; able to read short Python",
+  "Delta Lake basics: versions, time travel and DESCRIBE HISTORY"
+ ],
+ "setup": {
+  "schema": "dbxedu_privacy",
+  "volume": "landing",
+  "datasets": ["hr", "retail"],
+  "notes": "Everything this course needs lives in **one schema**. The data is synthetic and made with a fixed seed, so your numbers match the lessons. Every email ends in `@example.com`.\n\n**🧑‍💼 HR data (`hr`)**: the main table for access control.\n\n- `departments` (8 rows): two departments in each of Hungary (HU), Germany (DE), the United Kingdom (GB) and Spain (ES).\n- `employees` (300 rows): `full_name`, `email`, `national_id` (formatted like `242-23-9935`), `salary`, `country`, `hired_on` and `manager_id`. These are the direct identifiers and confidential values the lessons find, tag, mask and filter.\n\n**🛒 Retail data (`retail`)**: the customer table for the labs.\n\n- `dim_customer` (500 rows): `customer_name`, `email`, `region`, `segment`, `birth_year` and a four-digit `postal_code`. Birth year and postal code are **quasi-identifiers**: together they single out every one of the 500 customers.\n- `dim_product` (40 rows) and `fact_orders` (60,000 rows): orders that point to customers, so an erasure request has downstream rows to deal with.\n\n**What the lessons create**\n\nEvery lesson works on its own copies, named with the prefix `dp_` (for example `dp_ac_staff` in the access-control demo and `dp_lab_customers` in the first lab), and uses `CREATE OR REPLACE` or `DROP ... IF EXISTS`, so you can run a notebook again. The setup tables are never changed.\n\n**Groups and admin-only steps**\n\nThe lessons check membership of made-up groups such as `dp_hr_admins`. You are not in them, so a rule that \"hides the data from everyone outside `dp_hr_admins`\" hides it **from you**: that is how you see each control work on your own user. Creating governed tags, groups and reading system tables needs an account admin; those cells are display-only or wrapped so they explain what is missing instead of failing."
+ },
+ "items": [
+  "010-dp-privacy-foundations",
+  "020-dp-discover-classify",
+  "030-dp-access-controls",
+  "040-dp-access-controls-demo",
+  "050-dp-lab-protect-pii",
+  "060-dp-deidentification",
+  "070-dp-right-to-erasure",
+  "080-dp-privacy-evidence",
+  "090-dp-lab-erasure",
+  "990-dp-final-exam"
+ ],
+ "storyboards": ["privacy-storyboard", "governance-storyboard"],
+ "exam": "exam-data-engineer-professional"
+}

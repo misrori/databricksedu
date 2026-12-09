@@ -1,0 +1,17 @@
+[
+ {"q": "An auditor asks which tables received a copy of the `email` column of `customers`. Which source answers this directly?",
+  "o": ["`system.access.column_lineage`, filtered on the source table and `source_column_name = 'email'`", "`information_schema.column_tags`", "`DESCRIBE HISTORY customers`", "`system.billing.usage`"], "c": 0,
+  "e": "Column lineage records which source columns fed which target columns. Tags only show what someone labelled, and copies are not tagged automatically."},
+ {"q": "You need to know who read the table `main.hr.employees` yesterday. Which query is the best start?",
+  "o": ["`SELECT * FROM system.query.history WHERE statement_text LIKE '%employees%'`", "`SELECT * FROM system.access.audit WHERE event_date = date_sub(current_date(), 1) AND action_name = 'generateTemporaryTableCredential' AND request_params['table_full_name'] = 'main.hr.employees'`", "`DESCRIBE HISTORY main.hr.employees`", "`SELECT * FROM main.information_schema.table_privileges`"], "c": 1,
+  "e": "Unity Catalog logs a generateTemporaryTableCredential event whenever a credential is issued to read or write a table, with the table name in request_params. Table history only lists writes, query text is usually redacted, and table_privileges lists grants, not accesses."},
+ {"q": "A data engineer copies the tagged column `customers.email` into a new table with `CREATE TABLE contacts AS SELECT customer_id, email FROM customers`. What happens to the tag?",
+  "o": ["The new column inherits the tag automatically", "The CREATE fails because the column is tagged", "The new column is untagged until someone tags it; lineage shows where it came from", "The tag moves from the source to the new table"], "c": 2,
+  "e": "Tags belong to the column they were set on. Lineage records the copy, which is how you find untagged copies of personal data."},
+ {"q": "A user without special groups queries `system.query.history` and sees `<REDACTED>` in `statement_text`. Why?",
+  "o": ["The query failed", "The statement used a secret", "System tables do not store SQL text", "Statement text is visible only to account admins and members of the `databricks_pii_access` group"], "c": 3,
+  "e": "Query text can contain personal data in literals, so it is redacted by default. The other columns (statement_id, executed_by, times) are still readable."},
+ {"q": "Which statement about audit evidence is right?",
+  "o": ["The audit log records which rows each user saw", "The audit log records access to the table; row filters and masks decided which rows and values the user saw", "The audit log is kept forever and cannot be configured", "Every workspace user can read `system.access.audit` by default"], "c": 1,
+  "e": "Audit events record actions on objects, not result rows. System tables need explicit grants, and their retention is 395 days by default, configurable by an account admin."}
+]

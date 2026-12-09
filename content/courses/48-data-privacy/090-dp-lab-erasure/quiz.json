@@ -1,0 +1,17 @@
+[
+ {"q": "Why should an erasure register store a pseudonymous `subject_key` instead of the customer's email?",
+  "o": ["Emails are too long for a STRING column", "The register is kept as evidence long after the erasure; storing the email would keep the very data you erased", "MERGE cannot match on email addresses", "Unity Catalog forbids emails in tables"], "c": 1,
+  "e": "The register must outlive the request, so it should not contain the personal data being erased. A key resolved through a restricted lookup keeps the record useful without identifying the person."},
+ {"q": "Your erasure job runs `MERGE INTO requests ... WHEN NOT MATCHED THEN INSERT` and `DELETE FROM customers WHERE customer_id IN (...)`. The job is accidentally run twice. What happens on the second run?",
+  "o": ["The register gets a duplicate row and the DELETE fails", "Both statements fail because the data has changed", "The register still has one row and the DELETE affects 0 rows: the job is idempotent", "The DELETE restores the deleted rows"], "c": 2,
+  "e": "MERGE keyed on request_id inserts only when no row matches, and a DELETE that finds nothing is a no-op. Idempotent steps make an erasure job safe to retry."},
+ {"q": "After deleting a customer in bronze and propagating to silver, the gold table `region_sales` (no customer columns) still shows the old totals. What is right?",
+  "o": ["Rebuild or refresh the gold table: its numbers still include the deleted person", "Nothing: a table without identifiers is never in scope", "Run VACUUM on the gold table", "Delete the region the customer belonged to"], "c": 0,
+  "e": "An aggregate can still reflect a person, especially in small groups. Recomputing it (or refreshing a materialized view) removes their contribution."},
+ {"q": "All current counts for the subject are 0 and `REORG TABLE ... APPLY (PURGE)` ran on every table today. When may the request be marked `completed`?",
+  "o": ["Now, because REORG physically removed all data", "Never, because Delta keeps every version forever", "As soon as the gold table is rebuilt", "After VACUUM has run past the retention window and old versions with the subject can no longer be read"], "c": 3,
+  "e": "REORG rewrites the current files but old files stay for time travel until VACUUM deletes them, by default only when they are older than 7 days. Check that VERSION AS OF the old version fails before closing."},
+ {"q": "Which approach finds a forgotten copy of customer emails, such as a marketing export table, most reliably?",
+  "o": ["Ask the team that built the pipeline", "Column lineage of the source email column, plus a search of information_schema.columns for personal column names", "Search the notebook folder for the word email", "Look at the tags on the export table"], "c": 1,
+  "e": "Lineage follows the data wherever Unity Catalog saw it go, and information_schema lists columns by name. Copies do not inherit tags, so tags alone miss them."}
+]

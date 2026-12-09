@@ -1,0 +1,17 @@
+[
+ {"q": "`dp_ac_staff` has 8 rows (3 in HU). You attach `dp_ac_hu_only` (`is_account_group_member('dp_hr_admins') OR emp_country = 'HU'`) with `SET ROW FILTER ... ON (country)`. You own the table and are not in `dp_hr_admins`. How many rows does `SELECT count(*) FROM dp_ac_staff` return for you?",
+  "o": ["8, because owners are exempt", "3", "0, because the group does not exist", "An error"], "c": 1,
+  "e": "Row filters apply to every reader, the owner included. The group check is FALSE for you, so only the HU rows pass."},
+ {"q": "With the national_id mask attached, you run `SELECT count(*) FROM dp_ac_staff WHERE national_id = '242-23-9935'`. Anna Novak's real id is `242-23-9935`. What is the result, and why?",
+  "o": ["1, because WHERE runs on the stored value", "0, because the mask replaces the value before your WHERE is evaluated", "An error: masked columns cannot be filtered", "8, because masks disable filters"], "c": 1,
+  "e": "The mask is applied as each row is read. Your predicate compares `***-**-9935` with the real id, so nothing matches."},
+ {"q": "After the dynamic view `dp_ac_staff_v` hides salaries, `SELECT count(salary) FROM dp_ac_staff` still returns 8 for you. What does this show?",
+  "o": ["The view is broken", "A dynamic view protects only the people who read through it; the base table has no rule", "Owners always bypass views", "The mask was not refreshed"], "c": 1,
+  "e": "The rules are in the view's SQL. Anyone with SELECT on the base table bypasses them. Grant readers the view only, or move the rule onto the table."},
+ {"q": "Why does the demo start with `DROP TABLE IF EXISTS dp_ac_staff` instead of `CREATE OR REPLACE TABLE`?",
+  "o": ["CREATE OR REPLACE TABLE is not allowed on serverless", "CREATE OR REPLACE TABLE keeps an existing row filter or mask, so a re-run could start filtered", "DROP TABLE is faster", "To delete the ABAC policy"], "c": 1,
+  "e": "Replacing a table keeps table-level filters and masks attached. Dropping it first guarantees that step 1 shows all 8 real rows."},
+ {"q": "You own your schema and the mask function. Which extra thing must exist before `CREATE POLICY ... MATCH COLUMNS has_tag_value('pii', 'email')` can mask `dp_ac_staff.email`?",
+  "o": ["A SQL warehouse", "A governed tag `pii` with the allowed value `email`, set on the column by someone with ASSIGN on the tag", "MODIFY on the table", "A dynamic view over the table"], "c": 1,
+  "e": "ABAC policies match governed tags only. An account admin defines the tag and its allowed values; assigning it needs ASSIGN on the tag plus ownership of (or APPLY TAG on) the table."}
+]

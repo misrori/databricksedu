@@ -125,8 +125,8 @@
       '<button class="go" data-a="slides">▶ Start</button><button data-a="doc">📖 Read</button><button data-a="save">💾 Save</button></div></div>';
   }
   // ---------------------------------------------------------------- academy views
-  var KIND = { lesson: ['📖', 'Lesson'], demo: ['🧪', 'Demo'], lab: ['✍️', 'Lab'], exam: ['🎓', 'Exam prep'] };
-  function hours(c) { var h = c.hours || Math.round(c.minutes / 6) / 10; return '~' + h + ' h'; }
+  var KIND = { lesson: ['📖', 'Lesson'], demo: ['🧪', 'Demo'], lab: ['✍️', 'Lab'], exam: ['🎓', 'Exam prep'], setup: ['🏫', 'Setup'] };
+  function hours(c) { var h = c.hours || Math.round(c.minutes / 6) / 10; return h < 1 ? '~' + Math.round(h * 60) + ' min' : '~' + h + ' h'; }
   function tabsHtml() {
     var t = [['academy', '🎓 Academy'], ['library', '📚 Module library'], ['storyboards', '🗺️ Storyboards'], ['exams', '🎯 Exam prep']];
     if (!(D.tracks || []).length) t = t.filter(function (x) { return x[0] !== 'academy'; });

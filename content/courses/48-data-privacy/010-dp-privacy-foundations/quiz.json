@@ -1,0 +1,17 @@
+[
+ {"q": "A gold table is readable only by the analytics group, is encrypted at rest, and contains customer emails that the analysts never use. Which privacy principle does it break most clearly?",
+  "o": ["Integrity and confidentiality", "Data minimisation", "Accuracy", "None: the table is secured"], "c": 1,
+  "e": "Security is in place, but the table keeps personal data the purpose does not need. Minimisation says to drop or generalize such columns."},
+ {"q": "You replace every customer email with `sha2(email, 256)` and keep a lookup table from hash to email. How does GDPR treat the result?",
+  "o": ["Anonymous data: GDPR no longer applies", "Pseudonymous data: still personal data", "Encrypted data: exempt from erasure", "Aggregated data"], "c": 1,
+  "e": "Whoever holds the lookup (or can hash a known email) can link the value back to a person. That is pseudonymization, so masks, grants and erasure still apply."},
+ {"q": "In `dim_customer` no customer is unique on `birth_year` alone, but all 500 are unique on `birth_year` and `postal_code` together. What are these two columns?",
+  "o": ["Direct identifiers", "Quasi-identifiers", "Analytical columns that need no protection", "Primary keys"], "c": 1,
+  "e": "Each column is harmless alone, but the combination singles people out. Quasi-identifiers need generalization, not only direct identifiers."},
+ {"q": "A customer asks to be deleted. Which technical question comes first, before any DELETE statement?",
+  "o": ["Which cluster size is needed", "Where does this person's data live, including downstream copies", "How to encrypt the table", "Which certification covers the table"], "c": 1,
+  "e": "Every right (access, correction, erasure, objection) depends on knowing where the person's data is. That is the identify phase, helped by tags and lineage."},
+ {"q": "Your manager says: \"Databricks is SOC 2 and ISO 27001 certified, so our customer tables are GDPR compliant.\" What is wrong with this?",
+  "o": ["Nothing: platform certifications cover customer tables", "SOC 2 only applies to Azure", "The certifications cover the platform; finding, protecting and deleting personal data in your tables is still your job", "GDPR does not apply to tables"], "c": 2,
+  "e": "Certifications describe the provider's controls. Whether your tables mask, minimise and erase personal data correctly is your responsibility, and you prove it with your own evidence."}
+]

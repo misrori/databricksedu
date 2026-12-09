@@ -1,0 +1,25 @@
+{
+ "title": "Multi-flow Pipeline Demo: Flows, Expectations, Failures and Checkpoints",
+ "short": "Multi-flow demo",
+ "icon": "🔀",
+ "level": "Advanced",
+ "track": "data-engineering",
+ "hours": 0.25,
+ "overview": false,
+ "summary": "A short, complete demo in three notebooks: a pipeline with one flow per source loads new data, drops bad rows, lets one source fail, and gets unstuck; then the same flows run by hand so you can open their checkpoints.",
+ "about": "A 10-15 minute demo for the **multi-flow pattern** of Lakeflow Spark Declarative Pipelines. **00 - Classroom Setup** asks for your catalog, creates a bronze, a silver and a gold schema, a landing volume with three sources (web, app, store), the data generators and the pipeline. **01** runs the pipeline update by update: new files, rows that break a quality rule, a file that stops one flow, and the fix. **02** opens the checkpoints.\n\nBuilt on the **Declarative Pipelines in Depth** course: watch it before or after the flows lessons there.",
+ "outcomes": [
+  "Explain why each flow reads only its own new files, and show it in the event log",
+  "Tell DROP ROW from FAIL UPDATE, and see what each does to the data and the update",
+  "Explain what happens to the other flows, and to the data, when one flow fails",
+  "Get a failed flow running again the documented way, and say why a new good file does not help",
+  "Read a streaming checkpoint: metadata, offsets, commits and the Auto Loader file index"
+ ],
+ "prerequisites": [
+  "A catalog where you may create schemas and volumes, and permission to create a serverless pipeline",
+  "Streaming tables, materialized views and expectations at the level of the associate pipelines course"
+ ],
+ "items": ["000-mfd-setup", "010-mfd-pipeline-demo", "020-mfd-checkpoints"],
+ "storyboards": ["pipelines-storyboard", "streaming-storyboard"],
+ "exam": "exam-data-engineer-professional"
+}

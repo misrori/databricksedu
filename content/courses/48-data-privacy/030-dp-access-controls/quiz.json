@@ -1,0 +1,17 @@
+[
+ {"q": "Salaries are hidden by a dynamic view `employees_v`. A pipeline engineer was granted `SELECT` on the base table `employees`. What does the engineer see when querying `employees`?",
+  "o": ["NULL salaries, because the view's rules apply to the table", "Every salary: the view's rules only apply to people who read through the view", "An error, because a dynamic view locks its base table", "Only the rows of their own department"], "c": 1,
+  "e": "A dynamic view protects only its readers. Anyone with a grant on the base table bypasses it. Row filters, masks and ABAC policies sit on the table and have no such side door."},
+ {"q": "You own a table and attach a column mask that returns the real value only to members of `hr_admins`. You are not in `hr_admins`. What do you see?",
+  "o": ["The real values, because owners are exempt", "The masked values, like any other reader outside the group", "Nothing: the query fails for owners", "The real values, but only in SQL warehouses"], "c": 1,
+  "e": "Masks and filters apply to every reader, the owner included. Only the function's logic (or a policy's EXCEPT) decides who sees the original."},
+ {"q": "Which statement about the identity functions inside a row filter function is true?",
+  "o": ["They return the function owner, because filters run with definer's rights", "They return the person running the query, even though the rest of the function runs with the owner's rights", "They always return NULL inside a filter", "They only work in dynamic views"], "c": 1,
+  "e": "Filters and masks run with definer's rights (so a mapping table needs no grant for the reader), but `current_user()` and `is_account_group_member()` are evaluated for the invoker."},
+ {"q": "An ABAC policy already masks every column tagged `pii = email` in a schema. A table owner adds `ALTER TABLE t ALTER COLUMN email SET MASK my_mask`. What happens when an analyst queries `t`?",
+  "o": ["The table mask wins because it is closer to the data", "The policy mask wins", "Both masks are applied one after the other", "The query fails because two different masks resolve for the same column"], "c": 3,
+  "e": "Only one distinct mask may resolve per column and user. An ABAC mask plus a different table-level mask blocks the query instead of guessing."},
+ {"q": "The same masking rule must cover every current and future table in a catalog, and new tables must be protected the moment a column is tagged. Which tool fits?",
+  "o": ["A dynamic view per table", "A column mask on each table", "An ABAC column mask policy on the catalog that matches a governed tag", "A row filter on the catalog"], "c": 2,
+  "e": "ABAC policies are attached high in the hierarchy and match columns by governed tag, so a newly tagged column is masked without anyone touching the table."}
+]

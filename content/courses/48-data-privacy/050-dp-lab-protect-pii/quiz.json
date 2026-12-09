@@ -1,0 +1,17 @@
+[
+ {"q": "After masking `customer_name` and `email` in `dp_lab_customers`, how many of the 500 customers are still unique on `(birth_year, postal_code)` for a reader outside `dp_crm_admins`?",
+  "o": ["0", "215", "500", "54"], "c": 2,
+  "e": "Masking the direct identifiers does not touch the quasi-identifiers. Every customer is still alone on birth year and postal code until those are generalized."},
+ {"q": "You want a mask on the `INT` column `birth_year` that shows the decade. Which function body is right?",
+  "o": ["`RETURN concat(left(CAST(birth_year AS STRING), 3), '0s')`", "`RETURN CAST(floor(birth_year / 10) * 10 AS INT)` (with the admin exception)", "`RETURN NULL` for everyone", "`RETURN birth_year % 10`"], "c": 1,
+  "e": "A mask must return the column's type (or one castable to it). Rounding down to the decade keeps an INT, so age-band analysis still works."},
+ {"q": "Over all 500 customers the generalized table has k = 3. After the EMEA row filter, the check cell reports k = 1. Why?",
+  "o": ["The row filter undid the masks", "k is measured on the rows actually released; with only 215 rows, some (decade, postal area) groups contain one customer", "Row filters always set k to 1", "The masks do not apply to filtered tables"], "c": 1,
+  "e": "Re-identification risk depends on the data a reader can see. A smaller release has smaller groups, so k must be checked again after every filter, join or new column."},
+ {"q": "Which query proves that `dp_lab_customers` has exactly one row filter attached?",
+  "o": ["`SELECT count(*) FROM information_schema.row_filters WHERE schema_name = current_schema() AND table_name = 'dp_lab_customers'`", "`DESCRIBE HISTORY dp_lab_customers`", "`SELECT count(*) FROM dp_lab_customers`", "`SHOW GRANTS ON TABLE dp_lab_customers`"], "c": 0,
+  "e": "`information_schema.row_filters` has one row per filtered table (and `column_masks` one per masked column), which makes it good evidence for an audit."},
+ {"q": "An admin later creates an ABAC policy that masks every column tagged `pii = direct` in the schema, while your table-level mask on `email` is still attached and the column carries that governed tag. What happens to queries on `email`?",
+  "o": ["The policy silently replaces your mask", "Your mask wins because it was first", "They fail, because two different masks resolve for the same column", "Both masks run in sequence"], "c": 2,
+  "e": "Only one distinct mask may resolve per column and reader. Drop the table-level masks before moving the rule into a policy."}
+]

@@ -206,7 +206,7 @@ body:has(#dbe.page){overflow:hidden}
 .srow:hover{border-color:var(--accent);transform:translateX(3px)}
 .srow.setup{cursor:default;background:#F8FAFC}.srow.setup:hover{transform:none;border-color:var(--line)}
 .srow .sn{font-weight:900;color:#CBD5E1;font-size:18px}.srow .sk{font-size:12px;font-weight:700;color:#475569;background:#F1F5F9;border-radius:999px;padding:3px 8px;text-align:center;white-space:nowrap}
-.srow.k-lab .sk{background:#EDE9FE;color:#5B21B6}.srow.k-exam .sk{background:#FFEDD5;color:#9A3412}.srow.k-demo .sk{background:#E0F2FE;color:#075985}
+.srow.k-lab .sk{background:#EDE9FE;color:#5B21B6}.srow.k-exam .sk{background:#FFEDD5;color:#9A3412}.srow.k-demo .sk{background:#E0F2FE;color:#075985}.srow.k-setup .sk{background:#DCFCE7;color:#166534}
 .srow .st b{display:block;color:var(--navy);font-size:14.5px}.srow .st small{display:block;color:#64748b;font-size:12.5px;line-height:1.4;margin-top:2px}
 .srow .sm{font-size:12px;color:#64748b;text-align:right}.srow .sa{display:flex;gap:4px;justify-content:flex-end}
 .srow .sa button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;font-size:13px}.srow .sa button:hover{border-color:var(--accent)}

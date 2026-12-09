@@ -194,14 +194,27 @@ def test_courses_build_into_notebooks():
         folder, files = workspace.course_files(c, catalog="main")
         names = [r for r, k, t in files]
         assert "%s/00 - Classroom Setup" % folder in names and not any("Includes" in n for n in names)
-        assert "%s/00 - Course Overview" % folder in names
-        overview = dict((r, t) for r, k, t in files)["%s/00 - Course Overview" % folder]
+        own = c.get("own_setup")
+        if c.get("overview", True):
+            assert "%s/00 - Course Overview" % folder in names
+            overview = dict((r, t) for r, k, t in files)["%s/00 - Course Overview" % folder]
+        else:
+            assert own and "%s/00 - Course Overview" % folder not in names
+            overview = None
         for rel, kind, text in files:
             if kind != "notebook" or rel.endswith("/00 - Course Overview"):
                 continue
             name = rel.rsplit("/", 1)[-1]
-            if name != "00 - Classroom Setup":
+            if overview is not None and name != "00 - Classroom Setup":
                 assert _html.escape(name) in overview, rel             # every notebook is listed in the overview
+            if own:
+                # a hand-written Classroom Setup; every other notebook loads it with %run, and nothing else
+                if name == "00 - Classroom Setup":
+                    assert "%pip install" not in text and not re.search(r"^(# MAGIC )?%run\b", text, re.M), rel
+                else:
+                    assert re.findall(r"^# MAGIC %run (.*)$", text, re.M) == ['"./00 - Classroom Setup"'], rel
+                    assert text.index("%pip install") < text.index('%run "./00 - Classroom Setup"'), rel
+                continue
             if name == "00 - Classroom Setup":
                 assert "classroom.connect(CATALOG, SCHEMA, VOLUME" in text, rel     # the only place data is made
             else:

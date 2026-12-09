@@ -1,5 +1,5 @@
 /* Pipelines storyboard: the story scenes.
-   Flow = query + target → multi-flow vs UNION → the flow name is the checkpoint → streaming table vs materialized view
+   Flow = query + target → multi-flow vs UNION → the flow name is the checkpoint → inside a checkpoint → streaming table vs materialized view
    → multiplex → sinks and Iceberg reads → expectations on a multi-flow target → NULL-tolerant rules and schema drift
    → quarantine → AUTO CDC SCD 1 vs 2 → which pattern when. One small simulator per frame. */
 (function () {
@@ -155,7 +155,7 @@
         el.appendChild(h(title('Why the course prefers <em>multi-flow</em>') + '<table class="tbl"><tr><th></th><th>❌ UNION in one query</th><th>✅ one flow per source</th></tr>' +
           '<tr><td>Checkpoints</td><td>one, shared</td><td>one per flow</td></tr><tr><td>Add a source</td><td>query changes → full refresh</td><td>add a flow; only it backfills</td></tr>' +
           '<tr><td>One source fails</td><td>the whole update fails</td><td>only that flow stops</td></tr><tr><td>Monitoring</td><td>one set of numbers</td><td>rows and errors per source</td></tr></table>' +
-          '<div class="callout sk thin">Expectations are written on the <b>target table</b>, not on a flow. Every flow that writes into <span class="mono">orders_bronze</span> is checked by the same rules (frame 7).</div>'));
+          '<div class="callout sk thin">Expectations are written on the <b>target table</b>, not on a flow. Every flow that writes into <span class="mono">orders_bronze</span> is checked by the same rules (frame 8).</div>'));
       },
       function (el, api) {
         ask(api, { id: 'multiflow', q: 'A fourth subsidiary joins next month. Your bronze table is loaded with one flow per subsidiary. What do you do?',
@@ -211,6 +211,151 @@
         ask(api, { id: 'rename', q: 'You rename <span class="mono">store_a_flow</span> to <span class="mono">store_a_orders</span> in an incremental pipeline and run an update. The target is an append-only streaming table. What happens?',
           options: ['Nothing: the pipeline knows it is the same query', 'The new flow starts with an empty checkpoint and re-reads the whole source, so the rows are appended a second time', 'The update fails until you full refresh', 'The old rows are replaced'],
           correct: 1, why: 'A flow is identified by its name, and so is its checkpoint. A renamed flow is a new flow: it processes all source data again.' })(el);
+      }
+    ]
+  });
+
+  // ════════════════════════════════════════════════════════════════ 3b ── inside a checkpoint
+  var CKSRC = [['web', '🌐'], ['app', '📱'], ['store', '🏪']], CKID = { web: '3f2a…', app: '91c4…', store: 'c07e…' }, CKD = 750;
+  SC.push({
+    id: 'checkpoint', icon: '🗂️', title: 'Inside a checkpoint', sub: 'offsets before, commits after: what a failed batch leaves behind, and why a good file cannot skip a bad one.',
+    thumb: '<div class="th-col"><div class="th-row"><span class="d">offsets/3</span><span class="r">commits/3 ✗</span></div><div class="th-row"><span class="c">commits/2 ✓</span></div></div>',
+    steps: [
+      function (el) {
+        el.appendChild(h(title('What a flow keeps in its <em>checkpoint</em>', 'Three sources, one append flow each, one bronze table. Every flow has its own checkpoint folder.') +
+          '<div class="cols"><div><div class="cpdir">' +
+          '<span class="d">checkpoint/web_flow/</span><br>' +
+          '&nbsp;&nbsp;📄 metadata <span class="small">the stream id, written once</span><br>' +
+          '&nbsp;&nbsp;📁 offsets/ 0, 1, … <span class="small">written <b>before</b> a batch runs: what it will read</span><br>' +
+          '&nbsp;&nbsp;📁 commits/ 0, 1, … <span class="small">written <b>after</b> the batch\'s rows are committed</span><br>' +
+          '&nbsp;&nbsp;📁 sources/0/ <span class="small">Auto Loader\'s index of discovered files (RocksDB)</span></div>' +
+          '<div class="callout sk thin">For Auto Loader, <span class="mono">offsets/n</span> says up to which discovered file batch n reads. <span class="mono">sources/0/</span> is which files this flow already knows. A <span class="mono">state/</span> folder exists only for stateful operators, like aggregations or dedup.</div></div>' +
+          '<div>' + sql("CREATE OR REFRESH STREAMING TABLE orders_bronze (\n  CONSTRAINT valid_id EXPECT (order_id IS NOT NULL)\n    ON VIOLATION FAIL UPDATE\n);\n-- one append flow per source:\n-- web_flow, app_flow, store_flow") +
+          '<div class="callout sk thin">In Lakeflow Spark Declarative Pipelines the pipeline manages these checkpoints for you: you cannot browse them. The layout is that of Structured Streaming, which you can inspect when you run a stream yourself with a checkpoint in a volume.</div></div></div>'));
+      },
+      function (el) {
+        var box = h(title('Watch the <em>checkpoints</em> move', 'Try: new web file → run → bad store file + new web and app files → run → new good store file → run → change the rule and rerun.') +
+          '<div class="ctrls"><button class="btn" id="k_web">📥 new web file</button><button class="btn" id="k_app">📥 new app file</button><button class="btn" id="k_bad">💣 bad store file</button><button class="btn" id="k_good">📥 new good store file</button><button class="btn acc" id="k_run">▶ run update</button><button class="btn" id="k_fix">🔧 change the rule and rerun</button><button class="btn" id="k_fr">🔄 full refresh</button><button class="btn" id="k_rs">↺ reset</button></div>' +
+          '<div class="ckgrid" id="k_flows"></div><div class="ctrs mt" id="k_ctr"></div><div class="verdict" id="k_log"></div>');
+        el.appendChild(box);
+        var st;
+        function reset() {
+          st = { f: {}, busy: false, status: 'COMPLETED', log: 'The pipeline has run once. Each flow wrote <span class="mono">offsets/0</span>, read one file, appended 100 rows, then wrote <span class="mono">commits/0</span>.', cls: '' };
+          CKSRC.forEach(function (c) { var s = c[0], n = s + '_1.json'; st.f[s] = { files: [{ n: n, bad: false, fixed: false, st: 'read', b: 0 }], meta: true, offs: [{ n: 0, files: [n] }], commits: { 0: true }, known: [n], rows: 100, state: 'idle', hl: {}, last: null }; });
+        }
+        function pending(fl) { var e = fl.offs[fl.offs.length - 1]; return e && !fl.commits[e.n] ? e : null; }
+        function fresh(fl) { return fl.files.filter(function (f) { return fl.known.indexOf(f.n) < 0; }); }
+        function file(fl, n) { return fl.files.filter(function (f) { return f.n === n; })[0]; }
+        function add(s, bad) { var fl = st.f[s], n = s + '_' + (fl.files.length + 1) + '.json'; fl.files.push({ n: n, bad: bad, fixed: false, st: 'new', b: null }); return n; }
+        function draw() {
+          var o = '';
+          CKSRC.forEach(function (c) {
+            var s = c[0], fl = st.f[s], p = pending(fl), I = '&nbsp;&nbsp;', II = I + I + I;
+            var chips = fl.files.map(function (f) {
+              var cls = f.st === 'read' ? 'done' : f.st === 'fail' ? 'fail' : 'wait';
+              var tag = f.st === 'read' ? ' · batch ' + f.b : f.st === 'fail' ? ' · batch ' + f.b + ' ✗' : (p && fl.state === 'fail' ? ' · waits' : ' · new');
+              return '<span class="fchip ' + cls + '">' + (f.bad ? '💣 ' : f.fixed ? '🔧 ' : '') + f.n + '<small>' + tag + '</small></span>';
+            }).join('');
+            var t = '<span class="d">checkpoint/' + s + '_flow/</span><br>' + I + '📄 metadata ' + (fl.meta ? '<span class="small">stream id ' + CKID[s] + '</span>' : '<span class="small">(none yet)</span>') + '<br>' + I + '📁 offsets/<br>';
+            fl.offs.forEach(function (e) {
+              var gap = !fl.commits[e.n] && fl.state === 'fail', nw = fl.hl.off === e.n;
+              t += II + '<span class="' + (gap ? 'gap' : nw ? 'nw' : '') + '">' + e.n + ' → ' + e.files.join(', ') + '</span>' + (nw ? ' <span class="small">← ' + (fl.hl.pinned ? 'same file, pinned' : 'before the batch') + '</span>' : '') + '<br>';
+            });
+            t += I + '📁 commits/<br>';
+            fl.offs.forEach(function (e) {
+              if (fl.commits[e.n]) t += II + '<span class="' + (fl.hl.com === e.n ? 'nw' : '') + '">' + e.n + ' ✓</span>' + (fl.hl.com === e.n ? ' <span class="small">← after the commit</span>' : '') + '<br>';
+              else if (fl.state === 'fail') t += II + '<span class="gap">' + e.n + ' ✗ missing</span><br>';
+              else t += II + '<span class="small">' + e.n + ' … running</span><br>';
+            });
+            t += I + '📁 sources/0/ <span class="small">knows: ' + (fl.known.length ? fl.known.join(', ') : '(nothing)') + '</span>';
+            var stt = fl.state === 'fail' ? '❌ batch ' + p.n + ' failed' : fl.state === 'run' ? '⏳ batch running' : fl.state === 'ok' ? '✅ batch ' + fl.last + ' committed' : '· wrote nothing this update';
+            o += '<div class="ckflow' + (fl.state === 'fail' ? ' fail' : '') + '"><h6>' + c[1] + ' ' + s + '_flow <small>' + stt + '</small></h6><div class="small">landing/' + s + '/</div><div class="fchips">' + chips + '</div><div class="cpdir ck mt">' + t + '</div></div>';
+          });
+          box.querySelector('#k_flows').innerHTML = o;
+          var tot = 0; CKSRC.forEach(function (c) { tot += st.f[c[0]].rows; });
+          box.querySelector('#k_ctr').innerHTML = '<span class="ctr"><b>' + tot + '</b><small>rows in orders_bronze</small></span>' + CKSRC.map(function (c) { return ctr(st.f[c[0]].rows, c[1] + ' ' + c[0] + ' rows'); }).join('') +
+            ctr(st.status, 'the update', st.status === 'FAILED' ? 'bad' : st.status === 'COMPLETED' ? 'good' : 'warn');
+          var lg = box.querySelector('#k_log'); lg.className = 'verdict ' + st.cls; lg.innerHTML = st.log;
+          box.querySelectorAll('.ctrls .btn').forEach(function (b) { b.disabled = st.busy; });
+          if (!st.busy) box.querySelector('#k_fix').disabled = !st.f.store.files.some(function (f) { return f.bad; });
+        }
+        function run(why) {
+          st.busy = true; st.status = 'RUNNING'; st.why = why || ''; st.rec = null;
+          CKSRC.forEach(function (c) { var fl = st.f[c[0]]; fl.state = 'idle'; fl.hl = {}; fl.ran = []; });
+          round();
+        }
+        function round() {
+          var work = [];
+          CKSRC.forEach(function (c) {
+            var s = c[0], fl = st.f[s], p, nf;
+            if (fl.state === 'fail') return;
+            p = pending(fl);
+            if (p) { fl.hl = { off: p.n, pinned: true }; work.push([s, p, true]); }
+            else {
+              nf = fresh(fl); if (!nf.length) return;
+              p = { n: fl.offs.length, files: nf.map(function (f) { return f.n; }) };
+              fl.offs.push(p); fl.known = fl.known.concat(p.files); fl.meta = true; fl.hl = { off: p.n }; work.push([s, p, false]);
+            }
+            fl.state = 'run';
+          });
+          if (!work.length) { finish(); return; }
+          st.log = '1️⃣ ' + work.map(function (w) { return '<span class="mono">' + w[0] + '_flow</span> ' + (w[2] ? 'finds <span class="mono">offsets/' + w[1].n + '</span> without a commit and runs that batch again' : 'writes <span class="mono">offsets/' + w[1].n + '</span>'); }).join('; ') + '. This happens <b>before</b> any row is read.'; st.cls = '';
+          draw();
+          setTimeout(function () {
+            var msg = [];
+            work.forEach(function (w) {
+              var fl = st.f[w[0]], fs = w[1].files.map(function (n) { return file(fl, n); }), bad = fs.some(function (f) { return f.bad; });
+              fl.ran.push([w[1].n, w[2], bad]);
+              fs.forEach(function (f) { f.st = bad ? 'fail' : 'read'; f.b = w[1].n; });
+              if (bad) { fl.state = 'fail'; msg.push('<span class="mono">' + w[0] + '_flow</span> hits <span class="mono">order_id IS NULL</span>: FAIL UPDATE, nothing written'); }
+              else { fl.rows += fs.length * 100; msg.push('<span class="mono">' + w[0] + '_flow</span> appends ' + fs.length * 100 + ' rows'); }
+            });
+            st.log = '2️⃣ ' + msg.join('; ') + '.'; draw();
+            setTimeout(function () {
+              work.forEach(function (w) { var fl = st.f[w[0]]; if (fl.state === 'fail') return; fl.commits[w[1].n] = true; fl.hl.com = w[1].n; fl.state = 'ok'; fl.last = w[1].n; if (w[2]) st.rec = w[1].n; });
+              st.log = '3️⃣ Each batch that succeeded writes <span class="mono">commits/n</span>, <b>after</b> its rows are in the table.'; draw();
+              setTimeout(round, CKD);
+            }, CKD);
+          }, CKD);
+        }
+        function finish() {
+          var s = st.f.store, fail = CKSRC.filter(function (c) { return st.f[c[0]].state === 'fail'; }).length, ok = CKSRC.filter(function (c) { return st.f[c[0]].state === 'ok'; }).map(function (c) { return c[0]; });
+          var sr = s.ran.filter(function (r) { return r[2]; })[0], idle = CKSRC.filter(function (c) { return st.f[c[0]].state === 'idle'; }).map(function (c) { return c[0]; });
+          st.busy = false; st.status = fail ? 'FAILED' : 'COMPLETED';
+          var others = ok.filter(function (x) { return x !== 'store'; });
+          if (sr && sr[1]) {
+            st.log = '❌ <span class="mono">store_flow</span> ran the <b>same batch ' + sr[0] + '</b> again: <span class="mono">offsets/' + sr[0] + '</span> pins the bad file, so it failed again.' + (fresh(s).length ? ' The good file waits for batch ' + (sr[0] + 1) + '. <b>Adding a good file does not get you past a bad one.</b>' : '') + ' The update is FAILED.'; st.cls = 'bad';
+          } else if (sr) {
+            st.log = '❌ <span class="mono">store_flow</span> wrote <span class="mono">offsets/' + sr[0] + '</span>, then the batch failed. There is no <span class="mono">commits/' + sr[0] + '</span>: that gap marks batch ' + sr[0] + ' as unfinished.' + (others.length ? ' ' + others.join(' and ') + ' committed their own batches; their rows are in the table.' : '') + ' The update as a whole is FAILED.'; st.cls = 'bad';
+          } else if (st.rec !== null) {
+            st.log = '✅ Batch ' + st.rec + ' ran again, same files, new code: the rule now says DROP ROW, so the rows without an id were left out (and counted) and <span class="mono">commits/' + st.rec + '</span> was written.' + (s.last > st.rec ? ' Then batch ' + s.last + ' read the file that was waiting.' : '') + ' Fixing the code is what the docs prescribe; overwriting the bad file gives no guarantee which version is read.'; st.cls = 'good';
+          } else if (ok.length) {
+            st.log = '✅ ' + ok.join(', ') + ' read only their new files and wrote offsets, then commits.' + (idle.length ? ' ' + idle.join(', ') + ' had nothing new and wrote nothing: <b>checkpoints advance independently</b>.' : ''); st.cls = 'good';
+          } else { st.log = 'Nothing new: no flow wrote anything.'; st.cls = ''; }
+          if (st.why === 'fr') st.log = '🔄 Full refresh: the checkpoints were wiped and the table emptied, so every flow started again from batch 0 and read all its files. ' + st.log;
+          draw();
+        }
+        box.querySelector('#k_web').onclick = function () { var n = add('web', false); st.log = '<span class="mono">' + n + '</span> landed in web/ only. Nothing is read until the next update.'; st.cls = ''; draw(); };
+        box.querySelector('#k_app').onclick = function () { var n = add('app', false); st.log = '<span class="mono">' + n + '</span> landed in app/ only. Nothing is read until the next update.'; st.cls = ''; draw(); };
+        box.querySelector('#k_bad').onclick = function () { var n = add('store', true); st.log = '💣 <span class="mono">' + n + '</span> has rows with <span class="mono">order_id</span> NULL. The table has a FAIL UPDATE rule on it. Run the update.'; st.cls = ''; draw(); };
+        box.querySelector('#k_good').onclick = function () { var n = add('store', false); st.log = '<span class="mono">' + n + '</span> is a good file. Will it help? Run the update.'; st.cls = ''; draw(); };
+        box.querySelector('#k_run').onclick = function () { run(); };
+        box.querySelector('#k_fix').onclick = function () { st.f.store.files.forEach(function (f) { if (f.bad) { f.bad = false; f.fixed = true; } }); run('fix'); };
+        box.querySelector('#k_fr').onclick = function () {
+          CKSRC.forEach(function (c) { var fl = st.f[c[0]]; fl.meta = false; fl.offs = []; fl.commits = {}; fl.known = []; fl.rows = 0; fl.last = null; fl.files.forEach(function (f) { f.st = 'new'; f.b = null; }); });
+          run('fr');
+        };
+        box.querySelector('#k_rs').onclick = function () { if (!st.busy) { reset(); draw(); } };
+        reset(); draw();
+      },
+      function (el, api) {
+        el.appendChild(h(title('Quick check')));
+        el.appendChild(api.quiz({ id: 'checkpoint', q: 'A store batch failed on a FAIL UPDATE rule. You drop a corrected file next to the bad one and rerun. What happens?',
+          options: ['The flow skips the bad file and reads the corrected one', 'It fails again: batch n is pinned to the files in <span class="mono">offsets/n</span>, and the new file waits for batch n+1', 'The bad rows are dropped automatically', 'The pipeline does a full refresh'],
+          correct: 1, why: 'offsets/n was written before the batch ran and there is no commits/n, so the flow runs the same batch n with the same bad file. Change the code (for example the rule to DROP ROW or a quarantine), then rerun.' }));
+        el.appendChild(api.quiz({ id: 'checkpoint2', q: 'In one update, web_flow commits batch 4 and store_flow fails batch 2. What is in the checkpoints and the table?',
+          options: ['Nothing changes anywhere: the whole update is rolled back', 'web: offsets/4 and commits/4, its rows in the table. store: offsets/2 without commits/2, none of its batch rows', 'Both flows have commits for their batches', 'store_flow\'s checkpoint is deleted'],
+          correct: 1, why: 'Each flow has its own checkpoint and advances on its own. The update is FAILED, but web_flow\'s batch is committed.' }));
       }
     ]
   });

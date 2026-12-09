@@ -34,6 +34,8 @@ EXTRAS = [
      "desc": "Incremental runs and full refresh, expectations that warn, drop or fail, the event log, AUTO CDC as SCD Type 1 and 2, triggered vs continuous and development vs production.", "module": "sdp-why-declarative"},
     {"id": "devops-storyboard", "icon": "🚢", "title": "DevOps storyboard",
      "desc": "The testing pyramid, pytest on PySpark transforms, branches and pull requests, REST requests to a simulated workspace, PAT vs OAuth, the Databricks CLI, bundles per target and CI/CD to production.", "module": "dv-devops-for-data"},
+    {"id": "privacy-storyboard", "icon": "🔏", "title": "Data privacy storyboard",
+     "desc": "Privacy on Databricks one simulator at a time: classify personal data, see one table as three people under row filters, masks, ABAC policies and views, compare masking, hashing, tokenization and encryption, erase a person with REORG PURGE and VACUUM, and answer the auditor from system tables.", "module": "dp-access-controls-demo"},
     {"id": "databricks-story", "icon": "🎨", "title": "The Databricks story",
      "desc": "An animated sketch story: from one machine to a data + AI platform.", "module": "databricks-story"},
     {"id": "broadcast-hash-join", "icon": "🎬", "title": "Broadcast hash join",

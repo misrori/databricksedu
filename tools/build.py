@@ -33,7 +33,7 @@ PKG = ROOT / "src" / "databricksedu"
 OUT = PKG / "_content"
 ASSETS_SRC = ROOT / "tools" / "assets"
 LEVELS = {"Beginner", "Intermediate", "Advanced"}
-KINDS = {"lesson", "demo", "lab", "exam"}
+KINDS = {"lesson", "demo", "lab", "exam", "setup"}
 DATASETS = {name: edu_data.describe(name) for name in edu_data.NAMES}
 
 
@@ -204,9 +204,12 @@ def build_module(folder, cat):
     lecture.append(md_cell(
         '<div class="present"><span class="big">🎞️</span><div><b>Animated presentation</b><br><span>Run the next two '
         'cells to open the slides for this module right here in the notebook.</span></div></div>'))
-    lecture.append({"k": "pip"})
-    lecture.append({"k": "py", "t": "🎞️ Open the animated presentation", "present": 1,
-                    "c": 'import databricksedu\n\ndatabricksedu.present("%s")' % mid})
+    if meta["kind"] == "setup":                     # a hand-written Classroom Setup: no install, no slides cell
+        lecture.pop()
+    else:
+        lecture.append({"k": "pip"})
+        lecture.append({"k": "py", "t": "🎞️ Open the animated presentation", "present": 1,
+                        "c": 'import databricksedu\n\ndatabricksedu.present("%s")' % mid})
     exercises, used, demo = [], [], False
     num = 0
     for sec in sections[1:]:
@@ -315,7 +318,12 @@ def build_course(folder, library):
             setup.setdefault("datasets", [])
             if name not in setup["datasets"]:
                 setup["datasets"].append(name)
-    for n, it in enumerate(items, 1):
+    kinds = [it["kind"] for it in items]
+    if "setup" in kinds and (kinds.count("setup") > 1 or kinds[0] != "setup"):
+        raise BuildError("a lesson of kind: setup must be the first item, and only one")
+    if "setup" in kinds and setup:
+        raise BuildError("a course with its own setup lesson (kind: setup) has no setup in course.json")
+    for n, it in enumerate(items, 0 if "setup" in kinds else 1):
         it["n"] = n
     setup.setdefault("schema", "dbxedu_" + re.sub(r"[^a-z0-9]+", "_", cid.lower()))
     setup.setdefault("volume", "landing")
@@ -327,7 +335,8 @@ def build_course(folder, library):
               "about_html": render.md_to_html(spec.get("about", "")) if spec.get("about") else "",
               "outcomes": spec.get("outcomes", []), "prerequisites": spec.get("prerequisites", []),
               "setup": setup, "items": items, "modules": [b[0] for b in built],
-              "storyboards": spec.get("storyboards", []), "exam": spec.get("exam", ""), "links": spec.get("links", [])}
+              "storyboards": spec.get("storyboards", []), "exam": spec.get("exam", ""), "links": spec.get("links", []),
+              "own_setup": "setup" in kinds, "overview": bool(spec.get("overview", True))}
     files_dir = folder / "files"
     course["workspace_files"] = {}
     if files_dir.exists():

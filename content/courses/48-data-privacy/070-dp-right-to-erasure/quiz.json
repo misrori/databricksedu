@@ -1,0 +1,17 @@
+[
+ {"q": "A table has deletion vectors enabled. You run `DELETE FROM customers WHERE customer_id = 42`. What is true right after the commit?",
+  "o": ["The Parquet file holding customer 42 was rewritten without the row", "Queries no longer return customer 42, but the original data file still contains the row", "Customer 42 is gone from storage and from time travel", "The DELETE fails until you run REORG"], "c": 1,
+  "e": "With deletion vectors, DELETE writes a small file that marks the row as deleted; readers skip it, but the data file is unchanged. Time travel to an earlier version still returns the row."},
+ {"q": "After `DELETE` and `REORG TABLE customers APPLY (PURGE)`, an auditor runs `SELECT * FROM customers VERSION AS OF 0 WHERE customer_id = 42` and finds the customer. Why?",
+  "o": ["REORG only works on partitioned tables", "REORG undid the DELETE", "REORG rewrote the current files, but the old files are still in storage until VACUUM removes them after the retention window", "Version 0 is cached by the SQL warehouse"], "c": 2,
+  "e": "REORG ... APPLY (PURGE) rewrites files with soft-deleted rows, so the current version is clean. The old files stay referenced by old versions until VACUUM deletes them once they are older than delta.deletedFileRetentionDuration (7 days by default)."},
+ {"q": "Bronze `customers` has Change Data Feed enabled. A deletion job removed several customers in version 12. What is the simplest way to remove the same customers from a silver copy?",
+  "o": ["`MERGE INTO silver t USING (SELECT customer_id FROM table_changes('customers', 12) WHERE _change_type = 'delete') d ON t.customer_id = d.customer_id WHEN MATCHED THEN DELETE`", "`VACUUM silver RETAIN 0 HOURS`", "`REORG TABLE silver APPLY (PURGE)`", "Nothing: silver is updated automatically because it was created from bronze"], "c": 0,
+  "e": "table_changes returns the deleted rows with _change_type = 'delete'. A MERGE with WHEN MATCHED THEN DELETE removes them downstream and is safe to re-run. A plain table copy never follows its source by itself."},
+ {"q": "A streaming table in a pipeline reads `customers` as a stream. After a GDPR delete in `customers`, the next update fails. What is the recommended fix?",
+  "o": ["Set `ignoreMissingFiles` to true", "Read the source with `skipChangeCommits` set to true, and delete the subject from the streaming table separately", "Convert the source table to Parquet", "Turn off deletion vectors on the source"], "c": 1,
+  "e": "Streams from Delta expect appends only. skipChangeCommits makes the stream ignore commits that delete or update rows, but it does not propagate them, so you delete from the streaming table too."},
+ {"q": "Which property decides how old an unreferenced file must be before a plain `VACUUM t` deletes it?",
+  "o": ["`delta.logRetentionDuration`", "`delta.enableDeletionVectors`", "`delta.enableChangeDataFeed`", "`delta.deletedFileRetentionDuration` (7 days by default)"], "c": 3,
+  "e": "VACUUM keeps files that versions inside the deletedFileRetentionDuration window still need. Lowering it shortens how far back time travel works and can break long-running readers, so production erasure waits for the window."}
+]

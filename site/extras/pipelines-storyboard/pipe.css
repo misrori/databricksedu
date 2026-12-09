@@ -109,3 +109,16 @@ table.dt2 tr.chg td { background: #fff1c9; }
 
 /* show >= and => as typed, not as ligatures */
 pre.code, .mono, code, table.dt2 { font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
+
+/* ── inside a checkpoint ── */
+.ckgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 900px) { .ckgrid { grid-template-columns: 1fr; } }
+.ckflow { background: #fff; border: 2px solid #cfc6b0; border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.ckflow.fail { border-color: var(--red); background: #fff3f1; }
+.ckflow h6 { margin: 0 0 4px; font-family: var(--hand); font-size: 22px; line-height: 1; } .ckflow h6 small { display: block; font-family: var(--body); font-size: 12.5px; color: var(--soft); margin-top: 2px; }
+.ckflow .fchip small { color: var(--soft); }
+.fchip.fail { background: #ffe6e1; border-color: var(--red); color: var(--red); }
+.cpdir.ck { font-size: 11.5px; line-height: 1.6; padding: 8px 10px; word-break: break-word; }
+.cpdir.ck .small { font-size: 11px; margin: 0; }
+.cpdir .nw { background: #fff1c9; border-radius: 4px; padding: 0 4px; animation: pflash 1s ease-out; }
+.cpdir .gap { background: #ffe6e1; color: var(--red); border: 1.5px solid var(--red); border-radius: 4px; padding: 0 4px; font-weight: 600; }

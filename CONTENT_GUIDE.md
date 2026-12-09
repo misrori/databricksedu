@@ -471,3 +471,17 @@ Validate a course (writes nothing): `python3 tools/build.py --check content/cour
 Put `<!--HELPERS-->` on its own line in a lesson to insert `content/courses/<NN-course-id>/helpers.py` there as a
 runnable Python cell (one source for every lesson that needs it, e.g. `make_pipeline`, `run_pipeline`,
 `find_pipeline` in the Declarative Pipelines course). The build fails if the course has no `helpers.py`.
+
+## A course with its own Classroom Setup
+
+A short demo course can bring a hand-written setup instead of the generated one (for example to create several
+schemas, a pipeline and data generators the lessons call):
+
+- the first item is a lesson with `kind: setup`. Its notebook becomes **00 - Classroom Setup** as written: no
+  `%pip`, no slides cell, no check cell. Its ```` ```python run ```` cells define the settings (the learner types the
+  catalog in the first one) and the helper functions, and must be safe to run again (create only what is missing);
+- course.json has no `setup` block, and `"overview": false` leaves out **00 - Course Overview**;
+- every other notebook gets, after the `%pip` cell, `%run "./00 - Classroom Setup"`: the settings and functions are
+  then defined there too.
+
+`content/courses/47-multi-flow-demo/` is the example.

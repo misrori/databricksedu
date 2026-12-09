@@ -1,0 +1,17 @@
+[
+ {"q": "Your regex scanner finds `email` and `national_id` in `employees` but not `full_name`. What does this show?",
+  "o": ["full_name holds no personal data", "Pattern matching misses identifiers without a fixed format, such as names; a smarter classifier or a human review is needed", "The scanner must run on a SQL warehouse", "Names are only detected after they are tagged"], "c": 1,
+  "e": "Emails and SSN-style ids have a shape a regex can test. Names do not. Data Classification uses AI for such classes, and a human still reviews the results."},
+ {"q": "Data Classification reports `hired_on` as `class.date_of_birth` with confidence LOW. What should you do?",
+  "o": ["Mask the column at once", "Ignore it; LOW detections are never tagged", "Read the samples, and if it is a hire date, exclude the detection so later scans do not tag it again", "Drop the column"], "c": 2,
+  "e": "LOW confidence is a prompt to look before acting. Excluding a false positive removes the tag and stops it from coming back, so it cannot drive a mask on a harmless column."},
+ {"q": "You set `ALTER TABLE t ALTER COLUMN email SET TAGS ('dp_sensitivity' = 'restricted')` with an ordinary (not governed) tag key. What does this tag do on its own?",
+  "o": ["Masks the column for everyone outside the owner", "Records metadata you can search and query; it enforces nothing and ABAC policies cannot match it", "Makes the column read-only", "Encrypts the column"], "c": 1,
+  "e": "Tags never hide data by themselves. Only a control (mask, filter, policy) does, and ABAC policies match governed tags only."},
+ {"q": "Which view lists the tags set on the columns of your tables?",
+  "o": ["information_schema.columns", "information_schema.column_tags", "system.access.audit", "DESCRIBE HISTORY"], "c": 1,
+  "e": "`information_schema.column_tags` has one row per column and tag (catalog, schema, table, column, tag name, tag value). Table tags are in `information_schema.table_tags`."},
+ {"q": "Why is `ASSIGN` on a governed tag treated as a security privilege?",
+  "o": ["Because assigning a tag costs compute", "Because ABAC policies mask by tag: whoever can set or remove the tag decides whether a column is protected", "Because governed tags are encrypted", "Because only views can carry governed tags"], "c": 1,
+  "e": "A policy says \"mask whatever carries this tag\". Removing the tag unmasks the column, so assigning governed tags must be limited to trusted stewards."}
+]

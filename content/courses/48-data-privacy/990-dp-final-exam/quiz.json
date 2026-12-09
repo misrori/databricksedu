@@ -1,0 +1,222 @@
+[
+ {
+  "q": "A team replaces every email in an analytics table with `sha2(email, 256)` and asks to drop the table from the scope of erasure requests because it is now anonymous. What is right?",
+  "o": [
+   "Agree: a hash cannot be reversed, so the data is anonymous",
+   "Disagree: the table is pseudonymous, still personal data, and stays in scope for access control and erasure",
+   "Agree, if the table is also encrypted at rest",
+   "Disagree, because sha2 is reversible with the right key"
+  ],
+  "c": 1,
+  "e": "A hash of a guessable value can be matched by hashing guesses, and a consistent pseudonym still singles out a person. Pseudonymized data is personal data, so every privacy control still applies."
+ },
+ {
+  "q": "A requirement says: \"the marketing copy must contain only the columns the campaign needs, and no birth dates\". Which principle is this, and how do you build it?",
+  "o": [
+   "Accountability: enable the audit log",
+   "Storage limitation: run VACUUM weekly",
+   "Integrity: encrypt the whole table",
+   "Data minimisation: select only the needed columns (or generalise them) when you build the copy"
+  ],
+  "c": 3,
+  "e": "Data minimisation means keeping only what the purpose needs. In a pipeline that is a narrow SELECT, or coarser values, at the point where the copy is created."
+ },
+ {
+  "q": "Data Classification and a manual review found personal data in `customers.email`. How should the finding be recorded so policies and audits can use it?",
+  "o": [
+   "As a column tag, for example `ALTER TABLE customers ALTER COLUMN email SET TAGS ('pii' = 'email')`, read back from `information_schema.column_tags`",
+   "In a spreadsheet shared with the privacy team",
+   "As a comment in the notebook that created the table",
+   "As a table property `delta.pii = true`"
+  ],
+  "c": 0,
+  "e": "A tag on the column is queryable (information_schema.column_tags), searchable, and, when governed, usable by ABAC policies. A note outside the catalog protects nothing."
+ },
+ {
+  "q": "An admin wants an ABAC policy to mask every column labelled `pii = email`. A data engineer tagged columns with an ordinary tag key `pii`. Why might the policy not match them?",
+  "o": [
+   "ABAC policies match only columns of type BINARY",
+   "ABAC policies match governed tags, which an account admin defines with allowed values; an ordinary tag is not enough",
+   "Tags are ignored on tables with deletion vectors",
+   "The engineer must also add a comment to each column"
+  ],
+  "c": 1,
+  "e": "Governed tags are defined by a tag policy with allowed values and need the ASSIGN permission. ABAC policies match on them, which is what makes them safe to use for security."
+ },
+ {
+  "q": "Analysts read HR data through a dynamic view that hides salaries. One analyst also has `SELECT` on the base table `employees`. What does that analyst see when querying `employees` directly?",
+  "o": [
+   "Masked salaries, because the view's rule applies to the base table too",
+   "An error, because the table is protected by a view",
+   "The real salaries: a dynamic view protects only readers who go through the view",
+   "Only their own row"
+  ],
+  "c": 2,
+  "e": "A dynamic view is a separate object; it does not change the base table. To protect every path, put a column mask or ABAC policy on the table, or remove direct access."
+ },
+ {
+  "q": "A table owner attaches `ALTER TABLE staff ALTER COLUMN salary SET MASK dp_mask_salary`, where the function returns the salary only if `is_account_group_member('dp_hr_admins')`. The owner is not in that group. What does the owner see?",
+  "o": [
+   "NULL or the masked value, because the mask runs for every reader, the owner included",
+   "The real salary, because owners are always exempt",
+   "An error until the owner joins the group",
+   "The real salary, because masks only apply in SQL warehouses"
+  ],
+  "c": 0,
+  "e": "Masks and row filters are evaluated for the current user on every query. The owner is treated like anyone else unless the function lets them through."
+ },
+ {
+  "q": "Two analytics tables must be joinable on a customer key, and no analyst may be able to recover the real `customer_id`. Which is the best choice?",
+  "o": [
+   "`base64(aes_encrypt(CAST(customer_id AS STRING), key, 'GCM'))` in both tables",
+   "A column mask that returns NULL for analysts",
+   "`sha2(CAST(customer_id AS STRING), 256)` without a pepper",
+   "`sha2(concat(CAST(customer_id AS STRING), secret('scope', 'pepper')), 256)` in both tables"
+  ],
+  "c": 3,
+  "e": "The peppered hash is deterministic (joinable) and cannot be rebuilt without the secret. GCM ciphertext changes on every call, a NULL mask removes the key, and an unpeppered hash of small integers is trivially guessed."
+ },
+ {
+  "q": "A support process must occasionally email customers whose data is otherwise de-identified in analytics. Analysts must never see the emails. What fits?",
+  "o": [
+   "A token vault: analytics holds a random token, and only the support team can read the vault table that maps tokens to emails",
+   "A peppered sha2 of the email",
+   "Generalise the email to its domain",
+   "Store the email in plain text and rely on the audit log"
+  ],
+  "c": 0,
+  "e": "Tokens are random, so they cannot be reversed by formula; reversal is a join to the vault, which has its own small set of readers. A hash cannot be reversed even by the support team."
+ },
+ {
+  "q": "You run `SELECT aes_encrypt('Spark', 'shortkey')`. What happens?",
+  "o": [
+   "It returns ciphertext using a padded key",
+   "It returns NULL",
+   "It fails, because the key must be 16, 24 or 32 bytes",
+   "It encrypts with ECB because the key is short"
+  ],
+  "c": 2,
+  "e": "aes_encrypt accepts keys of 16, 24 or 32 bytes (AES-128, 192, 256) and raises INVALID_PARAMETER_VALUE.AES_KEY_LENGTH otherwise. The default mode is GCM."
+ },
+ {
+  "q": "In a lab, a column mask hides emails, and a learner asks whether the masked result is anonymised data. What is the best answer?",
+  "o": [
+   "Yes, a masked value is anonymous",
+   "No: the stored value is unchanged; the mask only decides what each reader sees at query time",
+   "Yes, if the mask uses sha2",
+   "No, because masks only work on numeric columns"
+  ],
+  "c": 1,
+  "e": "Masks act at query time; the table still holds the real values, and allowed readers see them. De-identification changes the stored value, and even that is usually pseudonymization."
+ },
+ {
+  "q": "A data engineer builds a de-identified copy of `customers` with a peppered hash and keeps `birth_year`, `postal_code` and `region`. A check shows every combination of the three is unique. What next?",
+  "o": [
+   "Encrypt the hash column as well",
+   "Nothing: the hash protects the customers",
+   "Add a row filter on region",
+   "Generalise the quasi-identifiers (for example birth decade and region) and check group sizes again"
+  ],
+  "c": 3,
+  "e": "Unique combinations of quasi-identifiers allow re-identification by linking to outside data. Generalising until no group has a single person closes that route."
+ },
+ {
+  "q": "A table has deletion vectors enabled. After `DELETE FROM customers WHERE customer_id = 42`, which query still returns customer 42?",
+  "o": [
+   "`SELECT * FROM customers WHERE customer_id = 42`",
+   "`SELECT * FROM customers VERSION AS OF <version before the delete> WHERE customer_id = 42`",
+   "`DESCRIBE DETAIL customers`",
+   "None: the row is physically removed"
+  ],
+  "c": 1,
+  "e": "The DELETE only marks the row with a deletion vector. Older versions still reference the unchanged data file, so time travel returns the row until the files are rewritten and vacuumed."
+ },
+ {
+  "q": "Which sequence physically removes a deleted customer from a Delta table with deletion vectors?",
+  "o": [
+   "`OPTIMIZE`, then `DESCRIBE HISTORY`",
+   "`VACUUM`, then `DELETE`",
+   "`DELETE`, then `RESTORE TABLE` to the previous version",
+   "`DELETE`, then `REORG TABLE ... APPLY (PURGE)`, then `VACUUM` once the old files are older than the retention window"
+  ],
+  "c": 3,
+  "e": "REORG ... APPLY (PURGE) rewrites the files that contain soft-deleted rows; VACUUM deletes the old files after delta.deletedFileRetentionDuration (7 days by default). OPTIMIZE may not apply all deletion vectors."
+ },
+ {
+  "q": "Bronze `customers` has Change Data Feed enabled. Erasure deletes ran in version 30. How do you remove the same customers from three downstream tables in one consistent way?",
+  "o": [
+   "Read `table_changes('customers', 30)` filtered on `_change_type = 'delete'` and `MERGE ... WHEN MATCHED THEN DELETE` into each downstream table",
+   "Run `VACUUM` on bronze: downstream tables follow",
+   "Run `REORG TABLE` on each downstream table",
+   "Drop and recreate bronze"
+  ],
+  "c": 0,
+  "e": "The change feed lists each deleted row with _change_type = 'delete'. A MERGE per downstream table applies it and is safe to re-run. Copies never follow their source by themselves."
+ },
+ {
+  "q": "A Lakeflow pipeline streaming table reads `customers` as a stream. After a GDPR delete in `customers`, the next update fails. What is the recommended fix?",
+  "o": [
+   "Set `spark.sql.files.ignoreMissingFiles` to true",
+   "Disable Change Data Feed on the source",
+   "Read the source with `skipChangeCommits` set to true, and delete the subject from the streaming table separately",
+   "Convert the streaming table to a view"
+  ],
+  "c": 2,
+  "e": "A stream from Delta expects appends only. skipChangeCommits ignores commits that change existing rows, but does not propagate them, so you delete from the streaming table too."
+ },
+ {
+  "q": "An erasure job must be safe to run twice. Which design meets that?",
+  "o": [
+   "`MERGE INTO requests ... WHEN NOT MATCHED THEN INSERT` keyed on request_id, and `DELETE ... WHERE customer_id IN (lookup)`",
+   "`INSERT INTO requests VALUES (...)` and `DELETE` statements",
+   "`TRUNCATE TABLE customers` before each run",
+   "`RESTORE TABLE` to the version before the last run"
+  ],
+  "c": 0,
+  "e": "A MERGE keyed on the request id inserts once, and a DELETE that matches nothing is a no-op. Plain INSERT would duplicate the request; TRUNCATE and RESTORE destroy or bring back data."
+ },
+ {
+  "q": "An auditor asks who read the table `main.crm.customers` last week. Which source answers this?",
+  "o": [
+   "`system.access.audit`, action `generateTemporaryTableCredential`, `request_params['table_full_name'] = 'main.crm.customers'`, filtered on `event_date`",
+   "`DESCRIBE HISTORY main.crm.customers`",
+   "`information_schema.table_privileges`",
+   "`system.billing.usage`"
+  ],
+  "c": 0,
+  "e": "Unity Catalog logs a credential event for each read or write of a table, with the table name and operation in request_params. Table history lists only writes, and table_privileges lists grants, not accesses."
+ },
+ {
+  "q": "Which statement about lineage as privacy evidence is right?",
+  "o": [
+   "Lineage covers files written by any tool to cloud storage",
+   "Copies of a tagged column inherit the tag through lineage",
+   "Lineage is kept forever and cannot be configured",
+   "`system.access.column_lineage` shows which target columns a source column such as `email` reached, for work run through Unity Catalog"
+  ],
+  "c": 3,
+  "e": "Column lineage links source and target columns when Unity Catalog governs the work. Tags are not copied along it, tools that bypass Unity Catalog leave no lineage, and the system tables keep 395 days by default."
+ },
+ {
+  "q": "A privacy engineer queries `system.query.history` to show the auditor the exact DELETE statement, but `statement_text` shows `<REDACTED>`. What explains this?",
+  "o": [
+   "The statement used deletion vectors",
+   "Statement text is readable only by account admins and members of the `databricks_pii_access` group",
+   "System tables never store SQL text",
+   "The query ran on serverless compute"
+  ],
+  "c": 1,
+  "e": "Query text may contain personal data in literals, so it is redacted by default. The statement_id, user and times are still visible, and DESCRIBE HISTORY on the table shows the DELETE operation itself."
+ },
+ {
+  "q": "Which evidence record for an erasure request is best?",
+  "o": [
+   "A screenshot of an empty query result, with the customer's email in the file name",
+   "A note in the ticket saying \"done\"",
+   "A register row with the request id and a pseudonymous key, the zero counts per table, and references to the DELETE, MERGE, REORG and VACUUM commits in table history",
+   "A copy of the deleted rows kept in a backup table as proof"
+  ],
+  "c": 2,
+  "e": "Good evidence is re-runnable and does not keep the erased data. A copy of the deleted rows or the email in the record would defeat the erasure."
+ }
+]
