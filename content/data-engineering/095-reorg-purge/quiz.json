@@ -1,0 +1,22 @@
+[
+  {"q": "A table uses deletion vectors. You delete one customer. Where are the customer's bytes right after the `DELETE`?",
+   "o": ["Nowhere: DELETE removed them", "Still in the live Parquet file, hidden by a deletion vector", "Only in the transaction log", "In a new Parquet file without the row"],
+   "c": 1,
+   "e": "With deletion vectors a DELETE only marks row positions. The Parquet file is unchanged, and readers skip the marked rows."},
+  {"q": "Which files does `REORG TABLE t APPLY (PURGE)` rewrite?",
+   "o": ["Every file of the table", "Only the files that hold soft-deleted data, each one on its own", "Only files smaller than the target size", "None: it only deletes old files"],
+   "c": 1,
+   "e": "REORG … APPLY (PURGE) targets the files with deletion vectors (or dropped column data) and rewrites each of them. Other files are not touched, and nothing is merged."},
+  {"q": "Right after `REORG … APPLY (PURGE)`, can `VERSION AS OF` an older version still return the deleted row?",
+   "o": ["No, REORG deleted the old files", "Yes: the old files are only removed in the log and stay on storage until VACUUM", "Only if change data feed is on", "Only from Python"],
+   "c": 1,
+   "e": "REORG commits remove actions for the old files. They are physically deleted only when VACUUM runs after the retention period."},
+  {"q": "You must make sure one person's rows physically leave a table's storage. Which sequence?",
+   "o": ["`OPTIMIZE`, then `VACUUM`", "`DELETE`, then `VACUUM`", "`DELETE`, then `REORG … APPLY (PURGE)`, then `VACUUM` after the retention period", "`REORG`, then `DELETE`"],
+   "c": 2,
+   "e": "DELETE marks the rows, REORG rewrites the live files without them, and VACUUM deletes the old files. OPTIMIZE may skip a big file with few deleted rows."},
+  {"q": "You run `REORG TABLE t APPLY (PURGE)` twice in a row. What does the second run do?",
+   "o": ["Rewrites the same files again", "Nothing: no file has soft-deleted data, so no new version is written", "Fails with an error", "Deletes the old files"],
+   "c": 1,
+   "e": "REORG only rewrites files with soft-deleted data. After the first run there are none, so repeating it is safe and cheap."}
+]

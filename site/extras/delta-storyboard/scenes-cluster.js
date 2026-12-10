@@ -160,6 +160,10 @@
             '<div class="card sk"><h4>💧 Liquid clustering</h4>' + list(['<span class="mono">CLUSTER BY (a, b)</span> or <span class="mono">CLUSTER BY AUTO</span>', 'Hilbert curve, keys stored with the table.', '+Incremental, keys can change any time.', '+The recommended layout for new tables.']) + '</div></div>'));
         },
         layoutSim,
+        function (el) {
+          el.appendChild(h(title('New files arrive: where does each row <em>go</em>?', 'Liquid clustering is incremental. New data lands unclustered, then OPTIMIZE decides, row by row, which file it belongs to, and which old files it must not touch. Add new orders, then run OPTIMIZE and watch the four steps.')));
+          var d = document.createElement('div'); el.appendChild(d); window.LiquidDemo(d);
+        },
         maxSim,
         function (el) {
           el.appendChild(h(title('Quick check')));

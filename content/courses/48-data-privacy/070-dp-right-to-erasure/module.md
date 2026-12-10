@@ -168,6 +168,12 @@ MERGE INTO | https://docs.databricks.com/aws/en/sql/language-manual/delta-merge-
 
 `REORG TABLE ... APPLY (PURGE)` rewrites every file that holds soft-deleted rows. It does **not** delete the old files.
 
+```sim delta-storyboard#reorg
+title: What REORG rewrites
+height: 700
+caption: Run REORG on four files: only the ones with a deletion vector are rewritten. Then compare it with OPTIMIZE and VACUUM, and follow one customer through DELETE, REORG and VACUUM.
+```
+
 ```sql run
 -- Rewrite the files of all three tables that held customer 42, then try time travel again
 REORG TABLE dp_er_customers APPLY (PURGE);

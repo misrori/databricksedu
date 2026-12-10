@@ -1277,7 +1277,10 @@
   SC.push({
     id: 'clustering', icon: '💧', title: 'Liquid clustering vs partitioning', sub: 'The same rows laid out five ways. Draw a query and count the files it opens. Incremental clustering and key changes.',
     thumb: '<div class="p1-th-ks"><i style="left:6%;top:8%;width:26%;height:38%"></i><i style="left:36%;top:8%;width:24%;height:30%"></i><i style="left:64%;top:10%;width:28%;height:40%"></i><i style="left:6%;top:52%;width:30%;height:38%"></i><i style="left:40%;top:44%;width:24%;height:46%"></i><i style="left:68%;top:56%;width:24%;height:34%"></i><u></u></div>',
-    steps: [clusterSpace, clusterIncr, clusterChoose, function (el, api) {
+    steps: [clusterSpace, clusterIncr, function (el) {
+      el.appendChild(h(title('How OPTIMIZE decides where a new row <em>goes</em>', 'Inside one incremental run: which files are the input, how every row gets a position on the Hilbert curve, how the rows are cut into files, and why stable ZCubes are left alone.')));
+      var d = document.createElement('div'); el.appendChild(d); window.LiquidDemo(d);
+    }, clusterChoose, function (el, api) {
       ask(api, [{ id: 'p1-cl-part', q: 'A 300 GB table is queried by <span class="mono">customer_id</span> (2 million distinct values). A colleague proposes <span class="mono">PARTITIONED BY (customer_id)</span>. What do you suggest?',
         options: ['Good idea: partitions are the fastest way to prune', '<span class="mono">CLUSTER BY (customer_id)</span>: partitioning a high-cardinality column creates millions of tiny folders and files', 'ZORDER BY customer_id every hour', 'Partition by customer_id and also cluster by it'],
         correct: 1, why: 'Partitioning is for very large tables and low-cardinality columns. Liquid clustering handles high-cardinality keys, keeps files right-sized and clusters incrementally. And the two cannot be combined on one table.' },

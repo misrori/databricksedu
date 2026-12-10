@@ -322,6 +322,35 @@
         e.commit('OPTIMIZE', { predicate: '[]', auto: false, zOrderBy: '[]' }, actions, { numRemovedFiles: String(removed), numAddedFiles: f ? '1' : '0', numDeletionVectorsRemoved: String(actions.filter(function (a) { return a.remove && a.remove.deletionVector; }).length) });
         return { title: 'Compacted: ' + removed + ' file(s) → ' + (f ? 1 : 0), html: 'All live rows (deletion vectors applied) were rewritten into one file. The commit has <span class="mono">dataChange: false</span>: the data is the same, only the layout changed, so streaming readers ignore it. The old files are <b>removed</b>, not deleted.', open: f ? f.path : null };
       } },
+    { id: 'reorg', label: 'REORG … PURGE', ok: function (e) { return e.created; },
+      sql: function () { return 'REORG TABLE ' + TABLE + ' APPLY (PURGE)'; },
+      py: function () { return '# REORG has no DataFrame API: run the SQL statement\nspark.sql("REORG TABLE ' + TABLE + ' APPLY (PURGE)")'; },
+      quiz: function (e) {
+        var n = e.live.length, k = e.live.filter(function (x) { return x.dv; }).length;
+        return { id: 'sim-reorg', q: 'The current version has <b>' + n + '</b> data file(s), <b>' + k + '</b> of them with a deletion vector. How many files will REORG … APPLY (PURGE) rewrite?',
+          options: ['All ' + n + ', like a full rewrite', k + ': only the files with a deletion vector', 'One: it compacts everything into a single file', 'None: it only cleans the log'],
+          correct: 1, why: 'REORG … APPLY (PURGE) rewrites each file that has soft-deleted rows, on its own, and leaves the other files alone. Unlike OPTIMIZE it does not merge files.' };
+      },
+      run: function (e) {
+        var withDv = e.live.filter(function (x) { return x.dv; });
+        if (!withDv.length) return { title: 'Nothing to purge', html: 'No live file has a deletion vector, so REORG has nothing to rewrite and <b>does not create a new version</b>. Run it as often as you like: it is safe to repeat. Try a <b>DELETE</b> first.',
+          result: rowsTable(['path', 'metrics'], [[BUCKET + '/' + TABLE_DIR, 'numFilesAdded: 0, numFilesRemoved: 0, numDeletionVectorsRemoved: 0']]) };
+        e.tick();
+        var actions = [], added = [], purged = 0, keptFiles = e.live.length - withDv.length;
+        withDv.forEach(function (en) {
+          var f = e.file(en.path), del = e.file(en.dv).positions;
+          purged += del.length;
+          actions.push(e.removeAction(en, false));
+          e.live = e.live.filter(function (x) { return x !== en; });
+          var keep = f.rows.filter(function (r, i) { return del.indexOf(i) < 0; });
+          if (keep.length) { var nf = e.writeParquet(keep); e.live.push({ path: nf.path, dv: null }); actions.push(e.addAction(nf, false)); added.push(nf.path); }
+        });
+        e.commit('REORG', { predicate: '[]', applyPurge: true }, actions, { numRemovedFiles: String(withDv.length), numAddedFiles: String(added.length), numDeletionVectorsRemoved: String(withDv.length), numRemovedRows: String(purged) });
+        return { title: 'Purged: ' + withDv.length + ' file(s) rewritten without the deleted rows', html: 'Only the file(s) with a deletion vector were rewritten, each on its own, without the ' + purged + ' marked row(s)' +
+          (keptFiles ? '. The other ' + keptFiles + ' file(s) were <b>not touched</b>' : '') + '. The commit (<span class="mono">operation: REORG</span>) has <span class="mono">dataChange: false</span>: the table shows the same rows as before. ' +
+          'The old files and their <span class="mono">.bin</span> vectors are only <b>removed</b>: they stay on storage, readable with time travel, until <b>VACUUM</b>.',
+          open: added.length ? added[0] : pad(e.v, 20) + '.json', links: [['reorg', '🧹 What REORG does']] };
+      } },
     { id: 'vacuum', label: 'VACUUM', ok: function (e) { return e.created; },
       sql: function () { return '-- simulator only: a real table keeps removed files for 7 days by default\nVACUUM ' + TABLE + ' RETAIN 0 HOURS'; },
       py: function () { return 'from delta.tables import DeltaTable\n\n# simulator only: real tables keep removed files for 7 days by default\nDeltaTable.forName(spark, "' + TABLE + '").vacuum(0)'; },
@@ -589,7 +618,7 @@
             (res.result.cap ? '<div class="cap">' + res.result.cap + '</div>' : '');
         } else r.style.display = 'none';
         // move on to a sensible next command
-        var order = ['create', 'insert', 'insert', 'select', 'delete', 'select', 'history', 'optimize', 'travel', 'vacuum', 'travel'];
+        var order = ['create', 'insert', 'insert', 'select', 'delete', 'select', 'reorg', 'select', 'history', 'optimize', 'travel', 'vacuum', 'travel'];
         if (ui.cmd === 'create') ui.cmd = 'insert';
         draw();
       };

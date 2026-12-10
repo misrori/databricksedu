@@ -546,6 +546,159 @@
     ]
   });
 
+  // 7a ── REORG TABLE … APPLY (PURGE): apply the deletion vectors for real
+  var RG_FILES = [
+    { n: 'part-00001', size: '1 GB', rows: 40, del: [4, 17, 29], big: true },
+    { n: 'part-00002', size: '40 MB', rows: 40, del: [], big: false },
+    { n: 'part-00003', size: '1 GB', rows: 40, del: [22], big: true, ann: 22 },
+    { n: 'part-00004', size: '30 MB', rows: 40, del: [1, 3, 6, 9, 12, 14, 18, 25, 27, 31, 36, 38], big: false }
+  ];
+  function rgGrid(f, mode) {
+    // mode: '' = with deletion vector, 'purged' = rewritten without the marked rows
+    var s = '<div class="rowsgrid rg-g">';
+    for (var i = 0; i < f.rows; i++) {
+      var d = f.del.indexOf(i) >= 0;
+      if (mode === 'purged' && d) continue;
+      s += '<i class="' + (d ? 'x' : '') + (f.ann === i ? ' rg-ann' : '') + '"></i>';
+    }
+    return s + '</div>';
+  }
+  function rgCard(f, st) {
+    // st: {mode, tag, cls, name}
+    st = st || {};
+    var dv = f.del.length && st.mode !== 'purged';
+    return '<div class="rg-f ' + (st.cls || '') + '"><div class="rg-h"><b class="mono">' + (st.name || f.n + '.parquet') + '</b><span>' + f.size + '</span></div>' + rgGrid(f, st.mode) +
+      '<div class="rg-t">' + (dv ? '<span class="dvchip">🧷 ' + f.del.length + ' row' + (f.del.length > 1 ? 's' : '') + ' marked</span>' : '<span class="rg-clean">no deletion vector</span>') +
+      (st.tag ? '<span class="rg-tag">' + st.tag + '</span>' : '') + '</div></div>';
+  }
+  function rgStyle() {
+    if (document.getElementById('rg-css')) return;
+    var c = document.createElement('style'); c.id = 'rg-css';
+    c.textContent = '.rg-files{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}' +
+      '.rg-f{border:2.5px solid var(--ink);border-radius:12px;background:#fff;padding:8px 10px;transition:all .5s}' +
+      '.rg-f .rowsgrid{grid-template-columns:repeat(10,1fr);min-height:74px}.rg-f .rowsgrid i{height:12px}' +
+      '.rg-h{display:flex;justify-content:space-between;font-size:13px}.rg-h span{color:var(--soft)}' +
+      '.rg-t{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px;min-height:30px;font-size:13px}' +
+      '.rg-clean{color:var(--soft)}.rg-tag{margin-left:auto;font-weight:700;font-size:13px}' +
+      '.rg-f.work{border-color:var(--accent);box-shadow:0 0 0 4px #ffe2c4}.rg-f.work .rowsgrid i.x{animation:rgdrop 1.1s forwards}' +
+      '.rg-f.done{border-color:var(--green);background:#f1faf3}.rg-f.done .rg-tag{color:var(--green)}' +
+      '.rg-f.idle{opacity:.55}.rg-f.idle .rg-tag{color:var(--soft)}.rg-f.merge{border-color:var(--blue);background:#eef4ff}.rg-f.merge .rg-tag{color:var(--blue)}' +
+      '.rg-f .rowsgrid i.rg-ann{outline:2.5px solid var(--gold);outline-offset:1px}' +
+      '@keyframes rgdrop{0%{transform:none;opacity:1}60%{transform:translateY(-8px) scale(1.3);opacity:.8}100%{transform:translateY(-16px) scale(.2);opacity:0}}' +
+      '.rg-ctr{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.rg-ctr div{border:2px solid var(--ink);border-radius:10px;padding:3px 10px;background:#fff;font-size:13px}.rg-ctr b{font-family:var(--hand);font-size:24px;margin-right:4px}' +
+      '.rg-where{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}@media (max-width:760px){.rg-where{grid-template-columns:1fr}}' +
+      '.rg-where div{border:2px dashed #bbb;border-radius:12px;padding:8px 10px;min-height:92px;font-size:14px;transition:all .4s}' +
+      '.rg-where div.on{border-style:solid;border-color:var(--red);background:#fdeeee}.rg-where div.ok{border-style:solid;border-color:var(--green);background:#f1faf3}' +
+      '.rg-where h5{margin:0 0 4px;font-size:15px}.rg-steps{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.rg-steps .btn[disabled]{opacity:.4}';
+    document.head.appendChild(c);
+  }
+  SCENES.push({
+    id: 'reorg', icon: '🧹', title: 'REORG TABLE … APPLY (PURGE)', sub: 'Deletion vectors only hide rows. REORG rewrites the files that have them, so the deleted rows really leave the data files.',
+    thumb: '<span style="font-size:46px">📦</span><span class="dvchip" style="margin:0 6px">🧷</span><span style="font-size:30px">→ 🧹 →</span><span style="font-size:46px">📦</span>',
+    steps: [
+      function (el) {
+        rgStyle();
+        var box = h(title('Deleted rows are <em>still in the files</em>', 'Four data files of <span class="mono">main.sales.orders</span>. Three have a deletion vector: their marked rows (red) are hidden from every query, but the bytes are still in the Parquet files. REORG rewrites exactly those files.') +
+          '<div class="rg-files" id="rgf"></div><div class="rg-ctr" id="rgc"></div>' +
+          '<div class="cols"><div><div class="cell"><div class="ch">notebook cell · SQL</div><pre><span class="kw">REORG TABLE</span> main.sales.orders\n  <span class="kw">APPLY</span> (PURGE);</pre></div>' +
+          '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="rgo">▶ Run REORG</button><button class="btn" id="rgr">↺</button></div></div>' +
+          '<div class="logstack" id="rgl"></div></div>');
+        el.appendChild(box);
+        var ran = false;
+        function show(stage) {
+          box.querySelector('#rgf').innerHTML = RG_FILES.map(function (f) {
+            if (stage === 0) return rgCard(f);
+            if (!f.del.length) return rgCard(f, { cls: 'idle', tag: 'untouched' });
+            if (stage === 1) return rgCard(f, { cls: 'work', tag: 'rewriting…' });
+            return rgCard(f, { mode: 'purged', cls: 'done', tag: '✓ ' + (f.rows - f.del.length) + ' rows rewritten', name: f.n.replace('part-0000', 'part-0001') + '.parquet' });
+          }).join('');
+          var hidden = 0; RG_FILES.forEach(function (f) { hidden += f.del.length; });
+          box.querySelector('#rgc').innerHTML = stage < 2
+            ? '<div><b>' + hidden + '</b>deleted rows still stored in live files</div><div><b>3</b>deletion vectors applied on every read</div>'
+            : '<div><b>0</b>deleted rows in live files</div><div><b>3 / 4</b>files rewritten</div><div><b>1</b>file untouched</div><div><b>0</b>bytes deleted from storage yet</div>';
+        }
+        function run() {
+          var log = box.querySelector('#rgl');
+          if (ran) {
+            log.innerHTML = '<div class="commit hl">🔁 <b>Nothing to purge.</b> No file has a deletion vector any more, so REORG writes no new version. Running it again is safe.</div>';
+            return;
+          }
+          ran = true; show(1); log.innerHTML = '';
+          var lines = [['🧾', '<b>Read the log</b>: which live files carry a <span class="mono">deletionVector</span>? 3 of 4.'],
+            ['📦', '<b>Rewrite each of them on its own</b>: read the file, drop the marked rows, write a new file. No compaction, no re-sorting.'],
+            ['✍️', '<b>Commit</b> <span class="mono">operation: REORG</span>: 3 × <span class="mono">remove</span> (old file + its vector), 3 × <span class="mono">add</span> (new file, no vector). <span class="mono">dataChange: false</span>: the table shows the same rows, so streams reading it ignore the commit.'],
+            ['⏳', '<b>The old files are only removed in the log.</b> They stay on storage for time travel until <span class="mono">VACUUM</span> deletes them.']];
+          lines.forEach(function (x, i) { var d = document.createElement('div'); d.className = 'commit' + (i === 3 ? ' hl' : ''); d.style.animationDelay = (0.3 + i * 0.7) + 's'; d.innerHTML = x[0] + ' ' + x[1]; log.appendChild(d); });
+          setTimeout(function () { if (box.isConnected) show(2); }, 1500);
+        }
+        box.querySelector('#rgo').onclick = run;
+        box.querySelector('#rgr').onclick = function () { ran = false; show(0); box.querySelector('#rgl').innerHTML = ''; };
+        show(0);
+      },
+      function (el) {
+        rgStyle();
+        var MODES = {
+          reorg: ['🧹 REORG … APPLY (PURGE)', 'REORG TABLE main.sales.orders APPLY (PURGE);',
+            'Targets <b>exactly</b> the files with soft-deleted data, whatever their size, and rewrites each one. The 40 MB file without a vector is left alone. Use it when deleted rows <b>must</b> leave the data files: erasure requests, or after <span class="mono">DROP COLUMN</span> (with column mapping that only changes the schema, and REORG also rewrites the column data away).'],
+          optimize: ['🗜️ OPTIMIZE', 'OPTIMIZE main.sales.orders;',
+            'Its job is <b>file size</b>: it bin-packs small files into bigger ones, and the files it rewrites lose their vectors on the way. A big file with only a few deleted rows can be left as it is, so its deleted rows stay in it. Good for performance, not a guarantee for erasure.'],
+          vacuum: ['🧽 VACUUM', 'VACUUM main.sales.orders;   -- default retention: 7 days',
+            'Rewrites <b>nothing</b>. It physically deletes old files that no version inside the retention period uses. Live files keep their deleted rows. VACUUM is the <b>second half</b> of a purge: it deletes the files that REORG or OPTIMIZE replaced.']
+        };
+        var box = h(title('REORG, OPTIMIZE or VACUUM?', 'All three are maintenance on the same files, but each one answers a different question. Run each on the same table and see which files it touches.') +
+          '<div class="tabs" id="rgm"></div><div class="cell" style="margin-bottom:10px"><div class="ch">notebook cell · SQL</div><pre id="rgq"></pre></div><div class="rg-files" id="rgf2"></div><p class="lead" id="rgw" style="margin-top:10px"></p>');
+        el.appendChild(box);
+        function show(m) {
+          box.querySelector('#rgm').innerHTML = Object.keys(MODES).map(function (k) { return '<button data-m="' + k + '" class="' + (k === m ? 'on' : '') + '">' + MODES[k][0] + '</button>'; }).join('');
+          box.querySelector('#rgq').textContent = MODES[m][1];
+          box.querySelector('#rgw').innerHTML = MODES[m][2];
+          box.querySelector('#rgf2').innerHTML = RG_FILES.map(function (f) {
+            if (m === 'reorg') return f.del.length ? rgCard(f, { mode: 'purged', cls: 'done', tag: '✓ rewritten, vector gone' }) : rgCard(f, { cls: 'idle', tag: 'untouched' });
+            if (m === 'optimize') return f.big ? rgCard(f, { cls: 'idle', tag: f.del.length ? 'already big: may be skipped, deleted rows stay' : 'untouched' }) : rgCard(f, { mode: 'purged', cls: 'merge', tag: 'small: merged into one new file' });
+            return rgCard(f, { cls: 'idle', tag: 'not rewritten' });
+          }).join('');
+        }
+        box.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (b) show(b.dataset.m); });
+        show('reorg');
+      },
+      function (el) {
+        rgStyle();
+        var box = h(title('Right to erasure: where is <em>Ann</em> still stored?', 'Ann asks to be forgotten. Her row (gold outline) is in <span class="mono">part-00003.parquet</span>. Run the three commands in order and follow where her data still exists.') +
+          '<div class="rg-steps"><button class="btn acc" data-s="1">1 · DELETE … WHERE customer = \'Ann\'</button><button class="btn" data-s="2" disabled>2 · REORG … APPLY (PURGE)</button><button class="btn" data-s="3" disabled>3 · VACUUM (after the retention period)</button><button class="btn" data-s="0">↺</button></div>' +
+          '<div class="cols"><div id="rga"></div><div><div class="rg-where" id="rgwh"></div><p class="lead" id="rgn" style="margin-top:10px"></p></div></div>');
+        el.appendChild(box);
+        var F = RG_FILES[2];
+        var STATES = [
+          [rgCard({ n: F.n, size: F.size, rows: 40, del: [], ann: 22 }), ['on', 'In the live file, <b>visible</b> to every query.'], ['', '–'], ['', '–'], 'Before anything: Ann is an ordinary row.'],
+          [rgCard(F), ['on', 'Still in the live file, <b>hidden</b> by a deletion vector.'], ['', 'The previous version reads her with time travel.'], ['', 'Not deleted from storage.'],
+            '<span class="mono">DELETE</span> only wrote a deletion vector. Queries no longer see Ann, but her bytes are still in the live Parquet file.'],
+          [rgCard(F, { mode: 'purged', cls: 'done', tag: 'new file without Ann', name: 'part-00013.parquet' }), ['ok', 'Not in any live file.'], ['on', 'Still in the <b>removed</b> part-00003 file: <span class="mono">VERSION AS OF</span> an older version can read her.'], ['', 'Waiting for VACUUM.'],
+            '<span class="mono">REORG</span> rewrote the file without her. The old file is only removed in the log and stays on storage for the retention period (7 days by default).'],
+          [rgCard(F, { mode: 'purged', cls: 'done', tag: 'new file without Ann', name: 'part-00013.parquet' }), ['ok', 'Not in any live file.'], ['ok', 'Old file deleted: time travel to those versions fails.'], ['ok', '<b>Gone from the table\'s storage.</b>'],
+            '<span class="mono">VACUUM</span> deleted the old files once no version inside the retention period needed them. Remember copies outside the table: change data feed files, clones, exports, and the bronze source.']
+        ];
+        function show(k) {
+          var s = STATES[k];
+          box.querySelector('#rga').innerHTML = s[0];
+          box.querySelector('#rgwh').innerHTML = '<div class="' + s[1][0] + '"><h5>📦 current version</h5>' + s[1][1] + '</div><div class="' + s[2][0] + '"><h5>⏪ older versions</h5>' + s[2][1] + '</div><div class="' + s[3][0] + '"><h5>🪣 storage</h5>' + s[3][1] + '</div>';
+          box.querySelector('#rgn').innerHTML = s[4];
+          box.querySelectorAll('[data-s]').forEach(function (b) { var n = +b.dataset.s; if (n) { b.disabled = n !== k + 1; b.classList.toggle('acc', n === k + 1); } });
+        }
+        box.addEventListener('click', function (e) { var b = e.target.closest('[data-s]'); if (b && !b.disabled) show(+b.dataset.s); });
+        show(0);
+      },
+      function (el) {
+        el.appendChild(h(title('Quick check')));
+        el.appendChild(quiz({ id: 'reorg', q: 'A table uses deletion vectors. You ran <span class="mono">DELETE</span> for one customer. Which files does <span class="mono">REORG TABLE … APPLY (PURGE)</span> rewrite?',
+          options: ['Every file of the table', 'Only the files that have a deletion vector (soft-deleted rows)', 'Only small files, like OPTIMIZE', 'None: it only deletes old files, like VACUUM'],
+          correct: 1, why: 'REORG … APPLY (PURGE) rewrites the files that contain soft-deleted data, each one on its own, and commits them with dataChange: false. Files without deleted rows are not touched. The replaced files stay on storage until VACUUM.' }));
+        var go = h('<div style="margin-top:16px"><button class="btn acc">🧪 Try DELETE, then REORG and VACUUM in the simulator →</button></div>');
+        go.querySelector('button').onclick = function () { openScene('sim'); };
+        el.appendChild(go);
+      }
+    ]
+  });
+
   // 7b ── change data feed
   function cdfTable(stepped) {
     return '<table class="tbl" style="max-width:720px"><tr><th>id</th><th>customer</th><th>amount</th><th>_change_type</th><th>_commit_version</th></tr>' +
@@ -622,14 +775,14 @@
   // x, y, w: position on the canvas. Frames can be dragged; positions are remembered per viewer.
   var LAYOUT = {
     beach: [60, 90, 320], bucket: [470, 90, 320], explorer: [880, 40, 600], uc: [470, 600, 320], paths: [470, 1060, 320],
-    delta: [1580, 90, 330], sim: [1580, 600, 560], parquet: [2240, 90, 320], dv: [2240, 600, 320], cdf: [1580, 1060, 340], recap: [2240, 1060, 320],
+    delta: [1580, 90, 330], sim: [1580, 600, 560], parquet: [2240, 90, 320], dv: [2240, 600, 320], reorg: [2860, 600, 320], cdf: [1580, 1060, 340], recap: [2240, 1060, 320],
     acid: [1000, 1060, 330], iceberg: [1580, 1520, 340], sharing: [2240, 1520, 320], cluster: [1000, 1520, 340]
   };
   var EDGES = [
     ['beach', 'bucket', 'the beach is object storage'], ['bucket', 'explorer', 'look inside a bucket'],
     ['explorer', 'delta', 'sales/orders/ is a Delta table'], ['bucket', 'uc', 'Unity Catalog governs the buckets'],
     ['uc', 'explorer', 'main.sales.orders → this folder'], ['uc', 'paths', 'decode a real storage path'], ['delta', 'sim', 'build one yourself'],
-    ['delta', 'parquet', 'the data files are Parquet'], ['sim', 'dv', 'DELETE with deletion vectors'], ['parquet', 'dv', ''], ['sim', 'cdf', 'what changed? pre- and post-image'], ['dv', 'cdf', ''], ['cdf', 'recap', ''],
+    ['delta', 'parquet', 'the data files are Parquet'], ['sim', 'dv', 'DELETE with deletion vectors'], ['parquet', 'dv', ''], ['sim', 'cdf', 'what changed? pre- and post-image'], ['dv', 'cdf', ''], ['dv', 'reorg', 'purge the marked rows'], ['reorg', 'recap', ''], ['cdf', 'recap', ''],
     ['delta', 'acid', 'four promises: A·C·I·D'], ['acid', 'sim', 'see the commits'], ['cdf', 'iceberg', 'Iceberg clients read it too'], ['iceberg', 'sharing', 'share it, open protocol'], ['sharing', 'recap', ''], ['sim', 'cluster', 'skip whole files: data layout']
   ];
   var pos = {};
