@@ -241,4 +241,95 @@
     });
     reset(); draw();
   };
+
+  // ---------------------------------------------------------------- what is a Hilbert curve?
+  function hilN(n, x, y) { var d = 0, s, rx, ry, t; for (s = n / 2; s >= 1; s = s / 2) { rx = (x & s) ? 1 : 0; ry = (y & s) ? 1 : 0; d += s * s * ((3 * rx) ^ ry); if (!ry) { if (rx) { x = n - 1 - x; y = n - 1 - y; } t = x; x = y; y = t; } } return d; }
+  function zN(n, x, y) { var d = 0; for (var b = 0; (1 << b) < n; b++) { d |= ((x >> b) & 1) << (2 * b); d |= ((y >> b) & 1) << (2 * b + 1); } return d; }
+  function rowN(n, x, y) { return y * n + x; }
+  var ORD = { hil: ['〰️ Hilbert (liquid clustering)', hilN], z: ['🔀 Z-order (ZORDER BY)', zN], row: ['➡️ Row by row (a plain sort)', rowN] };
+  function cellsOf(n, f) { var c = []; for (var x = 0; x < n; x++) for (var y = 0; y < n; y++) c[f(n, x, y)] = [x, y]; return c; }
+  var HX_CSS = '.hx-top{display:grid;grid-template-columns:minmax(240px,380px) minmax(0,1fr);gap:18px;align-items:start}@media (max-width:820px){.hx-top{grid-template-columns:1fr}}' +
+    '.hx svg{width:100%;height:auto;display:block;font-family:var(--mono,monospace)}.hx-seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}' +
+    '.hx-seg button{border:2px solid var(--ink,#222);background:#fff;border-radius:9px;padding:3px 10px;font-size:14px;cursor:pointer}.hx-seg button.on{background:var(--ink,#222);color:#fff}' +
+    '.hx-calc{font-family:var(--mono,monospace);font-size:13px;background:#fbf8f1;border:1.5px solid #ddd3bd;border-radius:8px;padding:6px 9px;margin-top:8px;min-height:40px}' +
+    '.hx-three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px}@media (max-width:760px){.hx-three{grid-template-columns:1fr}}' +
+    '.hx-three h5{margin:0 0 3px;font-size:14px}.hx-three p{margin:3px 0 0;font-size:13px}.hx-tbl{border-collapse:collapse;margin-top:10px;font-size:14px}.hx-tbl td,.hx-tbl th{border:1px solid #ddd3bd;padding:3px 9px;text-align:center}.hx-tbl th{background:#f4efe3}' +
+    '.hx-tbl td.good{background:#eef7ea}.hx-tbl td.bad{background:#fdeeee}';
+  window.HilbertExplainer = function (el) {
+    if (!document.getElementById('hx-css')) { var st = document.createElement('style'); st.id = 'hx-css'; st.textContent = HX_CSS; document.head.appendChild(st); }
+    var S = { n: 8, o: 'hil', k: 64, sel: [1, 0], pos: 3 }, timer = null;
+    el.innerHTML = '<div class="hx"><div class="hx-top"><div><div class="hx-seg" data-g="n"></div><div class="hx-seg" data-g="o"></div><svg data-r="big"></svg>' +
+      '<div style="margin-top:6px"><button class="btn acc" data-a="draw">▶ Draw it step by step</button></div></div>' +
+      '<div><div data-r="txt"></div><div class="hx-calc" data-r="calc"></div></div></div>' +
+      '<h4 style="margin:16px 0 4px">One file = 8 cells in a row on the curve</h4><p style="margin:0;font-size:14px">Rows are sorted by their position on the curve and cut into files. Slide the window: the dashed box is the file\'s min…max in both keys.</p>' +
+      '<input type="range" min="0" max="56" value="3" data-a="pos" style="width:100%;max-width:520px"><div class="hx-three" data-r="three"></div><div data-r="tbl"></div></div>';
+    var $ = function (r) { return el.querySelector('[data-r="' + r + '"]'); };
+    var TXT = {
+      hil: '<b>The Hilbert curve</b> visits every cell of a grid exactly once, and every step goes to a <b>neighbouring</b> cell: it never jumps. It is built recursively: split the square into 4 quadrants, draw a smaller curve in each, rotate the first and last one so the ends meet. ' +
+        'Liquid clustering uses it to turn two or more keys into <b>one sort key</b>: the position on the curve. Cells that are close on the curve are close in <b>every</b> key, so each file covers a small, compact area.',
+      z: '<b>The Z-order curve</b> (Morton order) interleaves the bits of the two range numbers. It is cheap to compute and also mixes both keys, but it <b>jumps</b>: after every Z it leaps to a far cell. A file that crosses a jump gets a wide min…max box. ZORDER BY uses it, and it rewrites the whole table on every run.',
+      row: '<b>Row by row</b> is what a plain <span class="mono">ORDER BY order_date, customer_id</span> gives. Perfect for the first key, useless for the second: every file holds every customer, so a query on one customer opens every file.'
+    };
+    function seg() {
+      el.querySelector('[data-g="n"]').innerHTML = [2, 4, 8].map(function (n) { return '<button data-n="' + n + '" class="' + (S.n === n ? 'on' : '') + '">' + n + ' × ' + n + '</button>'; }).join('');
+      el.querySelector('[data-g="o"]').innerHTML = Object.keys(ORD).map(function (k) { return '<button data-o="' + k + '" class="' + (S.o === k ? 'on' : '') + '">' + ORD[k][0] + '</button>'; }).join('');
+    }
+    function big() {
+      var n = S.n, cw = 320 / n, f = ORD[S.o][1], cells = cellsOf(n, f), s = '', G = 6;
+      for (var x = 0; x < n; x++) for (var y = 0; y < n; y++) {
+        var on = S.sel[0] === x && S.sel[1] === y;
+        s += '<rect data-x="' + x + '" data-y="' + y + '" x="' + (G + x * cw) + '" y="' + (G + (n - 1 - y) * cw) + '" width="' + cw + '" height="' + cw + '" fill="' + (on ? '#ffd9a8' : '#fff') + '" stroke="#e2dccd" style="cursor:pointer"/>';
+        if (n <= 8) s += '<text pointer-events="none" x="' + (G + x * cw + cw / 2) + '" y="' + (G + (n - 1 - y) * cw + cw / 2 + 4) + '" font-size="' + (n === 8 ? 10 : 14) + '" text-anchor="middle" fill="' + (f(n, x, y) < S.k ? '#8a7f68' : '#ddd') + '">' + f(n, x, y) + '</text>';
+      }
+      var pts = cells.slice(0, S.k).map(function (c) { return (G + c[0] * cw + cw / 2) + ',' + (G + (n - 1 - c[1]) * cw + cw / 2); });
+      s += '<polyline fill="none" stroke="#d9822b" stroke-width="' + (n === 8 ? 3 : 4) + '" stroke-linejoin="round" stroke-linecap="round" points="' + pts.join(' ') + '"/>';
+      if (pts.length) { var p0 = pts[0].split(','), pl = pts[pts.length - 1].split(','); s += '<circle cx="' + p0[0] + '" cy="' + p0[1] + '" r="6" fill="#137333"/><circle cx="' + pl[0] + '" cy="' + pl[1] + '" r="6" fill="#d9822b"/>'; }
+      var svg = $('big'); svg.setAttribute('viewBox', '0 0 332 332'); svg.innerHTML = s;
+      $('txt').innerHTML = '<p class="lead" style="margin-top:0">' + TXT[S.o] + '</p>';
+      var sx = Math.min(S.sel[0], n - 1), sy = Math.min(S.sel[1], n - 1), bits = Math.log2(n), b = function (v) { var t = v.toString(2); while (t.length < bits) t = '0' + t; return t; };
+      $('calc').innerHTML = 'cell: customer range x = ' + sx + ' (' + b(sx) + '), date range y = ' + sy + ' (' + b(sy) + ')<br>' +
+        'Z-order: interleave the bits y,x → <b>' + zN(n, sx, sy) + '</b> · Hilbert: <b>' + hilN(n, sx, sy) + '</b> · row by row: y·' + n + '+x = <b>' + rowN(n, sx, sy) + '</b><br><span style="color:#888">click any cell</span>';
+    }
+    function mini(k) {
+      var n = 8, cw = 22, f = ORD[k][1], cells = cellsOf(n, f), win = cells.slice(S.pos, S.pos + 8), s = '', G = 3;
+      for (var x = 0; x < n; x++) for (var y = 0; y < n; y++) s += '<rect x="' + (G + x * cw) + '" y="' + (G + (n - 1 - y) * cw) + '" width="' + cw + '" height="' + cw + '" fill="#fff" stroke="#eee6d3"/>';
+      s += '<polyline fill="none" stroke="#e8dcc4" stroke-width="1.5" points="' + cells.map(function (c) { return (G + c[0] * cw + cw / 2) + ',' + (G + (n - 1 - c[1]) * cw + cw / 2); }).join(' ') + '"/>';
+      win.forEach(function (c) { s += '<rect x="' + (G + c[0] * cw + 2) + '" y="' + (G + (n - 1 - c[1]) * cw + 2) + '" width="' + (cw - 4) + '" height="' + (cw - 4) + '" rx="3" fill="#7d9cc0"/>'; });
+      s += '<polyline fill="none" stroke="#1f3a5f" stroke-width="2.5" points="' + win.map(function (c) { return (G + c[0] * cw + cw / 2) + ',' + (G + (n - 1 - c[1]) * cw + cw / 2); }).join(' ') + '"/>';
+      var xs = win.map(function (c) { return c[0]; }), ys = win.map(function (c) { return c[1]; }), x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
+      s += '<rect x="' + (G + x0 * cw) + '" y="' + (G + (n - 1 - y1) * cw) + '" width="' + ((x1 - x0 + 1) * cw) + '" height="' + ((y1 - y0 + 1) * cw) + '" fill="none" stroke="#d9822b" stroke-width="2.5" stroke-dasharray="5 3"/>';
+      var area = (x1 - x0 + 1) * (y1 - y0 + 1);
+      return '<div><h5>' + ORD[k][0] + '</h5><svg viewBox="0 0 182 182">' + s + '</svg><p>box: <b>' + (x1 - x0 + 1) + '</b> customer × <b>' + (y1 - y0 + 1) + '</b> date ranges = <b style="color:' + (area <= 12 ? '#137333' : '#c5221f') + '">' + area + '</b> cells for 8 rows of data</p></div>';
+    }
+    function table() {
+      // files = aligned blocks of 8 on the curve; count how many a query on one customer range / one date range opens (average over the 8 ranges)
+      var rowsH = Object.keys(ORD).map(function (k) {
+        var cells = cellsOf(8, ORD[k][1]), files = [];
+        for (var i = 0; i < 64; i += 8) files.push(cells.slice(i, i + 8));
+        function opens(axis) { var tot = 0; for (var v = 0; v < 8; v++) tot += files.filter(function (fl) { var a = fl.map(function (c) { return c[axis]; }); return v >= Math.min.apply(0, a) && v <= Math.max.apply(0, a); }).length; return tot / 8; }
+        var a = opens(0), b = opens(1), jumps = 0;
+        for (var i2 = 1; i2 < 64; i2++) if (Math.abs(cells[i2][0] - cells[i2 - 1][0]) + Math.abs(cells[i2][1] - cells[i2 - 1][1]) !== 1) jumps++;
+        var cl = function (v) { return v <= 4 ? 'good' : v >= 7 ? 'bad' : ''; };
+        return '<tr><th style="text-align:left">' + ORD[k][0] + '</th><td class="' + cl(a) + '">' + a + ' of 8</td><td class="' + cl(b) + '">' + b + ' of 8</td><td class="' + (jumps ? 'bad' : 'good') + '">' + jumps + '</td></tr>';
+      });
+      $('tbl').innerHTML = '<table class="hx-tbl"><tr><th></th><th>files opened by<br>WHERE customer in one range</th><th>files opened by<br>WHERE date in one range</th><th>jumps<br>on the curve</th></tr>' + rowsH.join('') + '</table>' +
+        '<p style="font-size:14px;margin:6px 0 0">Eight files of 8 cells each. A plain sort is perfect for one key and useless for the other. Both curves are fair to <b>both</b> keys; the Hilbert curve also never jumps, so files that do not start at a block boundary stay compact too (slide the window above).</p>';
+    }
+    function draw() { seg(); big(); $('three').innerHTML = Object.keys(ORD).map(mini).join(''); table(); }
+    function animate() {
+      if (timer) clearInterval(timer);
+      var total = S.n * S.n; S.k = 1; draw();
+      timer = setInterval(function () { if (!el.isConnected) { clearInterval(timer); return; } S.k++; big(); if (S.k >= total) { clearInterval(timer); timer = null; } }, S.n === 8 ? 70 : S.n === 4 ? 160 : 400);
+    }
+    el.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-n],[data-o],[data-a="draw"],rect[data-x]'); if (!t) return;
+      if (t.dataset.n) { S.n = +t.dataset.n; S.sel = [Math.min(S.sel[0], S.n - 1), Math.min(S.sel[1], S.n - 1)]; animate(); }
+      else if (t.dataset.o) { S.o = t.dataset.o; animate(); }
+      else if (t.dataset.a === 'draw') animate();
+      else { S.sel = [+t.dataset.x, +t.dataset.y]; big(); }
+    });
+    el.querySelector('[data-a="pos"]').addEventListener('input', function (e) { S.pos = +e.target.value; $('three').innerHTML = Object.keys(ORD).map(mini).join(''); });
+    S.n = 2; animate();
+  };
+
 })();

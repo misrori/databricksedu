@@ -15,6 +15,7 @@
   Engine.prototype.reset = function () {
     this.v = -1; this.files = []; this.snaps = {}; this.live = []; this.dvOn = true; this.created = false; this.dvDir = null; this.cdfOn = false; this.cdfFrom = null; this.cdcNo = 0; this.commits = {};
     this.nextId = 1; this.seq = 0; this.clock = Date.UTC(2026, 10, 20, 9, 0, 0); this.fileNo = 0; this.history = [];
+    this.cluster = null; this.clusterFeature = false; this.filters = {}; this.cubes = {};
   };
   Engine.prototype.uid = function (n) {
     // mulberry32: deterministic, so a replay gives the same names
@@ -71,6 +72,7 @@
   Engine.prototype.addAction = function (f, dataChange, dv) {
     var a = { add: { path: f.path, partitionValues: {}, size: f.size, modificationTime: this.clock, dataChange: dataChange, stats: JSON.stringify(this.stats(f.rows)) } };
     if (dv) a.add.deletionVector = { storageType: 'u', pathOrInlineDv: dv.z85, offset: 1, sizeInBytes: dv.size, cardinality: dv.positions.length };
+    if (f.zcube) { a.add.tags = { ZCUBE_ID: f.zcube.id, ZCUBE_ZORDER_BY: JSON.stringify(f.zcube.by), ZCUBE_ZORDER_CURVE: 'hilbert' }; a.add.clusteringProvider = 'liquid'; }
     return a;
   };
   Engine.prototype.removeAction = function (e, dataChange) {
@@ -125,6 +127,60 @@
   function liveIds(eng) { return eng.liveRows().map(function (r) { return r[0]; }); }
   function rowsTable(cols, rows, cap) {
     return { cols: cols, rows: rows, cap: cap };
+  }
+
+  // ------------------------------------------------------------------ liquid clustering
+  var CL_FILE = 3, CL_STABLE = 6;
+  function setClustering(e, cols, auto, wasAuto) {
+    var actions = [];
+    if (!e.clusterFeature) {
+      e.clusterFeature = true;
+      var rf = e.dvOn ? ['deletionVectors'] : [], wf = (e.dvOn ? ['deletionVectors'] : []).concat(e.cdfOn ? ['changeDataFeed'] : []).concat(['domainMetadata', 'clustering']);
+      var pr = { minReaderVersion: e.dvOn ? 3 : 1, minWriterVersion: 7, writerFeatures: wf }; if (rf.length) pr.readerFeatures = rf;
+      actions.push({ protocol: pr });
+    }
+    actions.push({ domainMetadata: { domain: 'delta.clustering', configuration: JSON.stringify({ clusteringColumns: cols.map(function (c) { return [c]; }) }), removed: false } });
+    if (auto !== wasAuto) {
+      var meta = e.files.filter(function (f) { return f.type === 'json' && f.lines && f.lines.some(function (l) { return l.metaData; }); }).pop().lines.filter(function (l) { return l.metaData; })[0];
+      var m2 = JSON.parse(JSON.stringify(meta)); m2.metaData.configuration['delta.clusterByAuto'] = String(auto); actions.push(m2);
+    }
+    return actions;
+  }
+  function byPO(e) { var f = e.file(pad(e.v, 20) + '.json'); if (f) { var ci = f.lines[0].commitInfo; ci.userName = 'predictive-optimization'; if ('auto' in ci.operationParameters) ci.operationParameters.auto = true; } }
+  function hil4(x, y) { var d = 0, s, rx, ry, t; for (s = 2; s >= 1; s = s / 2) { rx = (x & s) ? 1 : 0; ry = (y & s) ? 1 : 0; d += s * s * ((3 * rx) ^ ry); if (!ry) { if (rx) { x = 3 - x; y = 3 - y; } t = x; x = y; y = t; } } return d; }
+  function clusterOptimize(e) {
+    var cols = e.cluster.cols, ci = { id: 0, customer: 1, amount: 2 };
+    var input = e.live.filter(function (x) { var f = e.file(x.path); return !f.zcube || x.dv || (e.cubes[f.zcube.id] || 0) < CL_STABLE; });
+    if (!input.some(function (x) { return !e.file(x.path).zcube || x.dv; })) {
+      return { title: 'Nothing to cluster', html: 'Every file is already clustered and no new data arrived, so OPTIMIZE has nothing to do: <b>no new version</b>. Run an INSERT, then OPTIMIZE again.' };
+    }
+    var untouched = e.live.length - input.length, rows = e.liveRows(input), actions = [];
+    // the position of each row: one key = its value; two keys = Hilbert index of the two range numbers
+    function bucketer(k) { var vals = rows.map(function (r) { return r[ci[k]]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a < b ? -1 : a > b ? 1 : 0; }); return function (v) { return Math.min(3, Math.floor(vals.indexOf(v) * 4 / vals.length)); }; }
+    var key;
+    if (cols.length === 1) key = function (r) { return r[ci[cols[0]]]; };
+    else { var bx = bucketer(cols[0]), by = bucketer(cols[1]); key = function (r) { return hil4(bx(r[ci[cols[0]]]), by(r[ci[cols[1]]])); }; }
+    rows.sort(function (a, b) { var A = key(a), B = key(b); return A < B ? -1 : A > B ? 1 : a[0] - b[0]; });
+    input.forEach(function (en) { actions.push(e.removeAction(en, false)); });
+    e.live = e.live.filter(function (x) { return input.indexOf(x) < 0; });
+    var cube = { id: e.uuid(), by: cols }, added = [];
+    for (var i = 0; i < rows.length; i += CL_FILE) {
+      var f = e.writeParquet(rows.slice(i, i + CL_FILE)); f.zcube = cube; e.live.push({ path: f.path, dv: null }); actions.push(e.addAction(f, false)); added.push(f);
+    }
+    e.cubes[cube.id] = rows.length;
+    var stable = rows.length >= CL_STABLE;
+    e.commit('OPTIMIZE', { predicate: '[]', auto: false, clusterBy: JSON.stringify(cols), zOrderBy: '[]' }, actions, { numRemovedFiles: String(input.length), numAddedFiles: String(added.length), numDeletionVectorsRemoved: String(input.filter(function (x) { return x.dv; }).length) });
+    var res = e.live.map(function (x) {
+      var f = e.file(x.path), s = e.stats(f.rows);
+      return [f.path.slice(0, 10) + '…' + (added.indexOf(f) >= 0 ? ' 🆕' : ''), s.minValues.id + ' … ' + s.maxValues.id, s.minValues.customer + ' … ' + s.maxValues.customer, s.numRecords, f.zcube ? f.zcube.id.slice(0, 8) : 'not clustered'];
+    }).sort(function (a, b) { return parseInt(a[1], 10) - parseInt(b[1], 10); });
+    return { version: e.v, title: 'Clustered by (' + cols.join(', ') + '): ' + input.length + ' file(s) → ' + added.length,
+      html: 'OPTIMIZE took the files that were not in a stable ZCube' + (untouched ? ' (<b>' + untouched + ' file(s) in a stable ZCube were not touched</b>)' : '') + ', ' +
+        (cols.length > 1 ? 'gave every row a position on the <b>Hilbert curve</b> from the range numbers of ' + cols.join(' and ') : 'sorted the rows by <b>' + cols[0] + '</b>') + ', and cut them into files of ' + CL_FILE + ' rows. ' +
+        'Open the commit: every <span class="mono">add</span> has <span class="mono">clusteringProvider: "liquid"</span>, tags <span class="mono">ZCUBE_ID</span> (one id for the files of this run), <span class="mono">ZCUBE_ZORDER_BY</span> and <span class="mono">ZCUBE_ZORDER_CURVE: "hilbert"</span>, and its <b>stats</b>: narrow min…max ranges, so queries skip files. ' +
+        'This ZCube has ' + rows.length + ' rows: ' + (stable ? '<b>stable</b>, the next OPTIMIZE leaves it alone.' : '<b>partial</b> (under ' + CL_STABLE + ' rows here), so the next OPTIMIZE merges it with new data.'),
+      result: rowsTable(['file', 'id min … max', 'customer min … max', 'rows', 'ZCUBE_ID'], res, e.live.length + ' live file(s) · version ' + e.v),
+      open: pad(e.v, 20) + '.json', hl: added.map(function (f) { return f.path; }), links: [['cluster', '🗂️ Liquid clustering and the Hilbert curve']] };
   }
 
   var CMDS = [
@@ -200,6 +256,7 @@
       py: function () { return 'display(spark.table("' + TABLE + '")\n   .where("id = {{id}}"))'; },
       run: function (e, p) {
         var id = +p.id, read = [], tr = [];
+        e.filters.id = (e.filters.id || 0) + 1;
         e.live.forEach(function (x) {
           var s = e.stats(e.file(x.path).rows), hit = id >= s.minValues.id && id <= s.maxValues.id;
           if (hit) read.push(x.path);
@@ -311,6 +368,7 @@
           correct: n > 1 || e.live.some(function (x) { return x.dv; }) ? 1 : 0, why: 'OPTIMIZE bin-packs small files into bigger ones (here: one) and applies the deletion vectors. The old files are only <b>removed</b> in the log, they stay on disk until VACUUM.' };
       },
       run: function (e) {
+        if (e.cluster && e.cluster.cols.length) return clusterOptimize(e);
         var needs = e.live.length > 1 || e.live.some(function (x) { return x.dv; });
         if (!needs) return { title: 'Nothing to compact', html: 'There is at most one file and no deletion vector, so OPTIMIZE has nothing to do and <b>does not create a new version</b>.', result: rowsTable(['path', 'metrics'], [[BUCKET + '/' + TABLE_DIR, 'numFilesAdded: 0, numFilesRemoved: 0']]) };
         e.tick();
@@ -321,6 +379,46 @@
         if (f) { e.live.push({ path: f.path, dv: null }); actions.push(e.addAction(f, false)); }
         e.commit('OPTIMIZE', { predicate: '[]', auto: false, zOrderBy: '[]' }, actions, { numRemovedFiles: String(removed), numAddedFiles: f ? '1' : '0', numDeletionVectorsRemoved: String(actions.filter(function (a) { return a.remove && a.remove.deletionVector; }).length) });
         return { title: 'Compacted: ' + removed + ' file(s) → ' + (f ? 1 : 0), html: 'All live rows (deletion vectors applied) were rewritten into one file. The commit has <span class="mono">dataChange: false</span>: the data is the same, only the layout changed, so streaming readers ignore it. The old files are <b>removed</b>, not deleted.', open: f ? f.path : null };
+      } },
+    { id: 'cluster', label: 'CLUSTER BY', ok: function (e) { return e.created; },
+      params: { cols: function () { return ['(id)', '(customer)', '(id, customer)', 'AUTO', 'NONE']; } },
+      sql: function () { return 'ALTER TABLE ' + TABLE + '\nCLUSTER BY {{cols}}'; },
+      py: function () { return 'spark.sql("ALTER TABLE ' + TABLE + ' CLUSTER BY {{cols}}")'; },
+      run: function (e, p) {
+        var v = p.cols, auto = v === 'AUTO', cols = /^\(/.test(v) ? v.replace(/[()\s]/g, '').split(',') : [];
+        var old = e.cluster ? e.cluster.cols : [], wasAuto = !!(e.cluster && e.cluster.auto);
+        e.tick();
+        var actions = setClustering(e, cols, auto, wasAuto);
+        e.commit('CLUSTER BY', { oldClusteringColumns: old.join(','), newClusteringColumns: cols.join(','), clusterByAuto: auto }, actions, {});
+        e.cluster = (cols.length || auto) ? { cols: cols, auto: auto } : null;
+        var json = pad(e.v, 20) + '.json';
+        if (auto) return { title: 'CLUSTER BY AUTO: version ' + e.v + ', metadata only', html: 'No data file was written or rewritten. The commit only says <b>“choose the keys for me”</b>: ' +
+          'the <span class="mono">domainMetadata</span> action for <span class="mono">delta.clustering</span> has <b>no clustering columns yet</b>' + (old.length ? ' (the old keys are dropped)' : '') + ', and the table remembers that AUTO is on (the simulator shows it as a table property). ' +
+          'On Unity Catalog managed tables, <b>predictive optimization</b> looks at the queries that ran against the table and picks the keys later. 👉 Run a few <b>WHERE id = …</b> queries, then <b>⏱ predictive optimization</b>.', open: json, links: [['cluster', '🗂️ What liquid clustering is']] };
+        if (!cols.length) return { title: 'Clustering turned off: version ' + e.v, html: 'A metadata-only commit: the clustering columns are now empty. Existing files keep their layout, new data and OPTIMIZE no longer cluster.', open: json };
+        return { title: 'CLUSTER BY (' + cols.join(', ') + '): version ' + e.v + ', metadata only', html: 'No data file was touched. The commit ' + (actions[0].protocol ? 'enables the <b>clustering</b> and <b>domainMetadata</b> table features (protocol) and ' : '') +
+          'writes a <span class="mono">domainMetadata</span> action: domain <span class="mono">delta.clustering</span>, <span class="mono">clusteringColumns</span> = ' + esc(JSON.stringify(cols.map(function (c) { return [c]; }))) + '. ' +
+          'That is where the keys live: with the table, not in every OPTIMIZE command. Existing files are clustered by the next <b>OPTIMIZE</b>.' + (old.length ? ' Changing keys never rewrites data by itself.' : ''), open: json };
+      } },
+    { id: 'po', label: '⏱ predictive optimization', ok: function (e) { return e.created && e.cluster && e.cluster.auto; },
+      sql: function () { return '-- Nobody types this: on Unity Catalog managed tables\n-- predictive optimization runs in the background.\n-- The simulator lets you trigger one run now.'; },
+      py: function () { return '# Nobody types this: predictive optimization runs in the background\n# on Unity Catalog managed tables. The simulator triggers one run.'; },
+      run: function (e) {
+        var n = e.filters.id || 0;
+        if (!n) return { title: 'Nothing to learn from yet', html: 'Predictive optimization chooses clustering keys from the <b>queries</b> that ran on the table. None has filtered it yet, so it keeps waiting. Run <b>WHERE id = …</b> a few times and try again.' };
+        var key = ['id'], first = e.v + 1, msg = '';
+        if (e.cluster.cols.join() !== key.join()) {
+          e.tick();
+          var acts = setClustering(e, key, true, true);
+          e.commit('CLUSTER BY', { oldClusteringColumns: e.cluster.cols.join(','), newClusteringColumns: 'id', clusterByAuto: true }, acts, {});
+          byPO(e); e.cluster = { cols: key, auto: true };
+          msg = '<b>Version ' + e.v + '</b> (metadata only): ' + n + ' quer' + (n > 1 ? 'ies' : 'y') + ' filtered on <span class="mono">id</span>, so it chose <span class="mono">clusteringColumns = [["id"]]</span>. AUTO stays on: it can change the keys again when the queries change. ';
+        }
+        var res = clusterOptimize(e);
+        if (e.v >= first && res.version) byPO(e);
+        res.title = '⏱ Predictive optimization: ' + (msg ? 'chose the keys, then clustered' : 'clustered the new data');
+        res.html = msg + (res.version ? '<b>Version ' + res.version + '</b>: ' : '') + res.html;
+        return res;
       } },
     { id: 'reorg', label: 'REORG … PURGE', ok: function (e) { return e.created; },
       sql: function () { return 'REORG TABLE ' + TABLE + ' APPLY (PURGE)'; },
@@ -480,7 +578,7 @@
       }]);
       tabs.push(['Statistics', function () {
         if (!eng) return ''; var s = eng.stats(f.rows), cols = ['id', 'customer', 'amount'];
-        return banner + '<div class="banner info">📊 Every Parquet file keeps <b>statistics</b> in its <b>footer</b>: per column the min, the max and the number of nulls. Delta copies the same numbers into the <span class="mono">add</span> action of the log, so Spark can decide about a file <b>without opening it</b>.</div>' +
+        return banner + (f.zcube ? '<div class="banner ok">🧩 Written by <b>liquid clustering</b>: ZCube <span class="mono">' + f.zcube.id.slice(0, 8) + '…</span>, clustered by (' + f.zcube.by.join(', ') + ') along a Hilbert curve. Its rows are neighbours on the curve, so its min…max ranges below are narrow.</div>' : '') + '<div class="banner info">📊 Every Parquet file keeps <b>statistics</b> in its <b>footer</b>: per column the min, the max and the number of nulls. Delta copies the same numbers into the <span class="mono">add</span> action of the log, so Spark can decide about a file <b>without opening it</b>.</div>' +
           '<table class="dt"><tr><th>column</th><th>min</th><th>max</th><th>null count</th></tr>' + cols.map(function (c) { return '<tr><td><b>' + c + '</b></td><td>' + esc(s.minValues[c]) + '</td><td>' + esc(s.maxValues[c]) + '</td><td>' + s.nullCount[c] + '</td></tr>'; }).join('') + '</table>' +
           '<p>numRecords: <b>' + s.numRecords + '</b>' + (del.length ? ' · ⚠️ ' + del.length + ' row(s) are hidden by a deletion vector, so these bounds are no longer exact (the log marks them as not tight)' : '') + '</p>' +
           '<div class="banner info">Try the <b>max / min / count</b> command: it answers from these numbers alone. Try <b>WHERE id = …</b>: files whose min…max range cannot match are skipped.</div>';

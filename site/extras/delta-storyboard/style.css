@@ -369,7 +369,7 @@ table.dt td.pos { color: #8d99a8; width: 30px; }
 #fview .act { margin-bottom: 10px; }
 #fview .an { display: inline-block; font-family: "SFMono-Regular", Menlo, monospace; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 6px 6px 0 0; color: #fff; background: #5f6368; }
 #fview .act-add { background: #137333; } #fview .act-remove { background: #c5221f; } #fview .act-commitInfo { background: #1a56c4; }
-#fview .act-metaData { background: #7b3fb3; } #fview .act-protocol { background: #b06000; }
+#fview .act-metaData { background: #7b3fb3; } #fview .act-domainMetadata { background: #0f766e; } #fview .act-protocol { background: #b06000; }
 #fview pre.json { margin: 0; border-radius: 0 8px 8px 8px; font-size: 12px; max-height: 320px; overflow: auto; }
 #fview pre.raw { border-radius: 8px; white-space: pre; }
 #fview .pq .chunk { grid-template-columns: 80px 1fr; }

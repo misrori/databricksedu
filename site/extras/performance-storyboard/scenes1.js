@@ -1277,7 +1277,10 @@
   SC.push({
     id: 'clustering', icon: '💧', title: 'Liquid clustering vs partitioning', sub: 'The same rows laid out five ways. Draw a query and count the files it opens. Incremental clustering and key changes.',
     thumb: '<div class="p1-th-ks"><i style="left:6%;top:8%;width:26%;height:38%"></i><i style="left:36%;top:8%;width:24%;height:30%"></i><i style="left:64%;top:10%;width:28%;height:40%"></i><i style="left:6%;top:52%;width:30%;height:38%"></i><i style="left:40%;top:44%;width:24%;height:46%"></i><i style="left:68%;top:56%;width:24%;height:34%"></i><u></u></div>',
-    steps: [clusterSpace, clusterIncr, function (el) {
+    steps: [clusterSpace, function (el) {
+      el.appendChild(h(title('What is a <em>Hilbert curve</em>?', 'Two keys, one sort order: the position of each row\'s cell on a Hilbert curve. Compare it with Z-order and a plain sort.')));
+      var d = document.createElement('div'); el.appendChild(d); window.HilbertExplainer(d);
+    }, clusterIncr, function (el) {
       el.appendChild(h(title('How OPTIMIZE decides where a new row <em>goes</em>', 'Inside one incremental run: which files are the input, how every row gets a position on the Hilbert curve, how the rows are cut into files, and why stable ZCubes are left alone.')));
       var d = document.createElement('div'); el.appendChild(d); window.LiquidDemo(d);
     }, clusterChoose, function (el, api) {

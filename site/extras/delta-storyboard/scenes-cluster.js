@@ -161,6 +161,10 @@
         },
         layoutSim,
         function (el) {
+          el.appendChild(h(title('What is a <em>Hilbert curve</em>?', 'Liquid clustering sorts rows by two or more keys at once. To do that it needs one number per row: the position of the row\'s cell on a Hilbert curve. Build the curve, compare it with Z-order and a plain sort, and see why files stay compact.')));
+          var d = document.createElement('div'); el.appendChild(d); window.HilbertExplainer(d);
+        },
+        function (el) {
           el.appendChild(h(title('New files arrive: where does each row <em>go</em>?', 'Liquid clustering is incremental. New data lands unclustered, then OPTIMIZE decides, row by row, which file it belongs to, and which old files it must not touch. Add new orders, then run OPTIMIZE and watch the four steps.')));
           var d = document.createElement('div'); el.appendChild(d); window.LiquidDemo(d);
         },
@@ -170,6 +174,9 @@
           el.appendChild(quiz({ id: 'cluster', q: 'Your queries filter by <b>store</b> today and by <b>store and day</b> next quarter. The table is 2 TB and grows every hour. Which layout?',
             options: ['PARTITIONED BY (store, day)', 'Liquid clustering: CLUSTER BY (store), later ALTER TABLE … CLUSTER BY (store, day)', 'Z-ORDER BY (store) once, never again', 'No layout: Delta skips files anyway'], correct: 1,
             why: 'Liquid clustering keeps file ranges tight on several columns, OPTIMIZE only touches new data, and the keys can be changed without rewriting the table. Partitioning by two columns would create many small folders and lock the layout in.' }));
+          var go = h('<div style="margin-top:16px"><button class="btn acc">🧪 Try CLUSTER BY, CLUSTER BY AUTO and OPTIMIZE in the simulator, then open the commits →</button></div>');
+          go.querySelector('button').onclick = function () { window.SB.openScene('sim'); };
+          el.appendChild(go);
         }
       ]
     };
