@@ -1,0 +1,22 @@
+[
+  {"q": "A stage has 200 tasks. The 75th percentile duration is 6 seconds and the max is 9 minutes. What does this point to?",
+   "o": ["Row explosion", "Data skew: one partition holds far more rows than the others", "Too many small files", "The driver is out of memory"],
+   "c": 1,
+   "e": "When the max task time is far above the 75th percentile (the Databricks guide uses 50% or more), one or a few partitions got most of the data. That is skew."},
+  {"q": "Which skew does AQE's skew-join handling fix automatically?",
+   "o": ["A skewed partition in a sort-merge or shuffled hash join that is larger than 5× the median and 256 MB", "Any skewed GROUP BY", "Skew in a broadcast hash join", "Skew in the scan of a single large file"],
+   "c": 0,
+   "e": "AQE splits oversized partitions of shuffle joins and replicates the matching partition of the other side. It does not split aggregations, and broadcast joins are never skew-optimized."},
+  {"q": "An outer join suddenly has one huge task. 15% of the rows have a NULL join key. What is the cheapest fix?",
+   "o": ["Salt all keys", "Double the number of workers", "Filter `key IS NOT NULL` before the join, or handle those rows separately", "Raise the broadcast threshold"],
+   "c": 2,
+   "e": "Every NULL hashes to the same value, so all of them land in one partition, yet they can never match. Removing them before the shuffle costs one line."},
+  {"q": "A task spills 30 GB to disk. Which change is least likely to help?",
+   "o": ["Fixing the skew that made its partition huge", "Selecting fewer and narrower columns before the shuffle", "Pre-aggregating before the join", "Adding more workers of the same size"],
+   "c": 3,
+   "e": "Spill depends on how much data one task must hold. More workers add cores, not memory per task, so the oversized partition still does not fit."},
+  {"q": "The query profile shows a join reading 10 million rows and emitting 600 million. What is the usual fix?",
+   "o": ["Cache the input table", "Pre-aggregate or deduplicate the many side before the join, or use a window function", "Use a sort-merge join hint", "Increase the shuffle partitions"],
+   "c": 1,
+   "e": "That is a row explosion from a fan-out or duplicate-key join. Reduce the rows per key before they meet; changing the join strategy does not change the output size."}
+]

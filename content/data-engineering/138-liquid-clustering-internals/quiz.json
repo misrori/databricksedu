@@ -1,0 +1,22 @@
+[
+  {"q": "Why does clustering a table by `customer_id` speed up `WHERE customer_id = 42`?",
+   "o": ["It builds a B-tree index on customer_id", "It places rows with similar customer_id values in the same files, so most files' min/max ranges exclude 42 and are skipped", "It caches the customer_id column in memory", "It creates one folder per customer"],
+   "c": 1,
+   "e": "Clustering is a layout, not an index. The per-file statistics already exist; clustering makes their ranges narrow so data skipping can rule files out."},
+  {"q": "You run `ALTER TABLE orders CLUSTER BY (order_date)` on a table clustered by customer_id. What happens to the existing files?",
+   "o": ["They are rewritten immediately by order_date", "Nothing: new writes and later OPTIMIZE runs use the new key; OPTIMIZE FULL reclusters the existing data", "They are deleted", "The command fails until you drop the old key"],
+   "c": 1,
+   "e": "Changing keys is a metadata change. Existing data is only reclustered by `OPTIMIZE t FULL` (or a filtered `OPTIMIZE t FULL WHERE ...`)."},
+  {"q": "What does a plain `OPTIMIZE` do on a liquid-clustered table with a few new unclustered files?",
+   "o": ["Rewrites the entire table", "Clusters only the files that still need clustering, leaving clustered files alone", "Runs ZORDER on all keys", "Deletes the unclustered files"],
+   "c": 1,
+   "e": "Liquid clustering is incremental, so routine OPTIMIZE runs are quick. Predictive optimization runs them automatically on UC managed tables."},
+  {"q": "Which requirement applies to `CLUSTER BY AUTO`?",
+   "o": ["The table must be partitioned", "A Unity Catalog managed table with predictive optimization enabled", "At least four candidate columns", "A Z-order index on the table"],
+   "c": 1,
+   "e": "Predictive optimization selects the keys from the table's query history and runs the clustering asynchronously. Without it, AUTO has nothing to act on."},
+  {"q": "A team wants to add liquid clustering to a table partitioned by `event_date` and Z-ordered by `customer_id`. What is the guidance?",
+   "o": ["Keep the partitions and add CLUSTER BY on top", "Clustering is not compatible with partitioning or ZORDER; convert the table and use event_date and customer_id as clustering keys", "Use five clustering keys to cover all columns", "Z-order and liquid clustering can be combined for best results"],
+   "c": 1,
+   "e": "A table uses either partitioning/Z-order or liquid clustering. The docs recommend converting and using the old partition and Z-order columns as clustering keys."}
+]

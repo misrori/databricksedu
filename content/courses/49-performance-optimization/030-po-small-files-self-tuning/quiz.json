@@ -1,0 +1,17 @@
+[
+ {"q": "`DESCRIBE DETAIL` on a 2 GB Delta table shows `numFiles` = 4,000. What does that tell you?",
+  "o": ["The table is healthy: more files mean more parallelism", "The average file is about 0.5 MB: a small-file problem", "The table is partitioned", "Predictive optimization is turned off"], "c": 1,
+  "e": "Divide sizeInBytes by numFiles. Half-megabyte files are far below the 256 MB target, so tasks spend their time opening files instead of reading data."},
+ {"q": "Your team has an external Delta table written by a nightly job. Who compacts its small files?",
+  "o": ["Predictive optimization, automatically", "Auto compaction removes the need for any maintenance", "You do: schedule OPTIMIZE (and VACUUM) yourself", "Nobody needs to: the disk cache hides small files"], "c": 2,
+  "e": "Predictive optimization covers Unity Catalog managed tables only. External tables and path-based tables still need your own maintenance jobs."},
+ {"q": "You look for compaction work in `system.storage.predictive_optimization_operations_history` with `WHERE operation_type = 'OPTIMIZE'` and get no rows. Why?",
+  "o": ["Predictive optimization never compacts", "OPTIMIZE work is recorded as COMPACTION or CLUSTERING", "The table only records VACUUM", "Only account admins see OPTIMIZE rows"], "c": 1,
+  "e": "The operation_type values are COMPACTION, CLUSTERING, VACUUM, ANALYZE and a few others. The literal word OPTIMIZE does not appear."},
+ {"q": "A 40 GB managed table is queried mostly by date. A colleague proposes `PARTITIONED BY (event_date)`. What does current guidance say?",
+  "o": ["Do not partition a table under 1 TB; rely on ingestion time clustering or use liquid clustering", "Partition by date: it always helps date filters", "Partition by date and also ZORDER by customer", "Partition by hour for even better pruning"], "c": 0,
+  "e": "Under 1 TB, partitioning usually creates many small partitions and small files. Each partition should hold at least 1 GB."},
+ {"q": "After `OPTIMIZE` merges 300 small files into 2, the storage bill does not drop. Why?",
+  "o": ["OPTIMIZE failed silently", "The small files are only marked removed; VACUUM deletes them after the retention period", "The disk cache keeps a copy", "OPTIMIZE always doubles storage permanently"], "c": 1,
+  "e": "OPTIMIZE writes new files and removes the old ones from the table state. The old files stay for time travel until VACUUM deletes them."}
+]

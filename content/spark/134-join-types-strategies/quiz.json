@@ -1,0 +1,22 @@
+[
+  {"q": "Which statement about join types and join strategies is correct?",
+   "o": ["The strategy changes the result, the type changes only the speed", "The type decides which rows come out; the strategy decides how Spark computes them", "Broadcast is a join type like LEFT or INNER", "Every strategy supports every join type"],
+   "c": 1,
+   "e": "INNER, LEFT, FULL, SEMI, ANTI and CROSS are part of the query's meaning. Broadcast hash, shuffled hash, sort-merge and the nested-loop joins are algorithms Spark chooses between."},
+  {"q": "You add `/*+ BROADCAST(p) */` to `orders o FULL OUTER JOIN products p ON o.product_id = p.product_id`. What happens?",
+   "o": ["Spark raises an error", "Products is broadcast and the join is a broadcast hash join", "The hint is ignored and Spark uses a shuffle join, because the build side of a full outer join would lose its unmatched rows", "Spark converts the query into an inner join"],
+   "c": 2,
+   "e": "A broadcast hash join cannot report unmatched build-side rows. In a full outer join both sides need theirs, so broadcast hash is not allowed and the hint is ignored with a warning."},
+  {"q": "In `big LEFT JOIN small ON big.k = small.k`, which side can a broadcast hash join build?",
+   "o": ["Only `small`, the right side", "Only `big`, the left side", "Either side", "Neither side"],
+   "c": 0,
+   "e": "The left side of a left join must keep its unmatched rows, so it has to be the streamed (probe) side. Only the right side can be built and broadcast."},
+  {"q": "A join condition is `a.ts BETWEEN b.start_ts AND b.end_ts` with no equality. Which strategies can Spark use?",
+   "o": ["Broadcast hash join only", "Sort-merge join or shuffled hash join", "Broadcast nested loop join or a cartesian product", "Any strategy, chosen by size"],
+   "c": 2,
+   "e": "Hash and sort-merge joins need an equality key to hash or sort on. Without one, only the nested-loop strategies remain. Range join optimization or an equality bucket key can help."},
+  {"q": "A query uses `WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)`. Which join type appears in the plan?",
+   "o": ["Inner", "LeftOuter", "LeftSemi", "LeftAnti"],
+   "c": 3,
+   "e": "The optimizer rewrites NOT EXISTS as a left anti join: rows of the left side that have no match. EXISTS and IN become a left semi join."}
+]

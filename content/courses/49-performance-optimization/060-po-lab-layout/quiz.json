@@ -1,0 +1,17 @@
+[
+ {"q": "The inherited table is partitioned by `event_date` and the report filters `WHERE account_key = 7`. The profile shows 730 files read and 0% pruned. What is the root cause?",
+  "o": ["The serverless compute is too small", "The layout key (event_date) does not match the filter key (account_key), and account 7's rows are in every file", "The table has no statistics at all", "The report should use COUNT(*) instead of COUNT(DISTINCT)"], "c": 1,
+  "e": "Partition pruning only works on event_date, and every daily file's account_key range includes 7, so data skipping cannot drop any file."},
+ {"q": "Why does the lab build `po_lab_usage_clustered` with CTAS instead of converting the table in place?",
+  "o": ["CTAS is the only way to enable clustering", "So both layouts exist side by side for a fair before-and-after benchmark", "ALTER TABLE cannot change clustering keys", "CTAS skips the need for OPTIMIZE"], "c": 1,
+  "e": "A copy keeps the partitioned table for comparison. In production you could convert in place (REPLACE PARTITIONED BY WITH CLUSTER BY on newer runtimes) or recreate the table."},
+ {"q": "After the fix, which evidence best proves the report got cheaper, not just luckier?",
+  "o": ["One faster wall-clock run", "`pruned_files` above 0 with lower `read_bytes` and lower `total_task_duration_ms`", "A higher `read_io_cache_percent`", "`from_result_cache = true` on the second run"], "c": 1,
+  "e": "Pruned files and fewer bytes show the scan did less work; task time is the DBU proxy. Wall clock and cache percentages can move for reasons unrelated to the layout."},
+ {"q": "Why does the lab set `delta.targetFileSize` to 8 MB on the clustered copy?",
+  "o": ["Managed tables need it for clustering to work", "So a table of about 100 MB gets several files and file pruning becomes visible at lab scale", "Smaller files are always faster", "Predictive optimization requires it"], "c": 1,
+  "e": "With autotuning, a table this small would be one or two files, leaving nothing to prune. It is a deliberate demo setting, not a production habit."},
+ {"q": "Users also run `WHERE event_date = '2026-03-01'`. On the copy clustered only by `account_key`, what do you expect, and what is the fix if both filters matter?",
+  "o": ["Perfect pruning; nothing to fix", "Little pruning, because the copy has no date key; cluster by (account_key, event_date) and run OPTIMIZE FULL, or use CLUSTER BY AUTO", "An error, because clustered tables cannot filter on dates", "Partition the clustered table by event_date as well"], "c": 1,
+  "e": "A layout serves the filters it is built for. Liquid clustering can hold both keys; partitioning cannot be combined with clustering."}
+]

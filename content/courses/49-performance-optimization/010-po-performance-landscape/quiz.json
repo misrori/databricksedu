@@ -1,0 +1,17 @@
+[
+ {"q": "A change makes a nightly job 10% faster, but its DBUs per run double. By the scorecard of this course, what is it?",
+  "o": ["A win, because latency dropped", "Not a win: latency and cost are judged together", "A win if throughput also rose", "Impossible: faster always means cheaper"], "c": 1,
+  "e": "Every change is judged on latency and DBUs per run together. Bigger or busier compute can buy speed while the cost grows."},
+ {"q": "Where does Spark cut a physical plan into stages?",
+  "o": ["After every filter", "At every action", "At every Exchange, where rows must move between machines", "At every column projection"], "c": 2,
+  "e": "Within a stage tasks work on their own partitions with no network traffic. A shuffle (Exchange) redistributes rows by key and starts a new stage."},
+ {"q": "Which operation is narrow, so it causes no shuffle?",
+  "o": ["`WHERE status = 'COMPLETE'`", "`GROUP BY region`", "`SELECT DISTINCT customer_id`", "`ORDER BY amount`"], "c": 0,
+  "e": "A filter works on each partition on its own. Grouping, distinct and global sorting need rows with the same key together, which means a shuffle."},
+ {"q": "A teammate's notebook starts with `spark.conf.set('spark.sql.shuffle.partitions', 200)` copied from a blog. What is the best advice on serverless?",
+  "o": ["Raise it to 2000 for big tables", "Keep it: 200 is always right", "Remove it and let AQE and auto-optimized shuffle size partitions from the data", "Replace it with `.repartition(200)` before every join"], "c": 2,
+  "e": "AQE coalesces and splits shuffle partitions at runtime from real sizes, and the default is auto on serverless. A hard-coded number usually hurts more than it helps."},
+ {"q": "In a query profile, aggregated task time is about 2 minutes and wall-clock time is about 8 seconds. What does that tell you?",
+  "o": ["The query spilled to disk", "Work ran in parallel on many cores, and the 2 minutes is the better cost signal", "The result came from the result cache", "The query was waiting for compute most of the time"], "c": 1,
+  "e": "Task time is the sum over all cores. Far above wall clock means healthy parallelism; on serverless the DBUs follow the task time, not the wall clock."}
+]

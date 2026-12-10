@@ -1,0 +1,22 @@
+[
+ {"q": "A notebook job collects a 40-million-row DataFrame with `toPandas()`, adds a column in pandas and sums by category. It runs for an hour and the driver sometimes runs out of memory. What is the right fix?",
+  "o": ["Use a larger driver", "Switch to classic compute with more workers", "Do the column and the aggregation in Spark (`withColumn`, `groupBy`) and collect only the small result", "Call `cache()` before `toPandas()`"],
+  "c": 2,
+  "e": "All the work runs on one driver thread while the executors are idle. Keeping the computation in the engine distributes it; only the handful of summary rows should reach the driver."},
+ {"q": "A pipeline runs `spark.sql(f\"... WHERE country = '{c}'\").count()` in a Python loop over 50 countries. What is the main cost?",
+  "o": ["50 separate Spark jobs, each scanning and joining the data again, one after another", "The f-string formatting", "Python UDF serialization", "The result cache"],
+  "c": 0,
+  "e": "Every iteration is a new job with its own scan. One `GROUP BY country` does the same work in a single distributed pass."},
+ {"q": "On serverless environment 5, a team says their Python UDF is fine because Arrow optimization is on by default. The query profile shows `COVERAGE_PHOTON`. Who is right?",
+  "o": ["The team: Arrow UDFs run inside Photon", "The profile: Arrow makes the transfer to Python cheaper, but the UDF operator still runs outside Photon", "Neither: COVERAGE_PHOTON is about file sizes", "The team, as long as it is a pandas UDF"],
+  "c": 1,
+  "e": "Arrow batches rows between the engine and the Python worker. The Python code itself cannot run in Photon's vectorized engine, so that operator falls back to the standard engine."},
+ {"q": "Which implementation of a simple string-and-threshold label keeps the query fully in the engine and can be governed and reused in Unity Catalog?",
+  "o": ["A pandas UDF", "A Unity Catalog Python UDF", "A pickled Python UDF registered with `spark.udf.register`", "A SQL UDF: `CREATE FUNCTION ... RETURN concat(...)` made of built-in expressions"],
+  "c": 3,
+  "e": "A SQL UDF body is a SQL expression, so no Python worker is involved. The Python variants, even governed ones, still leave Photon."},
+ {"q": "You rewrote a UDF with built-ins. Wall time is noisy between runs. Which metric gives a steadier view of the compute you saved?",
+  "o": ["`produced_rows`", "`total_task_duration_ms` in `system.query.history` (or the task time in the profile)", "`compilation_duration_ms`", "The number of notebook cells"],
+  "c": 1,
+  "e": "Task time is the sum of the time all tasks ran across all cores. It tracks the work, and on serverless the DBUs, more steadily than the wall clock."}
+]

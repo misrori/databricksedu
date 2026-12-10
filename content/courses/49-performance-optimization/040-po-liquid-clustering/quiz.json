@@ -1,0 +1,17 @@
+[
+ {"q": "A table is partitioned by `event_date` (730 partitions). A query filters `WHERE customer_id = 4242` and the customer is active every day. How many partitions can be pruned?",
+  "o": ["About 729", "About half", "None: partition pruning needs a filter on the partition column", "All of them, thanks to data skipping"], "c": 2,
+  "e": "Partition pruning only uses the partition column. The customer's rows are in every daily folder, and every file's customer_id range spans 4242, so nothing is skipped."},
+ {"q": "You run `ALTER TABLE events CLUSTER BY (product_id)` on a table clustered by `customer_id`. What happens to the existing data files?",
+  "o": ["They are rewritten immediately", "Nothing until you run OPTIMIZE FULL; new writes and later OPTIMIZE runs use the new key", "The table becomes partitioned by product_id", "The command fails because keys cannot be changed"], "c": 1,
+  "e": "Changing keys is a metadata change. Plain OPTIMIZE is incremental; OPTIMIZE ... FULL reclusters the existing files to the new keys."},
+ {"q": "Which statement about `CLUSTER BY AUTO` is true?",
+  "o": ["It works on any external table", "It needs a Unity Catalog managed table with predictive optimization enabled, and picks keys asynchronously", "It chooses keys at CREATE time from the column names", "It can be combined with PARTITIONED BY"], "c": 1,
+  "e": "Automatic liquid clustering delegates key selection and reclustering to predictive optimization, based on the query workload, so the keys appear later."},
+ {"q": "A 200 GB table is filtered by `customer_id` in most queries and by `order_date` in the rest. What is the best layout?",
+  "o": ["`CLUSTER BY (customer_id, order_date)` or `CLUSTER BY AUTO`", "`PARTITIONED BY (customer_id)`", "`PARTITIONED BY (order_date)` plus `ZORDER BY (customer_id)`", "`CLUSTER BY` all ten columns that appear in any filter"], "c": 0,
+  "e": "Liquid clustering handles high-cardinality keys and several filter columns. Partitioning by customer would create tiny files, partitioning cannot be combined with clustering, and more keys dilute skipping."},
+ {"q": "You need to reload one month of a liquid-clustered table atomically. Which statement fits?",
+  "o": ["`INSERT OVERWRITE ... PARTITION (month = '2026-12')`", "`INSERT INTO t REPLACE WHERE event_ts >= '2026-12-01' AND event_ts < '2027-01-01' SELECT ...`", "`DELETE` then `INSERT` in two separate jobs", "`OPTIMIZE t FULL WHERE month = '2026-12'`"], "c": 1,
+  "e": "A clustered table has no partitions. REPLACE WHERE overwrites exactly the rows matching an arbitrary predicate in one commit."}
+]

@@ -1,0 +1,22 @@
+[
+  {"q": "When does Delta collect the min, max and null-count statistics that data skipping uses?",
+   "o": ["Only when you run ANALYZE TABLE", "While each data file is written, stored in the file's `add` action in the log", "When the first query reads the file", "Only during OPTIMIZE"],
+   "c": 1,
+   "e": "The writer computes per-file statistics as it writes and records them in the commit. Readers compare their filters with these ranges before opening any file."},
+  {"q": "A table has 60 columns. You filter on column 45 and see no files pruned. What is the most likely reason?",
+   "o": ["Data skipping only works on partitioned tables", "By default statistics cover only the first 32 columns, so column 45 has no min/max", "The table needs a checkpoint", "Column 45 is a string"],
+   "c": 1,
+   "e": "Delta collects stats on the first 32 columns by default. Use `delta.dataSkippingStatsColumns` or reorder the schema; on managed tables predictive optimization can add frequently filtered columns."},
+  {"q": "What is the difference between optimized writes and auto compaction?",
+   "o": ["They are two names for the same feature", "Optimized writes shuffle data before the write so files are near the target size; auto compaction combines small files right after a commit", "Optimized writes run in the background; auto compaction runs nightly", "Auto compaction deletes old files; optimized writes compress them"],
+   "c": 1,
+   "e": "Optimized writes act on the write path, before the files exist. Auto compaction runs after the commit on the writing cluster and shows up as OPTIMIZE with auto = true."},
+  {"q": "You run OPTIMIZE on a table with 500 small files. Right after it, what is true?",
+   "o": ["The 500 files are deleted from storage", "The table has fewer, larger files; the 500 old files are marked removed and stay on disk until VACUUM", "Queries return different results until the cache is cleared", "The statistics are lost until ANALYZE runs"],
+   "c": 1,
+   "e": "OPTIMIZE commits remove actions for the small files and add actions (with fresh stats and dataChange false) for the new ones. Storage is freed only by VACUUM after the retention window."},
+  {"q": "Which statement about predictive optimization is correct?",
+   "o": ["It runs ZORDER on every table", "It runs OPTIMIZE, VACUUM and ANALYZE on Unity Catalog managed tables when it predicts a benefit", "It also maintains external tables", "It must be scheduled as a nightly job"],
+   "c": 1,
+   "e": "Predictive optimization works asynchronously on UC managed tables, on serverless compute. External tables still need your own OPTIMIZE, VACUUM and ANALYZE, and it never runs ZORDER."}
+]

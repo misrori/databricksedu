@@ -1,0 +1,22 @@
+[
+ {"q": "A manager asks for the dollar cost of each job last month. You have `system.billing.usage` and `system.billing.list_prices`. Which query shape is right?",
+  "o": ["Sum `usage_quantity` per job: DBUs are dollars", "Join usage to list_prices on `sku_name` and `cloud` with the price valid at the time of use (or `price_end_time IS NULL` for the current price), sum `usage_quantity * pricing.default`, group by `usage_metadata.job_id`", "Join usage to list_prices on `usage_date` only", "Read `total_task_duration_ms` from query history and multiply by 0.5"],
+  "c": 1,
+  "e": "Usage records DBUs; prices are per SKU and cloud and effective-dated. The cost is the product, grouped by whatever the question asks for."},
+ {"q": "Your cost report doubled overnight, but usage did not change. The query joins usage to list_prices on `sku_name` and `cloud` only. What happened?",
+  "o": ["A price change added a second price row for the SKU, so every usage row now matches two prices", "Photon was turned off", "Billing data arrived twice", "The serverless usage policy was deleted"],
+  "c": 0,
+  "e": "list_prices keeps old prices as rows with a `price_end_time`. Without `price_end_time IS NULL` or a time-range condition, each usage row joins to every price its SKU ever had."},
+ {"q": "A third of the serverless spend has an empty `custom_tags` and cannot be charged to any team. What fixes it going forward?",
+  "o": ["Add tags to the past billing rows with UPDATE", "Move the workloads to classic clusters", "An admin creates a serverless usage policy with the team tags and assigns it to those users and groups", "Ask users to add a comment with the team name to their queries"],
+  "c": 2,
+  "e": "Serverless has no cluster you tag. Usage policies apply their tags to serverless usage that starts after the policy is set, and the tags land in `custom_tags`. Past usage is not retagged."},
+ {"q": "You compare two versions of a query on serverless right now. Version B has a lower wall time but you suspect it costs more. Which metric checks this immediately?",
+  "o": ["`produced_rows`", "`execution_duration_ms`", "`read_io_cache_percent`", "`total_task_duration_ms` in `system.query.history`, the task time summed over all cores"],
+  "c": 3,
+  "e": "Billing lands hours later. Task time tracks the compute used: a query can finish faster by using many more cores and still consume more."},
+ {"q": "Which column of `system.billing.usage` tells you whether a serverless job ran in standard or performance optimized mode?",
+  "o": ["`billing_origin_product`", "`product_features.performance_target`", "`usage_metadata.usage_policy_id`", "`identity_metadata.run_as`"],
+  "c": 1,
+  "e": "`product_features.performance_target` is `PERFORMANCE_OPTIMIZED`, `STANDARD` or null for non-serverless work, so you can compare DBUs per run by mode."}
+]

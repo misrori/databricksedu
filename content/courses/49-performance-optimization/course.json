@@ -1,0 +1,50 @@
+{
+ "title": "Databricks Performance Optimization: Measure, Layout, Shuffle, Compute and Cost",
+ "short": "Performance Optimization",
+ "icon": "🏎️",
+ "level": "Advanced",
+ "track": "data-engineering",
+ "hours": 7,
+ "summary": "Find and fix the performance problems that waste money: measure with the query profile and system tables, fix the file layout with liquid clustering and self-tuning tables, recognise shuffle, skew, spill and row explosion, pick the right join, keep Python off the critical path, check Photon and serverless, and turn DBUs into dollars.",
+ "about": "Most slow Databricks workloads are not slow because of a missing setting. They read too much, move too much or compute in the wrong place. This course teaches a platform-first method: **let the defaults work, measure in the query profile, and tune only what is left**.\n\nYou follow the order of the original Databricks Academy course: **measure first** (query profile, Performance Insights, `system.query.history`, honest benchmarks), **fix the data layout** (small files, self-tuning managed tables, liquid clustering vs partitioning, caching), **fix workload patterns** (shuffle, skew, spill, row explosion, broadcast hash join and sort-merge join, Python UDFs and driver traps), **choose compute** (serverless and Photon) and **attribute cost** (billing system tables and tags). Every change is judged on two numbers: latency and DBUs per run.\n\nThe data is synthetic and built with `spark.range`, big enough that the differences show up in the query profile. Two labs make you fix a layout and a cost problem yourself. The performance storyboard animates every mechanism the lessons use.\n\nFor data engineers who write PySpark and SQL every day and want to know why a query is slow before they change it.",
+ "outcomes": [
+  "Read a query profile, rank bottlenecks and find the worst queries in system.query.history",
+  "Benchmark honestly: warm-up, the noop sink, several runs and the median",
+  "Diagnose small files with DESCRIBE DETAIL and know what self-tuning managed tables do for you",
+  "Choose between liquid clustering, partitioning and nothing, and verify data skipping",
+  "Explain what a shuffle moves, and recognise skew, spill and row explosion in the profile",
+  "Explain broadcast hash join and sort-merge join step by step, and pick the right join strategy",
+  "Replace Python UDFs and driver-side loops with code that stays in the engine and in Photon",
+  "Apply the serverless prerequisites, confirm that Photon ran, and turn DBUs into dollars with billing system tables"
+ ],
+ "prerequisites": [
+  "PySpark DataFrames and Spark SQL: transformations, joins and aggregations",
+  "Unity Catalog basics: catalogs, schemas and managed tables",
+  "Delta Lake basics: files, the transaction log, OPTIMIZE"
+ ],
+ "setup": {
+  "schema": "dbxedu_perf",
+  "volume": "landing",
+  "datasets": ["retail", "iot"],
+  "notes": "This course needs **bigger tables** than the other courses, so that differences show up in the query profile. The setup creates the small `retail` and `iot` datasets as usual; the larger `po_` tables (millions of rows, made with `spark.range`) are built by the helper cell of the first lesson that needs them, and kept for the later lessons.\n\n**🛒 Retail data (`retail`)**: `dim_customer`, `dim_product` and `fact_orders` (60,000 rows), used by the join lessons from the library.\n\n**📡 IoT data (`iot`)**: sites, devices and 50,000 readings, used for small examples.\n\n**What the lessons create**\n\nEvery lesson works on tables with the prefix `po_` and uses `CREATE OR REPLACE`, so you can run a notebook again. Reading `system.query.history` and `system.billing` needs those system tables to be enabled and readable for you; those cells explain what is missing instead of failing."
+ },
+ "items": [
+  "010-po-performance-landscape",
+  "020-po-measure-first",
+  "030-po-small-files-self-tuning",
+  "040-po-liquid-clustering",
+  "050-po-caching",
+  "060-po-lab-layout",
+  "070-po-shuffle-skew-spill",
+  "module:broadcast-hash-join",
+  "module:sort-merge-join",
+  "module:join-types-strategies",
+  "080-po-python-udf-driver",
+  "090-po-serverless-photon",
+  "100-po-cost-attribution",
+  "110-po-lab-cost",
+  "990-po-final-exam"
+ ],
+ "storyboards": ["performance-storyboard", "optimization-storyboard"],
+ "exam": "exam-data-engineer-professional"
+}

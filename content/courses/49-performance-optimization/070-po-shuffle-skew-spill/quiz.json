@@ -1,0 +1,22 @@
+[
+ {"q": "A stage has 200 tasks. 199 finish in about 30 seconds, one runs for 18 minutes. The team doubled the workers and nothing changed. What is the most likely cause, and the first thing to check?",
+  "o": ["Spill: raise spark.sql.shuffle.partitions", "Skew on the shuffle key: check whether AQE skew handling split the partition, then look for NULL or junk keys", "Too few workers: double them again", "A slow scan: run OPTIMIZE on the table"],
+  "c": 1,
+  "e": "One straggler task with a max task time far above the median is the signature of skew. More workers do not help because one task still holds the hot key. AQE first, then key clean-up, then salting."},
+ {"q": "In `EXPLAIN FORMATTED`, the join of `po_orders` with the 2,000-row `po_products` shows a broadcast exchange on the products side and no shuffle exchange for `po_orders`. What does that mean?",
+  "o": ["The join is a sort-merge join with both sides shuffled", "The query will spill", "The small table is copied to every task, so the 10-million-row side stays where it is", "AQE will skip the join at runtime"],
+  "c": 2,
+  "e": "A broadcast hash join builds a hash table from the small side and sends it to every task. The big side is probed locally, so it never crosses the network for the join."},
+ {"q": "A `LEFT JOIN` from a line-item table to orders has one very long task. 15% of the line items have a NULL `order_id`. What is the cheapest fix?",
+  "o": ["Filter `order_id IS NOT NULL` before the join (and count the NULL rows separately if the business needs them)", "Salt every key with 16 buckets", "Set spark.sql.autoBroadcastJoinThreshold to 1 GB", "Use a bigger serverless size"],
+  "c": 0,
+  "e": "All NULL keys hash to the same partition, so they pile onto one task and can never match anyway. Removing them before the join is a one-line change; salting is the last resort for real hot keys."},
+ {"q": "A customer has 500,000 orders and 100 events. How many rows does `orders JOIN events USING (customer_id)` produce for that customer alone?",
+  "o": ["500,100", "500,000", "100", "50,000,000"],
+  "c": 3,
+  "e": "For an inner equi-join the output per key is left count times right count: 500,000 x 100. Multiply-before-you-join is how you predict a row explosion without running it."},
+ {"q": "A query explodes an array column into rows, computes per-row values, then groups back to one row per original record. What is the better pattern?",
+  "o": ["Cache the exploded table", "Compute on the array in place with higher-order functions such as `aggregate`, `filter` and `size`", "Repartition by the key before exploding", "Use `LATERAL VIEW explode` instead of `LATERAL explode`"],
+  "c": 1,
+  "e": "Higher-order functions work on each array without multiplying rows, so there is no row explosion and no shuffle for the regrouping. The two explode syntaxes do the same work."}
+]

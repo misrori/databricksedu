@@ -1,0 +1,22 @@
+[
+  {"q": "What does the Databricks disk cache store?",
+   "o": ["The results of SQL queries", "Copies of remote Parquet and Delta data files on the node's local SSD", "DataFrames you mark with .cache()", "The Delta transaction log only"],
+   "c": 1,
+   "e": "The disk cache keeps data files close to the compute after the first read. Any later query that reads the same files benefits, whatever its text."},
+  {"q": "A dashboard query on a serverless SQL warehouse returns in 50 ms on its second run and has no query profile. What most likely happened?",
+   "o": ["Photon optimized it", "The result cache returned the stored answer without running the query", "The disk cache made the scan instant", "Spark cache was used"],
+   "c": 1,
+   "e": "A result-cache hit runs nothing, so there is no profile. `from_result_cache = true` in the query history confirms it."},
+  {"q": "You want to benchmark a query change on a SQL warehouse. What should you do first?",
+   "o": ["Run CACHE SELECT on the tables", "Run `SET use_cached_result = false` and compare runs that are equally warm", "Restart the warehouse between every run and trust the first number", "Use df.cache() on the input"],
+   "c": 1,
+   "e": "Otherwise a repeated query may be served from the result cache. Comparing warm with warm (or cold with cold) also removes the disk cache's effect from the comparison."},
+  {"q": "Which statement about the Spark cache on serverless compute is correct?",
+   "o": ["CACHE TABLE works the same as on classic compute", "With the preview, df.cache() computes the DataFrame at once and stores a snapshot that only your session can read", "df.cache() makes the result visible to every user of the workspace", "A cached DataFrame picks up new rows automatically"],
+   "c": 1,
+   "e": "Serverless DataFrame caching stores a session-local snapshot for at most seven days. SQL cache statements such as CACHE TABLE are not supported on serverless."},
+  {"q": "Three jobs and a dashboard reuse the same expensive join every hour. What is the best way to avoid recomputing it?",
+   "o": ["df.cache() in each job", "Write it once to a Delta table (or a materialized view) and read that", "Rely on the result cache", "Increase executor memory"],
+   "c": 1,
+   "e": "A cache is private to one session. A table is shared, governed by Unity Catalog, survives restarts and gets statistics and layout of its own."}
+]

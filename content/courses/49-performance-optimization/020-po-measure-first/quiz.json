@@ -1,0 +1,17 @@
+[
+ {"q": "You run a dashboard query twice with identical text. The second run takes 0.3 s and the query profile says \"Query profile is not available\". What happened?",
+  "o": ["Photon made the second run faster", "The result came from the result cache, so nothing executed", "The disk cache served every file", "The profile failed to load; run it again"], "c": 1,
+  "e": "A result-cache hit returns a stored result without executing the query, so there is no profile. It shows as `from_result_cache = true` in system.query.history."},
+ {"q": "A query filters `WHERE date_format(order_ts, 'yyyy') = '2025'` and reads every file of a table that is clustered by `order_ts`. What is the most likely fix?",
+  "o": ["Run OPTIMIZE FULL again", "Increase the serverless size", "Rewrite the filter as a range on the bare column: `order_ts >= '2025-01-01' AND order_ts < '2026-01-01'`", "Add `.cache()` before the filter"], "c": 2,
+  "e": "File statistics hold min and max of the raw column. Wrapping it in a function hides it from data skipping, so every file must be opened."},
+ {"q": "You fix the filter (B) but the table's files each span the whole date range. Compared with the old query (A), what do you expect?",
+  "o": ["B prunes about half the files", "B and A read about the same files; any speed-up is noise or a warmer cache", "B fails because the table is not partitioned", "B reads more files than A"], "c": 1,
+  "e": "Pruning needs a usable filter AND files that hold narrow ranges of the filter column. Without the layout, there is nothing to skip."},
+ {"q": "Which number in `system.query.history` is the immediate DBU proxy for a serverless query?",
+  "o": ["`total_task_duration_ms`", "`execution_duration_ms`", "`read_io_cache_percent`", "`produced_rows`"], "c": 0,
+  "e": "Task time is the sum over all cores, which is what serverless compute is billed on. Wall-clock time can drop while task time, and the cost, stays the same."},
+ {"q": "Which benchmarking practice is honest?",
+  "o": ["Run once and report the time", "Run five times and report the fastest run", "Turn off the disk cache and run once", "Discard a warm-up run, keep the result cache from answering, and report the median of several runs"], "c": 3,
+  "e": "Serverless timing varies. A warm-up removes cold-start effects, unique query text (or `SET use_cached_result = false` on a warehouse) bypasses the result cache, and the median resists outliers. The disk cache stays on because production has it."}
+]

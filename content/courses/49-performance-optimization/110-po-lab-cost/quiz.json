@@ -1,0 +1,22 @@
+[
+ {"q": "In the before snapshot, `Nightly Invoice Prep` has about 1,320 DBUs and `wh-billing-dashboards` about 210. Why do you still rank on dollars, not DBUs?",
+  "o": ["Dollars are rounded, DBUs are not", "Different SKUs have different prices per DBU, so the DBU ranking can differ from the cost ranking", "DBUs are only recorded for classic compute", "Dollars include the result cache"],
+  "c": 1,
+  "e": "A SQL warehouse DBU and a serverless jobs DBU are priced differently. Only usage times the right price ranks the estate by what it costs."},
+ {"q": "The nightly job returns the right answer every night. Its profile shows a low percent of task time in Photon and the `COVERAGE_PHOTON` insight. What is the cause in this lab?",
+  "o": ["The registered Python UDF `po_settlement_tier`, which runs in a Python worker outside Photon", "The table has too many small files", "The `ORDER BY` at the end", "The DECIMAL type of `amount`"],
+  "c": 0,
+  "e": "Photon cannot run Python code, so the UDF operator falls back to the standard engine and every row crosses into a Python worker. That operator holds most of the task time."},
+ {"q": "How do you prove that `GOOD_SQL` returns exactly what `BAD_SQL` returned?",
+  "o": ["Compare the row counts", "Compare the wall times", "`bad.exceptAll(good)` and `good.exceptAll(bad)` must both be empty", "Check that both plans contain an Exchange"],
+  "c": 2,
+  "e": "Equal counts can hide different values. Two `exceptAll` checks, one in each direction, show any row that differs, duplicates included."},
+ {"q": "Right after the fix, billing has not landed yet. Which evidence shows the saving today?",
+  "o": ["The after snapshot", "`usage_quantity` of today in system.billing.usage", "A single wall-clock run of each query", "`total_task_duration_ms` of both versions in system.query.history, after a warm-up and several runs"],
+  "c": 3,
+  "e": "Query history lands within minutes and task time tracks the compute that drives DBUs. Billing confirms the dollars later."},
+ {"q": "Task 2 found about $90 a month on the `Finance Ad-hoc` notebook with no team tag. What is the right follow-up?",
+  "o": ["Nothing: untagged spend is free", "Ask an admin to assign a serverless usage policy with the team tag to the finance users, so future usage is attributed", "Delete the notebook", "Add the tag to last month's billing rows"],
+  "c": 1,
+  "e": "Untagged serverless spend can be seen but not charged back. A usage policy tags future usage; past billing rows are not retagged."}
+]

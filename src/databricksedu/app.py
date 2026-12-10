@@ -36,6 +36,8 @@ EXTRAS = [
      "desc": "The testing pyramid, pytest on PySpark transforms, branches and pull requests, REST requests to a simulated workspace, PAT vs OAuth, the Databricks CLI, bundles per target and CI/CD to production.", "module": "dv-devops-for-data"},
     {"id": "privacy-storyboard", "icon": "🔏", "title": "Data privacy storyboard",
      "desc": "Privacy on Databricks one simulator at a time: classify personal data, see one table as three people under row filters, masks, ABAC policies and views, compare masking, hashing, tokenization and encryption, erase a person with REORG PURGE and VACUUM, and answer the auditor from system tables.", "module": "dp-access-controls-demo"},
+    {"id": "performance-storyboard", "icon": "🏎️", "title": "Performance storyboard",
+     "desc": "Animated simulators for Databricks performance: the Spark engine, how a table's Parquet files arrive, get compacted and carry statistics, liquid clustering, shuffles, broadcast hash join and sort-merge join step by step, join types and strategies, skew, spill and row explosion, Python UDFs and the driver, Photon, serverless, caching, the query profile and cost.", "module": "po-performance-landscape"},
     {"id": "databricks-story", "icon": "🎨", "title": "The Databricks story",
      "desc": "An animated sketch story: from one machine to a data + AI platform.", "module": "databricks-story"},
     {"id": "broadcast-hash-join", "icon": "🎬", "title": "Broadcast hash join",

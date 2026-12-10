@@ -1,0 +1,15 @@
+/* Performance storyboard: shared pieces. Builds on ../delta-storyboard/style.css and ../optimization-storyboard/opt.css.
+   perf1.css styles scenes1.js, perf2.css styles scenes2.js. */
+#canvas { width: 2080px; height: 2140px; }
+#arrows { width: 2080px; height: 2140px; }
+.ctrls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.ctrls .btn { font-size: 15px; padding: 6px 12px; }
+.ctrls .btn.on { background: var(--ink); color: #fff; }
+.pf-note { font-size: 15.5px; line-height: 1.4; }
+.pf-small { font-size: 13.5px; color: var(--soft); }
+.wrapx { overflow-x: auto; max-width: 100%; }
+.th-row { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; font-family: var(--mono); font-size: 13px; }
+.th-row span { background: #fff; border: 2px solid var(--ink); border-radius: 8px; padding: 3px 8px; }
+.th-row i { font-style: normal; font-family: var(--hand); font-size: 26px; color: var(--soft); }
+.pf-stage { position: relative; border: 2px solid var(--ink); border-radius: 14px; background: #fffdf6; overflow: hidden; }
+.pf-stage svg { display: block; width: 100%; height: auto; }

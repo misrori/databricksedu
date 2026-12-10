@@ -1,0 +1,22 @@
+[
+  {"q": "In a sort-merge join of two large tables, which data crosses the network?",
+   "o": ["Only the smaller table", "Only the larger table", "Both tables, partitioned by the join key", "Nothing: each executor joins its local files"],
+   "c": 2,
+   "e": "Both sides get an `Exchange hashpartitioning(key, N)`. That is the cost a broadcast hash join avoids by copying only the small side and leaving the big side in place."},
+  {"q": "Why do rows with the same key from the two tables end up in the same task?",
+   "o": ["Spark sorts the whole table globally first", "Both sides compute `pmod(hash(key), N)` with the same hash function and the same N", "The driver sends matching rows to the same executor", "Delta Lake stores equal keys in the same file"],
+   "c": 1,
+   "e": "The partition number depends only on the key value, the hash function (Murmur3) and N. Equal keys of the same type always get the same number."},
+  {"q": "During the merge, the left pointer is on key 5 and the right pointer on key 8. What happens next in an inner join?",
+   "o": ["The right pointer advances", "Both pointers move back to the start", "The left pointer advances, because 5 cannot match anything further right", "Spark emits a row with NULLs"],
+   "c": 2,
+   "e": "Both lists are sorted, so a smaller key on the left can never meet an equal key later on the right. The smaller side moves forward."},
+  {"q": "A query profile shows a sort-merge join stage where one task spilled 40 GB and the others spilled nothing. What is the most likely cause?",
+   "o": ["Too few executors", "A skewed key put most rows into one shuffle partition", "The broadcast threshold is too low", "The table has too many columns"],
+   "c": 1,
+   "e": "All rows of one key go to one partition. A hot key makes that partition too big to sort in memory, so only its task spills."},
+  {"q": "AQE converts a planned sort-merge join into a broadcast hash join at runtime. What does that save?",
+   "o": ["The shuffle of both sides", "The sort and merge work after the shuffle; the shuffle stages have already run", "The scan of the large table", "Nothing, it only changes the plan text"],
+   "c": 1,
+   "e": "AQE decides from the real sizes of finished shuffle stages, so the data has already moved. Fresh statistics or a BROADCAST hint avoid the shuffle up front."}
+]

@@ -1,0 +1,17 @@
+[
+ {"q": "In `system.query.history` a run shows `from_result_cache = false` and `read_io_cache_percent = 85`. What happened?",
+  "o": ["The result came from the result cache", "The query executed, and 85% of the bytes it read came from the local disk cache", "85% of the result was cached", "The query was skipped"], "c": 1,
+  "e": "read_io_cache_percent belongs to the disk cache: the query ran, but most files were read from local SSD. A result-cache hit would show from_result_cache = true."},
+ {"q": "On serverless notebook compute, `spark.sql('CACHE TABLE sales')` is run. What happens?",
+  "o": ["The table is cached in memory", "It raises an error: CACHE TABLE is not supported on serverless", "It silently does nothing", "It pre-warms the disk cache"], "c": 1,
+  "e": "CACHE TABLE, UNCACHE TABLE, spark.catalog.cacheTable() and similar commands raise an exception on serverless compute."},
+ {"q": "Three reports and two downstream jobs all start from the same expensive join and aggregation. What is the best way to reuse it?",
+  "o": ["`df.cache()` in each notebook", "A temporary view", "Write the intermediate result once to a Delta table and read that table", "`CACHE SELECT` the source tables every morning"], "c": 2,
+  "e": "A Delta table is computed once, survives sessions, has statistics and is readable by every job. A temp view re-runs the query each time; Spark cache lives in one session."},
+ {"q": "You benchmark on a SQL warehouse and the second run of the same query takes 0.2 s. What should you do before comparing anything?",
+  "o": ["Nothing: 0.2 s is the real speed", "Turn off the disk cache", "Run `SET use_cached_result = false` (or vary the query text) so the query actually executes", "Restart the warehouse after every run"], "c": 2,
+  "e": "Identical text can be served from the result cache. Disabling result reuse measures execution; the disk cache can stay on because production has it."},
+ {"q": "Which statement about the remote result cache is true?",
+  "o": ["It is available on classic all-purpose clusters", "It is serverless-only, shared by all warehouses in the workspace, and keeps results about 24 hours", "It survives updates to the underlying tables", "It caches data files on local SSD"], "c": 1,
+  "e": "The remote result cache persists results as workspace system data for serverless SQL warehouses, survives warehouse restarts, and is invalidated when the underlying tables change."}
+]

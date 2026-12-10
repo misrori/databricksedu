@@ -1,0 +1,22 @@
+[
+ {"q": "A team wants to move a classic job to serverless. It reads from a DBFS mount, uses `sc.parallelize` to build a lookup, and runs on a single-user cluster. Which statement is right?",
+  "o": ["It moves as it is, serverless accepts any PySpark code", "Only the access mode must change", "It needs a rewrite first: Unity Catalog instead of the mount, and DataFrame code instead of the RDD API", "It must stay on classic forever"],
+  "c": 2,
+  "e": "Serverless needs Unity Catalog data access and Spark Connect compatible code. Mounts and the RDD API (sparkContext) fail all the same; the access mode is set by the platform."},
+ {"q": "A nightly serverless job builds reports that nobody reads before 9:00. Which change lowers its cost without touching the code?",
+  "o": ["Switch the job to standard performance mode", "Add an init script", "Move it to a notebook", "Set spark.sql.shuffle.partitions to 2000"],
+  "c": 0,
+  "e": "Standard mode consumes fewer DBUs and accepts a typical start-up of 4 to 6 minutes, which a batch job can absorb. Notebooks always run in performance optimized mode."},
+ {"q": "The compute has Photon enabled, yet the query profile shows 35% of task time in Photon and the `COVERAGE_PHOTON` insight. What is the most likely cause?",
+  "o": ["The table has small files", "Photon is disabled on serverless", "The query ran from the result cache", "An operator Photon cannot run, such as a Python UDF, sent part of the query to the standard engine"],
+  "c": 3,
+  "e": "Photon falls back to the standard engine operator by operator. UDFs, RDD and Dataset APIs are the usual causes. The query is still correct, just slower."},
+ {"q": "A data scientist needs three extra Python packages in every serverless notebook of the team. What is the recommended way?",
+  "o": ["A compute-scoped init script with pip install", "A workspace base environment (YAML with an environment version and the dependencies) that an admin publishes", "Copy the wheels to DBFS and import them", "Switch to a classic cluster"],
+  "c": 1,
+  "e": "Serverless has no compute-scoped init scripts. Base environments are cached, shareable environment specifications for serverless notebooks."},
+ {"q": "Which workload is a documented reason to stay on classic compute?",
+  "o": ["A SQL dashboard", "A PySpark job using DataFrames and Unity Catalog tables", "An R notebook", "A job that needs AQE"],
+  "c": 2,
+  "e": "R is not supported on serverless. DataFrame and SQL workloads on Unity Catalog are the normal serverless case, and AQE is on everywhere."}
+]
