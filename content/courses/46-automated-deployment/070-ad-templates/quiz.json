@@ -1,0 +1,22 @@
+[
+ {"q": "Which two files does a custom bundle template need at a minimum?",
+  "o": ["`databricks.yml` and `README.md` at the root", "`databricks_template_schema.json` at the root and `databricks.yml.tmpl` in the `template/` folder", "`template.yml` and `variables.json`", "`pyproject.toml` and `databricks.yml.tmpl`"],
+  "c": 1,
+  "e": "The schema file defines the questions (at least the project name); the template folder holds the files to render, starting with databricks.yml.tmpl."},
+ {"q": "A CI script must create a new project from the team template without any prompt. What do you use?",
+  "o": ["`databricks bundle init ./team-template --config-file answers.json`", "`databricks bundle deploy --template ./team-template`", "`databricks bundle init --yes`", "`databricks bundle generate ./team-template`"],
+  "c": 0,
+  "e": "`--config-file` supplies the answers in JSON; properties not in the file take their defaults, so init asks nothing."},
+ {"q": "In a `.tmpl` file the team writes `catalog: {{.catalog}}` in the dev target. Six months later dev moves to another catalog. What happens to the projects created earlier?",
+  "o": ["They pick up the new catalog on the next init", "The bundle resolves {{.catalog}} at every deploy", "Deploys fail until the template is fixed", "Nothing: `{{ }}` was filled in once, at init; each project keeps the value it got and must be changed itself"],
+  "c": 3,
+  "e": "Go template placeholders are rendered once by bundle init. Values that must be decided at deploy time belong in bundle variables (`${var.catalog}`)."},
+ {"q": "What does the `default-python` template do when you answer yes to \"Use a personal schema for each user\"?",
+  "o": ["It creates a schema per user in every target, prod included", "It sets the dev target's schema to `${workspace.current_user.short_name}`, so each developer writes to their own schema", "It adds a run_as per user", "It asks for every user's email address"],
+  "c": 1,
+  "e": "Only dev gets the personal schema, resolved per deployer at deploy time; prod keeps a fixed schema."},
+ {"q": "A team wants the job and pipeline definitions generated from a Python list of 30 sources instead of 30 YAML blocks. Which built-in template is the right start?",
+  "o": ["default-sql", "dbt-sql", "pydabs", "default-minimal"],
+  "c": 2,
+  "e": "pydabs is the variant of default-python that defines bundle resources in Python code, so loops and functions can generate them."}
+]

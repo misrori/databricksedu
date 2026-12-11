@@ -1,0 +1,22 @@
+[
+ {"q": "`schema` has `default: ad_dev`, the `stage` target sets it to `ad_stage`, and the CI job exports `BUNDLE_VAR_schema=ad_hotfix`. You run `databricks bundle deploy -t stage`. Which schema is used?",
+  "o": ["`ad_dev`", "`ad_stage`", "`ad_hotfix`", "The deploy fails because two values conflict"],
+  "c": 2,
+  "e": "The environment variable `BUNDLE_VAR_schema` beats the overrides file, the target and the default. Only `--var` would beat it."},
+ {"q": "You need the id of the SQL warehouse called \"Reporting\" in each workspace you deploy to, and the ids differ. What is the cleanest way?",
+  "o": ["Hard-code the dev id and fix it in prod by hand", "A lookup variable: `lookup: {warehouse: \"Reporting\"}`", "A complex variable with every id in a map", "A job parameter `{{warehouse.id}}`"],
+  "c": 1,
+  "e": "A lookup resolves the name to the id at deploy time, in the target workspace. It fails if there is no warehouse with that name, or more than one."},
+ {"q": "Which statement about `${var.schema}` in a job parameter's default is true?",
+  "o": ["It is replaced every time the job runs", "The notebook must call the CLI to read it", "It is replaced by the CLI at deploy time, and the value becomes part of the job definition", "It only works in production mode"],
+  "c": 2,
+  "e": "Bundle variables are deploy-time values. To change one run, override the job parameter for that run; to change every run, deploy again with the new value."},
+ {"q": "How do you see the final value of every variable and the resolved job, after target overrides and the mode, without deploying?",
+  "o": ["`databricks bundle validate -o json`", "`databricks bundle summary --plan`", "Open the job in the UI", "`cat databricks.yml`"],
+  "c": 0,
+  "e": "`validate -o json` prints the fully resolved configuration. It contacts the workspace to resolve the user and lookups, but changes nothing."},
+ {"q": "A variable `notify` is declared `type: complex` with `default: data-team@example.org` (a plain string). What happens?",
+  "o": ["It is turned into a one-element list", "Validation fails: a complex variable needs a list or map as its value", "It works, but only in development mode", "The string is sent as the job's name"],
+  "c": 1,
+  "e": "A complex variable must hold a structure. Declare it with `default: [data-team@example.org]`, or drop `type: complex` and use a plain string."}
+]

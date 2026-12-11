@@ -1,0 +1,22 @@
+[
+ {"q": "In the lab job, the parameter `min_age` has `default: ${var.min_age}` and the variable's default is `\"18\"`. You start one run with the job parameter `min_age` = `60`. What is the job's `min_age` default afterwards?",
+  "o": ["60, the last value used", "18: a run-time job parameter changes only that run", "Empty, because the run overwrote it", "It depends on the deployment mode"],
+  "c": 1,
+  "e": "Job parameters given to `run-now` apply to that run. The default is part of the job definition, which only a deploy changes."},
+ {"q": "Where does `notebook_path: ./src/load_visits.py` point to?",
+  "o": ["`src/load_visits.py` next to the YAML file that contains the path", "`/Workspace/src/load_visits.py`", "A file in the DBFS root", "`src/load_visits.py` in your home folder"],
+  "c": 0,
+  "e": "Paths in bundle configuration are relative to the YAML file they are written in. That keeps the bundle portable: it works wherever the folder is cloned or deployed."},
+ {"q": "Your `cholesterol_report` task has no `existing_cluster_id`, `new_cluster`, `job_cluster_key` or `environment_key`. On which compute does it run?",
+  "o": ["The first all-purpose cluster of the workspace", "A SQL warehouse", "Serverless compute for jobs", "It fails validation: compute is required"],
+  "c": 2,
+  "e": "A notebook task without any compute setting runs on serverless compute, if serverless jobs are enabled in the workspace. That is why the lab works without a lab cluster."},
+ {"q": "Two learners deploy the same lab bundle to the `dev` target in the same workspace. Why do they not overwrite each other's job?",
+  "o": ["Bundles lock the workspace while one person deploys", "The second deploy fails with a name conflict", "Each needs a different bundle name", "Development mode prefixes the job with each user's name and deploys into each user's own `.bundle` folder, with its own state"],
+  "c": 3,
+  "e": "In development mode every deployer gets a `[dev <user>]` copy, under `/Workspace/Users/<user>/.bundle/<bundle>/<target>`, with its own state. Nothing is shared."},
+ {"q": "The checker fails with \"the YAML does not parse\". What is the most likely cause?",
+  "o": ["A tab or a wrong indent in databricks.yml", "The job has no schedule", "The catalog does not exist", "The serverless quota is used up"],
+  "c": 0,
+  "e": "YAML structure is indentation: spaces only, the same number per level. A tab or one space too many changes or breaks the structure before any Databricks check runs."}
+]

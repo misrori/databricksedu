@@ -1,0 +1,40 @@
+# LAB: one bundle, two environments (dev and stage).
+# Today this bundle only knows dev. Your tasks (the lab notebook explains each one):
+#   TODO 1  resources/lab_health.job.yml: the job hardcodes ad_dev. Use ${var.schema} and ${var.raw_path}.
+#   TODO 2  add a target "stage" below: schema ad_stage, prefix "[stage] ", schedules paused, tag env: stage.
+#   TODO 3  in the stage target only, add a third task "check_rows" (src/lab_check_rows.py, min_rows 30000).
+# Then: validate, deploy dev and stage, run both, and prove each one wrote to its own schema.
+# The solution is in solution/ (solution_databricks.yml and solution_lab_health.job.yml).
+
+bundle:
+  name: ad_menv_lab
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Your catalog (written for you by the Classroom Setup and the lab notebook)
+  schema:
+    description: The schema of this environment
+    default: ad_dev
+  raw_path:
+    description: Folder with the raw health CSV files of this environment
+    default: /Volumes/${var.catalog}/${var.schema}/health
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      schema: ad_dev
+
+  # TODO 2: a target named stage
+  #   - no mode; presets: name_prefix "[stage] ", trigger_pause_status PAUSED, tags env: stage
+  #   - workspace.root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+  #   - variables: schema ad_stage
+  #
+  # TODO 3: inside the stage target, a resources: block that adds the task check_rows to the job lab_health_job:
+  #   task_key check_rows, depends on silver, a notebook_task with base_parameters min_rows "30000".
+  #   Careful with the notebook path: a path is relative to the file it is written in. Here that is
+  #   databricks.yml, so the notebook is ./src/lab_check_rows.py (in the job file it would be ../src/...).

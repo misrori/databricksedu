@@ -1,0 +1,22 @@
+[
+ {"q": "A developer runs a script in VS Code with Databricks Connect: it builds a DataFrame, calls `toPandas()`, then loops over the pandas rows with `print`. Where does each part run?",
+  "o": ["Everything on the laptop with a local Spark", "Everything on the remote compute; only the output comes back", "The DataFrame plan is built locally, executed on the remote compute at `toPandas()`, and the loop and print run on the laptop", "The plan runs locally, the loop remotely"],
+  "c": 2,
+  "e": "Databricks Connect sends Spark plans to remote compute when an action runs; plain Python, including pandas code, stays in the local process."},
+ {"q": "What must a folder have so that the Databricks extension shows bundle features (Target, Resources, Variables) for it?",
+  "o": ["A `databricks.yml` at the folder's root", "A `.databricks/` folder", "A `pyproject.toml` with databricks-connect", "A Git remote that points to GitHub"],
+  "c": 0,
+  "e": "A bundle project has databricks.yml at its root. The extension reads its targets, resources and variables from there."},
+ {"q": "A developer sets `schema = my_test` in the extension's Variables view and deploys dev. What does CI deploy to stage after the merge?",
+  "o": ["my_test, because the extension saved it in databricks.yml", "The stage target's own value: the Variables view overrides only local deploys from that IDE", "Nothing: CI refuses because the variable was overridden", "my_test, because variable overrides are stored in the workspace"],
+  "c": 1,
+  "e": "Values set in the Variables view override the bundle files for deploys from that machine, like --var. The repository and CI are not affected."},
+ {"q": "Your team wants to step through a PySpark transformation with breakpoints against Unity Catalog tables, without deploying anything. Which tool fits best?",
+  "o": ["`databricks bundle run`", "Run File as Workflow", "A job with a notebook task", "Databricks Connect, run from the IDE's debugger"],
+  "c": 3,
+  "e": "Only Databricks Connect keeps the Python process, and therefore the debugger, on your machine while Spark runs remotely."},
+ {"q": "Which option runs a local Python file as a one-time job run in the workspace, in the job's own environment?",
+  "o": ["Upload and Run File", "Run File as Workflow", "Deploy bundle", "Refresh remote state"],
+  "c": 1,
+  "e": "Run File as Workflow runs the file as a job and opens the run; Upload and Run File runs it on the selected cluster with output in the Debug Console."}
+]

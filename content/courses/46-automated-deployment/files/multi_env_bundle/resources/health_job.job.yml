@@ -1,0 +1,37 @@
+# The daily health job, written once for every environment.
+# Nothing here names an environment: the schema, the raw folder and the target come in as ${...}.
+# Paths are relative to THIS file, so the notebooks are one folder up, in ../src/.
+# No cluster is given, so both tasks run on serverless compute for jobs.
+resources:
+  jobs:
+    health_job:                                        # the resource KEY: "bundle run health_job"
+      name: ad_menv_health_${workspace.current_user.short_name}
+      description: Health CSV -> bronze (COPY INTO, incremental) -> silver, deployed by the ad_multi_env bundle
+      max_concurrent_runs: 1
+      performance_target: STANDARD                     # serverless standard mode; prod overrides it
+      tags:
+        course: automated-deployment
+      schedule:                                        # 06:00 every day. dev: paused by the mode;
+        quartz_cron_expression: "0 0 6 * * ?"          # stage: paused by the preset; prod: runs.
+        timezone_id: UTC
+      parameters:                                      # job parameters: every task sees them as widgets
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: raw_path
+          default: ${var.raw_path}
+        - name: target
+          default: ${bundle.target}
+      tasks:
+        - task_key: bronze
+          notebook_task:
+            notebook_path: ../src/bronze.py
+
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: ../src/silver.py
+            base_parameters:
+              run_id: "{{job.run_id}}"                 # a dynamic value reference, filled in at run time

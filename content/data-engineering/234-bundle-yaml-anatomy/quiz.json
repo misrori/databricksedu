@@ -1,0 +1,22 @@
+[
+  {"q": "A variable `schema` has `default: ad_dev`, `targets.prod.variables.schema: ad_prod`, and CI runs `BUNDLE_VAR_schema=ad_hotfix databricks bundle deploy -t prod`. Which schema does prod use?",
+   "o": ["ad_dev", "ad_prod", "ad_hotfix", "The deploy fails because the value is set twice"],
+   "c": 2,
+   "e": "The order is `--var`, then `BUNDLE_VAR_` environment variables, then the overrides file, then target `variables`, then `default`. The environment variable wins here."},
+  {"q": "The top-level job has tasks `refresh` and `report`. The prod target's `resources` lists only `- task_key: report` with `timeout_seconds: 1800`. What does prod deploy?",
+   "o": ["Both tasks; `report` keeps its notebook task and gets `timeout_seconds: 1800`", "Only the `report` task, without a notebook task", "Validation fails because the task has no notebook", "Two `report` tasks"],
+   "c": 0,
+   "e": "Target resources are merged into the top-level resources. Tasks are matched by `task_key`, fields set in the target win, everything else is kept."},
+  {"q": "A job was built in the UI and now has to be managed by your bundle without creating a duplicate. Which commands do that?",
+   "o": ["`databricks bundle deploy` alone", "`databricks jobs reset` with the YAML", "`databricks bundle init --existing-job-id <id>`", "`databricks bundle generate job --existing-job-id <id> --key <key>` and then `databricks bundle deployment bind <key> <id>`"],
+   "c": 3,
+   "e": "`generate` writes the YAML and downloads the code; `bind` links the resource key to the existing job, so the next deploy updates it instead of creating a second one. `--bind` on `generate` does both."},
+  {"q": "In `resources/clinic.job.yml` a task has `notebook_path: ../src/report.py`. What is that path relative to?",
+   "o": ["The root of the Git repository", "The YAML file it is written in", "The `databricks.yml` file", "The user's home folder in the workspace"],
+   "c": 1,
+   "e": "Paths in bundle configuration are relative to the file that contains them. On deploy they are rewritten to workspace paths under `${workspace.file_path}`."},
+  {"q": "You run `databricks bundle validate -t prod -o json`. In the output, the job's `pipeline_task.pipeline_id` is still `${resources.pipelines.clinic_pipeline.id}`. Why?",
+   "o": ["The pipeline key is misspelled", "Validation skips variables", "The pipeline id exists only after the pipeline is deployed, so this reference is filled in at deploy time", "Pipelines cannot be referenced from jobs"],
+   "c": 2,
+   "e": "Variables, lookups and target overrides are resolved by `validate`, but resource ids are known only after deploy creates the resource."}
+]

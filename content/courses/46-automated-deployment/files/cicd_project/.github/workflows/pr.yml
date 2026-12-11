@@ -1,0 +1,62 @@
+# Pull request to main: prove the change is safe to merge. Nothing is deployed.
+#   unit-tests  pytest on the GitHub runner (local Spark, no Databricks)
+#   validate    bundle validate for stage AND prod, as the CI service principal
+#
+# Put this project at the ROOT of a GitHub repository (this .github/ folder next to databricks.yml).
+# One-time setup in GitHub > Settings > Environments > "stage", environment variables:
+#   DATABRICKS_HOST       https://<your-workspace>.cloud.databricks.com
+#   DATABRICKS_CLIENT_ID  the application id of the service principal (an id, not a secret)
+#   DATABRICKS_CATALOG    the catalog the bundle deploys to
+# and in Databricks a federation policy for that service principal:
+#   issuer https://token.actions.githubusercontent.com, subject repo:<org>/<repo>:environment:stage
+name: PR checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  id-token: write          # lets the job ask GitHub for an OIDC token (workload identity federation)
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true # a new push to the PR replaces the old check run
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4          # local Spark needs a JVM
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -v                         # pytest.ini: pythonpath = src, testpaths = tests
+
+  validate:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    environment: stage                         # the OIDC subject becomes repo:<org>/<repo>:environment:stage
+    strategy:
+      matrix:
+        target: [stage, prod]                  # a prod-only typo fails here, not at release time
+    env:
+      DATABRICKS_AUTH_TYPE: github-oidc
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      BUNDLE_VAR_catalog: ${{ vars.DATABRICKS_CATALOG }}
+      BUNDLE_VAR_cicd_sp: ${{ vars.DATABRICKS_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@v1.31.0     # pin the CLI: the same version on every run
+      - run: databricks bundle validate -t ${{ matrix.target }}
+      - run: databricks bundle validate -t ${{ matrix.target }} -o json > resolved-${{ matrix.target }}.json
+      - uses: actions/upload-artifact@v4       # the fully resolved config, for the reviewer
+        with:
+          name: resolved-${{ matrix.target }}
+          path: resolved-${{ matrix.target }}.json

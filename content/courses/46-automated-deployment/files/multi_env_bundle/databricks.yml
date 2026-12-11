@@ -1,0 +1,80 @@
+# One bundle, three environments: dev, stage and prod.
+# The job (resources/health_job.job.yml) is written once. Each target changes only what differs:
+#   - the schema it reads from and writes to      (variables -> ${var.schema}, ${var.raw_path})
+#   - how it is deployed                          (mode: development, presets, mode: production)
+#   - a few job settings that only prod needs     (targets.prod.resources: retries, alerts, performance)
+#
+# From the workspace: open this folder, click the deployments icon (🚀), pick a target, Deploy.
+# From a laptop or the web terminal, in this folder:
+#   databricks bundle validate -t stage
+#   databricks bundle validate -t stage -o json        # the merged result, every ${...} resolved
+#   databricks bundle deploy   -t stage
+#   databricks bundle run      -t stage health_job
+#   databricks bundle destroy  -t stage --auto-approve
+# The Classroom Setup wrote your catalog into .databricks/bundle/<target>/variable-overrides.json.
+# On a laptop pass it instead: --var="catalog=<your catalog>"  or  export BUNDLE_VAR_catalog=<your catalog>
+
+bundle:
+  name: ad_multi_env
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Your catalog. No default, so every learner (and every CI run) must give one.
+  schema:
+    description: The schema of this environment. Each target sets its own.
+    default: ad_dev
+  raw_path:
+    description: Folder with the raw health CSV files. Follows the schema unless a target sets it.
+    default: /Volumes/${var.catalog}/${var.schema}/health
+  notify:
+    description: Who gets an email when a prod run fails
+    default: ${workspace.current_user.userName}
+
+targets:
+  # Your private copy: "[dev <you>] " prefix, the 06:00 schedule paused, files in your home folder.
+  dev:
+    mode: development
+    default: true
+    variables:
+      schema: ad_dev
+
+  # Shared and prod-like, but not prod: no mode, so presets do the tuning.
+  stage:
+    presets:
+      name_prefix: "[stage] "
+      trigger_pause_status: PAUSED
+      tags:
+        env: stage
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schema: ad_stage
+
+  # The real thing. In a team, CI deploys this target as a service principal (lesson 080).
+  # In this course it is display-only: deploying it starts a daily schedule.
+  prod:
+    mode: production
+    workspace:
+      # production mode wants one fixed copy: an explicit root_path (or a service principal)
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schema: ad_prod
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE
+    # run_as:
+    #   service_principal_name: 00000000-0000-0000-0000-000000000000   # the application id of your CI principal
+    resources:
+      jobs:
+        health_job:                       # same KEY as in resources/health_job.job.yml: merged, not added
+          performance_target: PERFORMANCE_OPTIMIZED
+          email_notifications:
+            on_failure:
+              - ${var.notify}
+          tasks:
+            - task_key: silver            # same task_key: these fields are merged into that task
+              max_retries: 2
+              min_retry_interval_millis: 60000

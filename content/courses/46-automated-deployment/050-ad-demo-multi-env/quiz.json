@@ -1,0 +1,22 @@
+[
+ {"q": "The job file uses `${var.schema}`. The variable's default is `ad_dev`, and the stage target sets `variables: {schema: ad_stage}`. Which schema does `databricks bundle deploy -t stage` write into the job parameter?",
+  "o": ["ad_dev, because the default always wins", "ad_stage, because the target's value replaces the default", "Both: the parameter gets a list", "Neither: the deploy fails because the variable is set twice"],
+  "c": 1,
+  "e": "A target's `variables:` value overrides the default for that target only. Only `--var` and `BUNDLE_VAR_schema` (and the overrides file) would beat it."},
+ {"q": "`raw_path` has the default `/Volumes/${var.catalog}/${var.schema}/health`, and no target sets it. What is its value in the prod target?",
+  "o": ["/Volumes/<catalog>/ad_dev/health, resolved from the default schema", "An error: a default cannot reference another variable", "/Volumes/<catalog>/ad_prod/health, because references are resolved after the target is merged", "The literal text ${var.schema}"],
+  "c": 2,
+  "e": "The CLI merges the target first, then resolves references, so a derived variable follows the variable it refers to in every target."},
+ {"q": "The prod target overrides the job with `tasks: [{task_key: silver_v2, max_retries: 2}]`, but the job has tasks `bronze` and `silver`. What is deployed to prod?",
+  "o": ["Three tasks: bronze, silver and a new silver_v2 with only max_retries", "Two tasks, silver renamed to silver_v2", "Two tasks, silver with max_retries 2", "The deploy is refused because the override must list all tasks"],
+  "c": 0,
+  "e": "Task overrides are merged by `task_key`. An unknown key is added as a new task, which here has no notebook and would fail validation or run. Use the exact key you want to change."},
+ {"q": "The job file has a schedule without `pause_status`. Stage has no `mode` but `presets: {trigger_pause_status: PAUSED}`. What happens to the schedule in dev, stage and prod?",
+  "o": ["It runs in all three", "Paused in dev (mode) and stage (preset), running in prod", "Paused only in dev; presets cannot pause schedules", "Paused in all three, because prod inherits the stage preset"],
+  "c": 1,
+  "e": "Development mode pauses every trigger, the preset pauses them in stage, and production mode leaves the schedule as written."},
+ {"q": "A teammate deploys the prod target from a laptop with `mode: production`, no `run_as`. Who does the prod job run as?",
+  "o": ["Always a service principal created by the bundle", "The workspace admin", "Nobody: production mode refuses a deploy without run_as", "The identity that deployed it (the job's owner), so the teammate; that is why CI deploys prod with run_as set to a service principal"],
+  "c": 3,
+  "e": "Production mode checks settings but does not change the run identity. Without `run_as`, the job runs as its owner, the deploying user. Set `run_as` to a service principal and let CI deploy."}
+]

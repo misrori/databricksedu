@@ -1,0 +1,36 @@
+# The job that CI runs after a deploy, and that prod runs every morning:
+#   unit_tests  (pytest in the workspace)  ->  etl (the pipeline)  ->  smoke_check (is gold there and sane?)
+resources:
+  jobs:
+    health_cicd_job:                                      # the resource KEY: bundle run health_cicd_job
+      name: ad_cicd_health_${workspace.current_user.short_name}
+      description: Unit tests, the health pipeline, a smoke check. Deployed by the health_cicd bundle.
+      max_concurrent_runs: 1
+      tags:
+        course: automated-deployment
+      email_notifications:
+        on_failure:
+          - ${var.notify}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: target
+          default: ${bundle.target}
+      tasks:
+        - task_key: unit_tests
+          notebook_task:
+            notebook_path: ../tests/run_unit_tests.py
+
+        - task_key: etl
+          depends_on:
+            - task_key: unit_tests
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.health_etl.id}   # the id is known only after deploy
+
+        - task_key: smoke_check
+          depends_on:
+            - task_key: etl
+          notebook_task:
+            notebook_path: ../src/notebooks/smoke_check.py

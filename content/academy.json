@@ -3,7 +3,7 @@
   "id": "data-engineering",
   "title": "Data Engineering",
   "icon": "🛠️",
-  "desc": "From the first ingested file to pipelines in production. Associate level: four courses of about four hours, for the Databricks Certified Data Engineer Associate exam. Advanced level: flows, multiplex, sinks, SCD Type 2 and resilient data quality, a multi-flow demo with failures and checkpoints, data privacy and performance optimization, toward the Data Engineer Professional exam.",
+  "desc": "From the first ingested file to pipelines in production. Associate level: four courses of about four hours, for the Databricks Certified Data Engineer Associate exam. Advanced level: flows, multiplex, sinks, SCD Type 2 and resilient data quality, a multi-flow demo with failures and checkpoints, data privacy, performance optimization and automated deployment with bundles, toward the Data Engineer Professional exam.",
   "courses": [
    "lakeflow-connect",
    "lakeflow-jobs",
@@ -12,7 +12,8 @@
    "pipelines-in-depth",
    "multi-flow-demo",
    "data-privacy",
-   "performance-optimization"
+   "performance-optimization",
+   "automated-deployment"
   ],
   "exam": "exam-data-engineer-associate",
   "storyboards": [
@@ -25,7 +26,9 @@
    "devops-storyboard",
    "optimization-storyboard",
    "privacy-storyboard",
-   "performance-storyboard"
+   "performance-storyboard",
+   "workspace-api-storyboard",
+   "bundles-storyboard"
   ],
   "levels": [
    {
@@ -45,12 +48,13 @@
     "id": "advanced",
     "title": "Advanced level",
     "icon": "🚀",
-    "desc": "For engineers who build pipelines already: many sources, event streams, exports, history and messy data, then protecting personal data and making workloads fast and cheap. Toward the Databricks Certified Data Engineer Professional exam.",
+    "desc": "For engineers who build pipelines already: many sources, event streams, exports, history and messy data, then protecting personal data, making workloads fast and cheap, and deploying them to dev, stage and prod with bundles and CI/CD. Toward the Databricks Certified Data Engineer Professional exam.",
     "courses": [
      "pipelines-in-depth",
      "multi-flow-demo",
      "data-privacy",
-     "performance-optimization"
+     "performance-optimization",
+     "automated-deployment"
     ],
     "exam": "exam-data-engineer-professional"
    }

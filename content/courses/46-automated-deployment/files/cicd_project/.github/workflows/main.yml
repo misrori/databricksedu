@@ -1,0 +1,46 @@
+# Merge to main: deploy to stage and run the job there once (the smoke test).
+# If any task fails (unit tests, a pipeline expectation, the smoke check), this workflow fails.
+name: Deploy to stage
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-stage
+  cancel-in-progress: false  # never cancel a deploy half way; the next one waits
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -v
+
+  deploy-stage:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    environment: stage
+    env:
+      DATABRICKS_AUTH_TYPE: github-oidc
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      BUNDLE_VAR_catalog: ${{ vars.DATABRICKS_CATALOG }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@v1.31.0
+      - run: databricks bundle deploy -t stage
+      - run: databricks bundle run -t stage health_cicd_job   # waits; a failed run fails the step
+      - run: databricks bundle summary -t stage >> "$GITHUB_STEP_SUMMARY"

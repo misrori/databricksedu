@@ -1,0 +1,79 @@
+# health_cicd: a complete project, deployed by CI/CD.
+#
+#   src/health_etl/      plain Python functions (the logic), unit-tested with pytest
+#   src/pipeline/        a Lakeflow Spark Declarative Pipeline: bronze -> silver -> gold + integration checks
+#   src/notebooks/       a smoke check that runs after the pipeline
+#   tests/               pytest tests and the notebook that runs them as the first job task
+#   resources/           the pipeline and the job
+#   .github/workflows/   pr.yml (test + validate), main.yml (deploy stage + smoke run), release.yml (deploy prod)
+#
+# Who deploys what:
+#   dev    you, from the workspace or a laptop             databricks bundle deploy            (default target)
+#   stage  GitHub Actions on every merge to main          databricks bundle deploy -t stage
+#   prod   GitHub Actions on a version tag, after review  databricks bundle deploy -t prod
+# CI authenticates as a service principal (workload identity federation, no stored secret).
+
+bundle:
+  name: health_cicd
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: The catalog. CI sets it with BUNDLE_VAR_catalog; in the course the Classroom Setup writes it.
+  schema:
+    description: The schema of this environment. Each target sets its own.
+    default: ad_dev
+  raw_path:
+    description: Folder with the raw health CSV files of this environment
+    default: /Volumes/${var.catalog}/${var.schema}/health
+  notify:
+    description: Who gets an email when a run fails
+    default: ${workspace.current_user.userName}
+  cicd_sp:
+    description: Application id of the CI/CD service principal. CI passes it with --var or BUNDLE_VAR_cicd_sp.
+    default: 00000000-0000-0000-0000-000000000000
+
+targets:
+  # Every developer: an isolated copy with the "[dev <you>] " prefix, the pipeline in development mode.
+  dev:
+    mode: development
+    default: true
+    variables:
+      schema: ad_dev
+
+  # Deployed by CI after every merge to main, then run once as a smoke test.
+  # When CI deploys, current_user is the service principal, so root_path is its home folder.
+  stage:
+    presets:
+      name_prefix: "[stage] "
+      trigger_pause_status: PAUSED
+      tags:
+        env: stage
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schema: ad_stage
+
+  # Deployed by CI on a version tag. Runs as the service principal, people may only look.
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schema: ad_prod
+    run_as:
+      service_principal_name: ${var.cicd_sp}
+    permissions:
+      - service_principal_name: ${var.cicd_sp}
+        level: CAN_MANAGE
+      - group_name: users
+        level: CAN_VIEW
+    resources:
+      jobs:
+        health_cicd_job:
+          schedule:
+            quartz_cron_expression: "0 30 6 * * ?"     # 06:30 UTC, after the daily file has landed
+            timezone_id: UTC
+            pause_status: UNPAUSED

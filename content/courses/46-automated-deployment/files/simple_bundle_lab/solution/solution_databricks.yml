@@ -1,0 +1,41 @@
+# LAB SOLUTION. Compare it with your databricks.yml, or copy it over (the lab notebook has a cell for that).
+
+bundle:
+  name: ad_lab_bundle                  # TODO 1
+
+variables:
+  catalog:
+    description: Your catalog (the Classroom Setup writes it to .databricks/bundle/dev/variable-overrides.json)
+  schema:
+    description: The schema to read the health CSV from and to write the tables to
+    default: ad_dev
+  min_age:
+    description: The youngest patient the report counts
+    default: "18"
+
+resources:
+  jobs:
+    cholesterol_report:                # TODO 2: the key (bundle run cholesterol_report)
+      name: ad_lab_cholesterol_report  #         the name ("[dev <you>] " is added in dev)
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: min_age
+          default: ${var.min_age}
+      tasks:                           # TODO 3
+        - task_key: load_visits
+          notebook_task:
+            notebook_path: ./src/load_visits.py
+
+        - task_key: cholesterol_report
+          depends_on:
+            - task_key: load_visits
+          notebook_task:
+            notebook_path: ./src/cholesterol_report.py
+
+targets:
+  dev:                                 # TODO 4
+    mode: development
+    default: true

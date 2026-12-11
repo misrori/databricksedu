@@ -1,0 +1,30 @@
+# LAB job: health CSV -> bronze -> silver, plus a line in ad_lab_runs.
+# SOLUTION of the multi-environment lab: resources/lab_health.job.yml
+# TODO 1 solved: the schema and the raw folder come from variables, so each target sets its own.
+resources:
+  jobs:
+    lab_health_job:
+      name: ad_lab_health_${workspace.current_user.short_name}
+      description: Multi-environment lab job (ad_menv_lab bundle)
+      max_concurrent_runs: 1
+      tags:
+        course: automated-deployment
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}                            # TODO 1
+        - name: raw_path
+          default: ${var.raw_path}                          # TODO 1
+        - name: target
+          default: ${bundle.target}
+      tasks:
+        - task_key: bronze
+          notebook_task:
+            notebook_path: ../src/lab_bronze.py
+
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: ../src/lab_silver.py

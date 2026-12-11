@@ -1,0 +1,22 @@
+[
+  {"q": "You run `databricks jobs run-now 815 --no-wait --debug`. What does the debug output show?",
+   "o": ["A gRPC call to the job scheduler", "One `POST /api/2.2/jobs/run-now` with the body `{\"job_id\": 815}` and the JSON answer with a `run_id`", "A Python traceback from the SDK", "The personal access token in clear text, followed by the run output"],
+   "c": 1,
+   "e": "The CLI is a wrapper around the REST API. `--debug` prints the HTTP request and response; it never prints the token."},
+  {"q": "A script calls `w.jobs.run_now(job_id=815).result()` and the job's only task fails. What happens?",
+   "o": ["`.result()` raises `NotFound`", "`.result()` returns immediately with a `run_id` only", "`.result()` returns the finished `Run`; `run.state.result_state` is `FAILED`", "The SDK retries the run until it succeeds"],
+   "c": 2,
+   "e": "The waiter polls `runs/get` until the life cycle state is TERMINATED or SKIPPED and returns the run. A failed task is still a terminated run, so check `result_state`."},
+  {"q": "Your curl script lists catalogs with `GET /api/2.1/unity-catalog/catalogs?max_results=0` and prints only some of them. The response contains a `next_page_token`. What is the fix?",
+   "o": ["Call the endpoint again with `page_token=<the token>` until no token comes back", "Set `max_results=1000000`", "Use POST instead of GET", "Add `Accept: text/csv`"],
+   "c": 0,
+   "e": "List endpoints return pages. You follow `next_page_token` until it is absent; the CLI and the SDK iterators do exactly that for you."},
+  {"q": "On your laptop `DATABRICKS_HOST` and `DATABRICKS_TOKEN` are still exported from yesterday, and `~/.databrickscfg` has a `DEFAULT` profile for another workspace. Which workspace does `databricks jobs list` (no `-p`) talk to?",
+   "o": ["The workspace in the `DEFAULT` profile", "It fails because two sources conflict", "It asks you to choose", "The workspace in the environment variables"],
+   "c": 3,
+   "e": "Unified authentication checks environment variables before the configuration file. `databricks auth describe` shows where each value came from."},
+  {"q": "A web application must read a small aggregate from a Unity Catalog table on demand, without a cluster or Spark. Which API fits best?",
+   "o": ["The Jobs API: create a job and read its output", "The Statement Execution API: `POST /api/2.0/sql/statements` on a SQL warehouse", "The Workspace API: export the table as a notebook", "`databricks fs cp` of the table's Parquet files"],
+   "c": 1,
+   "e": "The Statement Execution API runs one SQL statement on a SQL warehouse and returns the rows as JSON (or links for large results), with `wait_timeout` and polling for slow queries."}
+]

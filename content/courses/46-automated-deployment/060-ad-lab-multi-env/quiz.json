@@ -1,0 +1,22 @@
+[
+ {"q": "You add a stage target with `variables: {schema: ad_stage}`, but the job parameter still says `default: ad_dev`. What does the stage job do?",
+  "o": ["Reads and writes ad_stage: the target variable replaces every ad_dev", "Fails validation because the variable is unused", "Reads and writes ad_dev: the hardcoded value never refers to the variable", "Writes to both schemas"],
+  "c": 2,
+  "e": "A target only changes what refers to a variable. A literal `ad_dev` stays `ad_dev` in every target, which is why the lab's first task removes it."},
+ {"q": "In the stage target you write a task override with `task_key: check_rows`. The job in `resources/` has only `bronze` and `silver`. What is the result in dev and in stage?",
+  "o": ["dev: bronze, silver; stage: bronze, silver, check_rows", "dev and stage both get check_rows", "stage replaces its tasks with check_rows only", "The override is ignored because the key is unknown"],
+  "c": 0,
+  "e": "Overrides in a target apply to that target only, and a new task_key is added to the merged job."},
+ {"q": "The override sits in `databricks.yml`, at the bundle root. Which notebook path is right for `src/lab_check_rows.py`?",
+  "o": ["../src/lab_check_rows.py", "./src/lab_check_rows.py", "/src/lab_check_rows.py", "lab_check_rows (notebook names are global)"],
+  "c": 1,
+  "e": "Paths are relative to the file they are written in. The job file in resources/ needs ../src/, databricks.yml at the root needs ./src/."},
+ {"q": "Stage has no `mode`. Which line makes sure a schedule in the job never fires in stage?",
+  "o": ["`default: false`", "`mode: production`", "Nothing is needed: schedules only run in prod", "`presets: {trigger_pause_status: PAUSED}`"],
+  "c": 3,
+  "e": "Without development mode nothing is paused automatically. The `trigger_pause_status` preset pauses every trigger and schedule of the target."},
+ {"q": "Both jobs succeeded. Which evidence best proves that each target wrote to its own schema?",
+  "o": ["Both jobs show SUCCESS in the Jobs UI", "The stage job's name starts with [stage]", "A run-log row in ad_dev with 7,500 rows and one in ad_stage with 35,000 rows, each naming its own raw folder", "bundle validate printed no error"],
+  "c": 2,
+  "e": "Success, names and validation say nothing about where the data went. The rows written by each run, with their counts and source folders, do."}
+]

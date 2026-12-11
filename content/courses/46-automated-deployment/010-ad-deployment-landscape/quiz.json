@@ -1,0 +1,22 @@
+[
+ {"q": "A team wants the same two jobs, one pipeline and their notebooks deployed from Git to dev, stage and prod, with a different catalog and schedule in each. Which tool fits best?",
+  "o": ["The jobs UI, cloned once per environment", "Declarative Automation Bundles with one target per environment", "A Python SDK script that calls `w.jobs.create` for each environment", "Terraform, with one workspace per job"],
+  "c": 1,
+  "e": "Bundles keep code and resource definitions in one Git folder and deploy them per target, with variables and overrides for what differs. The UI is not repeatable, and an SDK script would have to track what already exists itself."},
+ {"q": "What do the UI, curl, the Databricks CLI, the Python SDK and bundles have in common?",
+  "o": ["They all send requests to the same Databricks REST API", "They all need Terraform installed", "They all store a state file in the workspace", "They only work from inside a notebook"],
+  "c": 0,
+  "e": "Every one of them ends in HTTPS requests to the REST API. They differ in how they wrap it: typed commands, paging, waiting, or a declarative state."},
+ {"q": "You run an SDK script that calls `w.jobs.create(name='nightly', ...)` twice. You then run `databricks bundle deploy` twice for a bundle that declares one job. What do you have?",
+  "o": ["One job from the script and one from the bundle", "Two jobs from the script and two from the bundle", "Two jobs named nightly from the script, and one job from the bundle", "An error on the second run of both"],
+  "c": 2,
+  "e": "Create is imperative: each call makes a new job (job names are not unique). The bundle compares the YAML with its state, so the second deploy changes nothing."},
+ {"q": "Which task belongs to Terraform rather than to a bundle?",
+  "o": ["Deploying a Lakeflow job with its notebooks to stage", "Pausing a schedule in dev", "Creating workspaces, account groups and the Unity Catalog metastore", "Running a job after deployment"],
+  "c": 2,
+  "e": "Workspace and account infrastructure is the platform team's job, usually with the Databricks Terraform provider. Bundles deploy a project's code and resources into a workspace."},
+ {"q": "How can a script tell that a job was deployed by a bundle?",
+  "o": ["Its name always ends with `_bundle`", "Its settings have a `deployment` field of kind `BUNDLE` that points at the bundle metadata", "It has no tasks", "It is owned by the `bundles` service principal"],
+  "c": 1,
+  "e": "Bundle-deployed jobs carry `settings.deployment` (kind `BUNDLE`, with the metadata file path). Names depend on the YAML and the target mode."}
+]

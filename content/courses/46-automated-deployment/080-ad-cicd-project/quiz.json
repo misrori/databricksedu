@@ -1,0 +1,22 @@
+[
+ {"q": "A bug in a PySpark helper that maps ages to groups should be caught as early and cheaply as possible. Where does the test belong?",
+  "o": ["A unit test of the function with pytest, run on every pull request", "An expectation on the gold table in prod", "A manual check of the dashboard after each release", "A system test that runs the whole job in stage"],
+  "c": 0,
+  "e": "Unit tests check functions in isolation in seconds, without tables or a workspace. Integration and system tests are slower and catch problems that only show with real data."},
+ {"q": "In this project, which Git event deploys to prod?",
+  "o": ["Every merge to main", "Pushing a tag such as v1.4.0, after a reviewer of the production environment approves", "Opening a pull request", "A nightly schedule in GitHub Actions"],
+  "c": 1,
+  "e": "release.yml runs on tags v* only, with `environment: production` and required reviewers. Merges to main deploy stage."},
+ {"q": "The GitHub workflow sets `DATABRICKS_AUTH_TYPE: github-oidc` and `permissions: id-token: write`, but stores no client secret. How does the CLI authenticate?",
+  "o": ["With the PAT of the person who merged", "It does not: the deploy runs anonymously", "GitHub issues a short-lived OIDC token for the job, and Databricks exchanges it for a token of the service principal whose federation policy matches the token's subject", "With the GitHub token, which Databricks accepts directly as a PAT"],
+  "c": 2,
+  "e": "Workload identity federation trusts tokens from GitHub's issuer whose subject (repo, environment) matches a policy on the service principal. Nothing long-lived is stored in GitHub."},
+ {"q": "The pull request workflow validates the stage target only. A change breaks a variable used only in the prod target. When is the problem found?",
+  "o": ["In the pull request, because validate checks all targets", "Never: prod deploys skip validation", "During the stage deploy after the merge", "Only on release day, when release.yml validates or deploys prod: that is why pr.yml validates every target"],
+  "c": 3,
+  "e": "`bundle validate -t stage` resolves only the stage target. A matrix over stage and prod in the PR finds prod-only mistakes before merge."},
+ {"q": "Prod shows wrong numbers after v1.4.0. The team runs release.yml on tag v1.3.0. What does this restore?",
+  "o": ["The job, pipeline and code definitions of v1.3.0; tables already written by v1.4.0 stay as they are", "Everything, including the data of the last run", "Only the job schedule", "Nothing: a tag can be deployed only once"],
+  "c": 0,
+  "e": "A bundle deploy changes definitions and files. Data needs its own recovery, for example Delta time travel or a rerun of the old code."}
+]

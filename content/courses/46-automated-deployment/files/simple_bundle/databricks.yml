@@ -1,0 +1,59 @@
+# A simple Declarative Automation Bundle (formerly Databricks Asset Bundle).
+# One job, two tasks: the dev health CSV -> a bronze table -> a silver table.
+# The tasks name no cluster, so they run on serverless compute for jobs.
+#
+# From the workspace: open this folder, click the deployments icon (🚀), target dev, Deploy.
+# From a laptop or the web terminal, in this folder:
+#   databricks bundle validate --var="catalog=<your catalog>"
+#   databricks bundle deploy   --var="catalog=<your catalog>"
+#   databricks bundle run      --var="catalog=<your catalog>" health_etl
+#   databricks bundle destroy  --var="catalog=<your catalog>" --auto-approve
+# (The Classroom Setup also writes your catalog to .databricks/bundle/dev/variable-overrides.json.)
+
+bundle:
+  name: ad_simple_bundle
+
+variables:
+  catalog:
+    description: Your catalog. No default, so every learner must give one.
+  schema:
+    description: The schema the job reads its CSV from and writes its tables to
+    default: ad_dev
+
+resources:
+  jobs:
+    health_etl:                                  # the resource KEY: bundle run uses it
+      name: ad_simple_health_etl                 # the display name: development mode adds "[dev <you>] "
+      description: Health CSV to bronze and silver, deployed by ad_simple_bundle
+      max_concurrent_runs: 1
+      tags:
+        course: automated-deployment
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: display_target
+          default: ${bundle.target}
+      tasks:
+        - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ./src/create_bronze_table.py
+
+        - task_key: create_silver_table
+          depends_on:
+            - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ./src/create_silver_table.py
+
+        # Demo step "change and redeploy": remove the # in front of the next six lines, then deploy again.
+        # - task_key: create_gold_summary
+        #   depends_on:
+        #     - task_key: create_silver_table
+        #   notebook_task:
+        #     notebook_path: ./src/create_gold_summary.py
+
+targets:
+  dev:
+    mode: development                            # "[dev <you>]" prefix, schedules paused, your own copy
+    default: true                                # used when you give no -t

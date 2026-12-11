@@ -1,0 +1,28 @@
+# LAB: complete this bundle, then deploy it to the dev target.
+# The lab notebook (02 - Lab - Deploy your first bundle) tells you what each TODO needs
+# and has a checker cell. Indent with spaces, two per level. Never tabs.
+
+bundle:
+  name: TODO_bundle_name               # TODO 1: name the bundle ad_lab_bundle
+
+variables:
+  catalog:
+    description: Your catalog (the Classroom Setup writes it to .databricks/bundle/dev/variable-overrides.json)
+  schema:
+    description: The schema to read the health CSV from and to write the tables to
+    default: ad_dev
+  min_age:
+    description: The youngest patient the report counts
+    default: "18"
+
+resources:
+  jobs:
+    # TODO 2: a job with the key cholesterol_report and the name ad_lab_cholesterol_report,
+    #         with three job parameters: catalog, schema and min_age, set from the variables above
+    #
+    # TODO 3: two tasks, both notebook tasks (no cluster: they run on serverless)
+    #           load_visits         runs ./src/load_visits.py
+    #           cholesterol_report  runs ./src/cholesterol_report.py, after load_visits
+
+targets:
+  # TODO 4: a target named dev, in development mode, used when no -t is given

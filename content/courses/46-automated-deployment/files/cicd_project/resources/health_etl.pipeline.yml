@@ -1,0 +1,18 @@
+# The ETL as a Lakeflow Spark Declarative Pipeline (formerly Delta Live Tables).
+# The same source files run in every environment. Only two values change per target, and they
+# reach the code as pipeline configuration: spark.conf.get("target") and spark.conf.get("raw_path").
+resources:
+  pipelines:
+    health_etl:                                           # the resource KEY
+      name: ad_cicd_health_etl_${workspace.current_user.short_name}   # pipeline names must be unique
+      catalog: ${var.catalog}
+      schema: ${var.schema}                               # every table of the pipeline lands here
+      serverless: true
+      channel: CURRENT
+      root_path: ../src                                   # added to sys.path: "from health_etl import ..."
+      libraries:
+        - glob:
+            include: ../src/pipeline/**                   # bronze_silver.py, gold.sql, integration_checks.py
+      configuration:
+        target: ${bundle.target}
+        raw_path: ${var.raw_path}

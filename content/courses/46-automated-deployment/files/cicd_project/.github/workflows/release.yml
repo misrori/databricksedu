@@ -1,0 +1,41 @@
+# A version tag (v1.4.0) deploys that exact commit to prod, after a reviewer approves.
+# Rollback: Actions > "Deploy to prod" > Run workflow > "Use workflow from" the previous tag.
+#
+# One-time setup in GitHub > Settings > Environments > "production":
+#   required reviewers, deployment tags rule "v*", and the variables
+#   DATABRICKS_HOST, DATABRICKS_CLIENT_ID, DATABRICKS_CATALOG (the prod values)
+# and in Databricks a federation policy: subject repo:<org>/<repo>:environment:production
+name: Deploy to prod
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:         # a "Run workflow" button: pick a tag to redeploy it (rollback)
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy-prod:
+    if: startsWith(github.ref, 'refs/tags/v')    # only a tag reaches prod, never a branch
+    runs-on: ubuntu-latest
+    environment: production                      # pauses here until a required reviewer approves
+    env:
+      DATABRICKS_AUTH_TYPE: github-oidc
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      BUNDLE_VAR_catalog: ${{ vars.DATABRICKS_CATALOG }}
+      BUNDLE_VAR_cicd_sp: ${{ vars.DATABRICKS_CLIENT_ID }}   # run_as and permissions name this principal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@v1.31.0
+      - run: databricks bundle validate -t prod
+      - run: databricks bundle deploy -t prod
+      - run: |
+          echo "### Deployed ${GITHUB_REF_NAME} to prod" >> "$GITHUB_STEP_SUMMARY"
+          databricks bundle summary -t prod >> "$GITHUB_STEP_SUMMARY"

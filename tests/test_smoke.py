@@ -212,7 +212,10 @@ def test_courses_build_into_notebooks():
                 if name == "00 - Classroom Setup":
                     assert "%pip install" not in text and not re.search(r"^(# MAGIC )?%run\b", text, re.M), rel
                 else:
-                    assert re.findall(r"^# MAGIC %run (.*)$", text, re.M) == ['"./00 - Classroom Setup"'], rel
+                    runs = re.findall(r"^# MAGIC %run (.*)$", text, re.M)
+                    if not runs:                                   # nothing runs on data (display-only code, a quiz-only exam)
+                        continue
+                    assert runs == ['"./00 - Classroom Setup"'], rel
                     assert text.index("%pip install") < text.index('%run "./00 - Classroom Setup"'), rel
                 continue
             if name == "00 - Classroom Setup":

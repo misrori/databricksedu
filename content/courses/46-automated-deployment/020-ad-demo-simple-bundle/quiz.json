@@ -1,0 +1,22 @@
+[
+ {"q": "The job resource in `databricks.yml` has the key `health_etl` and `name: ad_simple_health_etl`. Which command runs it in the dev target?",
+  "o": ["`databricks bundle run ad_simple_health_etl`", "`databricks jobs run-now health_etl`", "`databricks bundle run -t dev health_etl`", "`databricks bundle deploy --run health_etl`"],
+  "c": 2,
+  "e": "`bundle run` takes the resource key from the YAML. The CLI looks up the job id in the bundle state. The display name is only a label, and in dev it even gets a prefix."},
+ {"q": "You deploy the bundle, add a third task to the job in `databricks.yml`, and deploy again. What happens to the job?",
+  "o": ["The same job is updated in place: same id, same run history, three tasks", "A second job is created next to the first", "The first job is deleted and a new one is created", "Nothing: tasks can only be changed in the UI"],
+  "c": 0,
+  "e": "The state maps the key to the job id, so a changed definition is an update. Only a changed key (or a destroy) leads to delete and create."},
+ {"q": "The variable `catalog` has no `default`. You run `databricks bundle validate` on a laptop without `--var` and without a `BUNDLE_VAR_catalog` environment variable. What happens?",
+  "o": ["It validates and uses the current catalog", "It fails because the variable has no value", "It deploys to `hive_metastore`", "It asks for the value and saves it to databricks.yml"],
+  "c": 1,
+  "e": "A variable with no default must get a value from `--var`, `BUNDLE_VAR_…`, the overrides file or the target. Otherwise validation stops, before anything reaches the workspace."},
+ {"q": "After `databricks bundle destroy`, which of these still exists?",
+  "o": ["The job `[dev you] ad_simple_health_etl`", "The folder `~/.bundle/ad_simple_bundle/dev`", "The tables `ad_simple_health_bronze` and `ad_simple_health_silver` that the job wrote", "The bundle state"],
+  "c": 2,
+  "e": "Destroy removes the resources in the state and the deploy folder. Tables written by notebook tasks are data, not bundle resources, so they stay until you drop them."},
+ {"q": "The job's notebook task has `notebook_path: ./src/create_bronze_table.py` and no cluster settings. What does that mean?",
+  "o": ["The path is relative to the YAML file, and the task runs on serverless compute", "The path is relative to your home folder, and the task needs an all-purpose cluster", "The notebook must be copied to /Shared first", "The task runs on the SQL warehouse of the workspace"],
+  "c": 0,
+  "e": "Paths in bundle YAML are relative to the file that contains them. A job task with no cluster, job cluster or environment settings runs on serverless compute for jobs."}
+]
