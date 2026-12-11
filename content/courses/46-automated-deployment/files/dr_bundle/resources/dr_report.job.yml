@@ -1,0 +1,25 @@
+# The workload you must be able to run in the DR region. Nothing here names a workspace or a region:
+# the target decides the host, the schema and whether the schedule runs. No cluster: serverless.
+resources:
+  jobs:
+    dr_report:                                         # the workload you must be able to run in the DR region
+      name: ad_dr_report_${workspace.current_user.short_name}
+      description: Daily summary of ad_dr_visits, deployed by the ad_dr bundle
+      max_concurrent_runs: 1
+      tags:
+        course: automated-deployment
+      schedule:
+        quartz_cron_expression: "0 0 7 * * ?"          # 07:00 every day
+        timezone_id: UTC
+        pause_status: ${var.workload_schedule}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.data_schema}
+        - name: target
+          default: ${bundle.target}
+      tasks:
+        - task_key: report
+          notebook_task:
+            notebook_path: ../src/report.py

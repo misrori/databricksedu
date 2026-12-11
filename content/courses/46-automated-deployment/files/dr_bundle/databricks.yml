@@ -1,0 +1,78 @@
+# The disaster-recovery bundle of lesson 085: the recovery plan for the CODE.
+# Two jobs, written once:
+#   - dr_report : the workload (a daily summary of ad_dr_visits)
+#   - dr_sync   : the replication job (DEEP CLONE of the prod tables into the replica)
+# Three targets:
+#   - dev  : your private copy, everything paused (the only target to deploy in this course)
+#   - prod : the primary workspace, both schedules running
+#   - dr   : the SECONDARY workspace (another region), same resources, schedules PAUSED until failover
+#
+# In this course there is no second workspace, so the dr target is display-only:
+#   databricks bundle validate -t dr       # needs a login (profile) for the dr host
+# The Classroom Setup wrote your catalog into .databricks/bundle/<target>/variable-overrides.json.
+# On a laptop pass it instead: --var="catalog=<your catalog>"
+#
+# Failover, after the data side of the runbook is done (lesson 085):
+#   databricks bundle deploy -t dr --var="workload_schedule=UNPAUSED"
+
+bundle:
+  name: ad_dr
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Your catalog. No default, so every learner (and every CI run) must give one.
+  data_schema:
+    description: Where the workload reads ad_dr_visits and writes its report.
+    default: ad_prod
+  replica_schema:
+    description: Where dr_sync writes the replicas. In this course ad_stage stands in for the DR region.
+    default: ad_stage
+  tables:
+    description: Comma-separated tables that dr_sync replicates.
+    default: ad_dr_visits
+  workload_schedule:
+    description: PAUSED or UNPAUSED for the report job. Paused unless a target says otherwise.
+    default: PAUSED
+  sync_schedule:
+    description: PAUSED or UNPAUSED for the replication job. Paused unless a target says otherwise.
+    default: PAUSED
+
+targets:
+  # Your private copy: "[dev <you>] " prefix. The schedules stay paused: the defaults above say so
+  # (a pause_status written on the job beats the mode, so the default must be PAUSED).
+  dev:
+    mode: development
+    default: true
+
+  # The primary region. In a team, CI deploys this as a service principal (lesson 080).
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE
+    # run_as:
+    #   service_principal_name: 00000000-0000-0000-0000-000000000000
+    variables:
+      workload_schedule: UNPAUSED
+      sync_schedule: UNPAUSED
+
+  # The secondary region: a second workspace with its own metastore. Same resources, same code.
+  dr:
+    mode: production
+    workspace:
+      host: https://dbc-dr-example.cloud.databricks.com   # placeholder: the URL of your DR workspace
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE
+    variables:
+      # With a real secondary metastore the replicas are registered under the SAME catalog and schema
+      # names, so data_schema stays ad_prod and no code changes. Here ad_stage stands in for the region.
+      data_schema: ad_stage
+      workload_schedule: PAUSED     # staged, not running: unpause at failover
+      sync_schedule: PAUSED         # replication runs from the primary; it stays paused here

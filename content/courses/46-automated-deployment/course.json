@@ -4,7 +4,7 @@
  "icon": "🚀",
  "level": "Advanced",
  "track": "data-engineering",
- "hours": 5,
+ "hours": 7,
  "overview": false,
  "summary": "Drive a workspace from your laptop with the REST API, the CLI and the SDK, read and write databricks.yml for jobs and pipelines, deploy one bundle to dev, stage and prod with variables and target overrides, start from templates, and ship it with CI/CD and VS Code.",
  "about": "Deploying by clicking does not scale. This course takes you from **remote control** to **automated deployment**.\n\nFirst you control a workspace from outside: install the Databricks CLI, export a host and a token, send REST requests with curl, and see that the CLI and the SDK are wrappers around the same REST API. Then you learn **Declarative Automation Bundles** (formerly Databricks Asset Bundles) in depth: how `databricks.yml` describes jobs and pipelines, how to get the YAML of a resource you already have, how variables and substitutions work, and how targets override them when the same project goes to dev, stage and prod.\n\nYou deploy a simple bundle, then one bundle to three environments, start a project from a template, walk through a full CI/CD project with GitHub Actions and a service principal, and develop locally in Visual Studio Code.\n\nThe Classroom Setup creates three schemas in your catalog, one per environment, with a health dataset in each, so every deployment has its own place to write to. The two storyboards animate every mechanism the lessons use.\n\nFor data engineers who know jobs and pipelines and want to deploy them the way software teams do. It builds on the **DevOps Engineering for Data Engineers** course.",
@@ -37,6 +37,7 @@
   "060-ad-lab-multi-env",
   "070-ad-templates",
   "080-ad-cicd-project",
+  "085-ad-disaster-recovery",
   "090-ad-vscode",
   "990-ad-final-exam"
  ],

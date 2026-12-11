@@ -1,0 +1,22 @@
+[
+ {"q": "A buggy release overwrote half of `prod.sales.orders` an hour ago. A `DEEP CLONE` sync to the DR region runs every 15 minutes. What is the fastest recovery that loses no good data?",
+  "o": ["Fail over to the DR region: the replica still has the good rows", "`RESTORE TABLE prod.sales.orders TO VERSION AS OF <the version before the release>` in the primary, then let the next sync copy the fix", "`UNDROP TABLE prod.sales.orders`", "Copy the Parquet files back from the DR bucket"],
+  "c": 1,
+  "e": "This is a logical failure: the workspace is fine and the bad write has already been replicated by the 15-minute sync. Time travel in place repairs it; the next sync carries the repaired version to the replica."},
+ {"q": "A table in Unity Catalog was dropped by mistake 3 days ago. The catalog and schema use the default settings. What brings it back with its history and grants?",
+  "o": ["Nothing: a dropped table is gone at once", "`RESTORE TABLE t TO VERSION AS OF 0`", "`CREATE TABLE t DEEP CLONE t VERSION AS OF 0`", "`UNDROP TABLE t` (or `UNDROP TABLE WITH ID` if several dropped tables share the name)"],
+  "c": 3,
+  "e": "UNDROP recovers dropped Unity Catalog tables within the recovery period, 7 days by default and configurable per catalog or schema. RESTORE and time travel need the table to exist."},
+ {"q": "Your RPO for the patient tables is 15 minutes. Which replication setup can meet it?",
+  "o": ["A deep clone sync job every 10 minutes, plus an alert when the measured lag nears 15 minutes", "A deep clone sync job every hour", "Bucket replication of the table folders to another region", "Zone-redundant storage in the primary region"],
+  "c": 0,
+  "e": "The sync interval is the best-case RPO, so it must be shorter than 15 minutes, and the lag must be measured. Bucket replication can copy a commit before its data files, and zone redundancy does not survive a region failure."},
+ {"q": "The bundle has a `dr` target with another `workspace.host`. Its jobs read `pause_status: ${var.workload_schedule}` and `${var.sync_schedule}`, both PAUSED in `dr`. What is the right failover command for the code?",
+  "o": ["`databricks bundle deploy -t prod`, because prod and dr share the resources", "`databricks bundle deploy -t dr --var=\"workload_schedule=UNPAUSED\"`, leaving the sync job paused", "`databricks bundle deploy -t dr --var=\"workload_schedule=UNPAUSED\" --var=\"sync_schedule=UNPAUSED\"`", "None: the dr target unpauses itself when the primary is unreachable"],
+  "c": 1,
+  "e": "The workloads start in the DR workspace. The replication job copies from the primary to the DR region, so it must stay paused there, or it would fail (or, after the primary returns, overwrite the new data)."},
+ {"q": "After `databricks bundle deploy -t dr`, the jobs exist in the DR workspace. Which of these do you still have to prepare separately before a failover can work?",
+  "o": ["Nothing: the bundle copies everything the jobs need", "Only the notebooks, because bundles deploy job definitions without code", "The table history, because deep clone copies it", "Secrets, service principals and groups, grants and external locations in the DR region, and the table data itself"],
+  "c": 3,
+  "e": "A bundle deploys code, jobs, pipelines and their permissions. The platform they depend on (identities, secrets, grants, storage access) and the data come from SCIM, scripts, Terraform and replication. Deep clone does not copy history."}
+]

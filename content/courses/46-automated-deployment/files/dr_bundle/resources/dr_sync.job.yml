@@ -1,0 +1,27 @@
+# The replication job: DEEP CLONE of the prod tables into the replica. Its interval is your best-case RPO.
+# It runs in the primary region; the dr target keeps it paused. No cluster: serverless.
+resources:
+  jobs:
+    dr_sync:                                           # the replication job: its interval is your best-case RPO
+      name: ad_dr_sync_${workspace.current_user.short_name}
+      description: DEEP CLONE of the prod tables into the replica schema, plus a lag check
+      max_concurrent_runs: 1
+      tags:
+        course: automated-deployment
+      schedule:
+        quartz_cron_expression: "0 0/15 * * * ?"       # every 15 minutes
+        timezone_id: UTC
+        pause_status: ${var.sync_schedule}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: source_schema
+          default: ad_prod
+        - name: replica_schema
+          default: ${var.replica_schema}
+        - name: tables
+          default: ${var.tables}
+      tasks:
+        - task_key: sync
+          notebook_task:
+            notebook_path: ../src/dr_sync.py
