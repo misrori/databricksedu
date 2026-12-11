@@ -4,10 +4,10 @@
  "icon": "🚀",
  "level": "Advanced",
  "track": "data-engineering",
- "hours": 7,
+ "hours": 8,
  "overview": false,
  "summary": "Drive a workspace from your laptop with the REST API, the CLI and the SDK, read and write databricks.yml for jobs and pipelines, deploy one bundle to dev, stage and prod with variables and target overrides, start from templates, and ship it with CI/CD and VS Code.",
- "about": "Deploying by clicking does not scale. This course takes you from **remote control** to **automated deployment**.\n\nFirst you control a workspace from outside: install the Databricks CLI, export a host and a token, send REST requests with curl, and see that the CLI and the SDK are wrappers around the same REST API. Then you learn **Declarative Automation Bundles** (formerly Databricks Asset Bundles) in depth: how `databricks.yml` describes jobs and pipelines, how to get the YAML of a resource you already have, how variables and substitutions work, and how targets override them when the same project goes to dev, stage and prod.\n\nYou deploy a simple bundle, then one bundle to three environments, start a project from a template, walk through a full CI/CD project with GitHub Actions and a service principal, and develop locally in Visual Studio Code.\n\nThe Classroom Setup creates three schemas in your catalog, one per environment, with a health dataset in each, so every deployment has its own place to write to. The two storyboards animate every mechanism the lessons use.\n\nFor data engineers who know jobs and pipelines and want to deploy them the way software teams do. It builds on the **DevOps Engineering for Data Engineers** course.",
+ "about": "Deploying by clicking does not scale. This course takes you from **remote control** to **automated deployment**.\n\nFirst you control a workspace from outside: install the Databricks CLI, export a host and a token, send REST requests with curl, and see that the CLI and the SDK are wrappers around the same REST API. Then you learn **Declarative Automation Bundles** (formerly Databricks Asset Bundles) in depth: how `databricks.yml` describes jobs and pipelines, how to get the YAML of a resource you already have, how variables and substitutions work, and how targets override them when the same project goes to dev, stage and prod.\n\nYou deploy a simple bundle, then one bundle to three environments, start a project from a template, handle schema changes, late data, a failed deployment and a bad release that already wrote data, plan disaster recovery, walk through a full CI/CD project with GitHub Actions and a service principal, and develop locally in Visual Studio Code.\n\nThe Classroom Setup creates three schemas in your catalog, one per environment, with a health dataset in each, so every deployment has its own place to write to. The two storyboards animate every mechanism the lessons use.\n\nFor data engineers who know jobs and pipelines and want to deploy them the way software teams do. It builds on the **DevOps Engineering for Data Engineers** course.",
  "outcomes": [
   "Explain how the REST API, the CLI, the SDK and bundles relate, and pick the right one for a task",
   "Authenticate from a laptop with environment variables or a profile, and send REST requests with curl",
@@ -17,6 +17,8 @@
   "Use variables, lookups and substitutions, and override them per target, with --var or with environment variables",
   "Validate, deploy, run and destroy a bundle in development and production mode, and explain what each mode changes",
   "Start a project from a bundle template, and ship it with GitHub Actions and a service principal",
+  "Recover from schema changes, late data and a bad release: assess, retry, backfill or rebuild, roll back code and data, and validate the result",
+  "Plan disaster recovery: RPO and RTO, UNDROP, RESTORE, deep clone replicas and a dr target in the bundle",
   "Develop and deploy locally with the Databricks extension for Visual Studio Code and Databricks Connect"
  ],
  "prerequisites": [
@@ -36,6 +38,8 @@
   "050-ad-demo-multi-env",
   "060-ad-lab-multi-env",
   "070-ad-templates",
+  "075-ad-schema-change-late-data",
+  "078-ad-bad-release-drill",
   "080-ad-cicd-project",
   "085-ad-disaster-recovery",
   "090-ad-vscode",

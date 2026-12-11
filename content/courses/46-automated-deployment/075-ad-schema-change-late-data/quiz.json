@@ -1,0 +1,22 @@
+[
+ {"q": "The source renames `income` to `income_band`. Bronze loads with `COPY INTO ... mergeSchema`, silver casts `income`, and the job is green. What is in silver for the new file?",
+  "o": ["The job would have failed, because COPY INTO rejects a renamed column", "NULL income for every row of the new file: bronze added `income_band` as a new column, and `income` is NULL there", "The values of `income_band`, because columns are matched by position", "Nothing: silver skips files with an unknown column"],
+  "c": 1,
+  "e": "Schema evolution adds the new name as a new column, and the old one is NULL for those rows. Only a NULL check on a required column finds it: the row count is still right."},
+ {"q": "Silver stopped on a file whose `HighBP` values do not parse. Nothing was written to silver, and the rows already there are correct. What is the smallest repair?",
+  "o": ["Fix the expression and retry: the incremental step picks up the file it skipped", "A full rebuild of silver from bronze", "RESTORE silver to the version before the file arrived", "Delete the file from the landing folder"],
+  "c": 0,
+  "e": "When the rows in the table are right and only the new batch failed, a retry after the fix is enough. Rebuild and restore cost more and repair nothing here."},
+ {"q": "300 corrections arrive for visits silver already holds. Silver appends each batch. What do the data checks report afterwards?",
+  "o": ["Nothing: an append is safe for corrections", "300 NULL ids", "300 duplicate ids and a row count 300 too high; MERGE by id would have updated the rows instead", "A failed freshness check"],
+  "c": 2,
+  "e": "An append keeps both versions of each corrected visit. A MERGE on the key (newest load or sequence wins) replaces them, and the duplicate-key check proves it."},
+ {"q": "When is a full rebuild of silver from bronze the right answer?",
+  "o": ["Whenever a job fails", "When a late file arrives for an old date", "When a new column appears in the source", "When the logic changes for every row, or you cannot name which rows are wrong, and bronze still holds every file"],
+  "c": 3,
+  "e": "A rebuild is the most expensive repair and depends on a complete bronze. Build it beside the live table, compare with EXCEPT ALL in both directions, then swap."},
+ {"q": "Why does this lesson load the late file (old layout) and the corrections (new layout) in two separate COPY INTO runs?",
+  "o": ["A CSV batch takes its column names from one file's header, so files with different layouts in one batch can land in the wrong columns", "COPY INTO can load only one file per run", "mergeSchema works only for the first file of a batch", "The corrections need a different file format"],
+  "c": 0,
+  "e": "With a header, the CSV reader names the columns from one header and reads the other files by position. Load files with different layouts on their own, or give an explicit schema."}
+]

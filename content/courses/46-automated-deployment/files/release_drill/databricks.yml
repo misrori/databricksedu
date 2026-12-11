@@ -1,0 +1,84 @@
+# ── tag v1 ────────────────────────────────────────────────────────────────────────────────────────
+# What is in this tag: bronze -> silver_v1 -> gold. The release that works.
+# The release drill (lesson 078). In a real project this file lives in Git and a release is a tag:
+#   git checkout v1 && databricks bundle deploy -t prod
+# A notebook cannot run git, so this course keeps one databricks.yml per tag in tags/, and the lesson's
+# checkout("v1") copies tags/v1.yml over databricks.yml. The code of each tag is its own file in src/.
+#
+# From the workspace: open this folder, click the deployments icon (🚀), pick a target, Deploy.
+# From a terminal, in this folder:
+#   databricks bundle validate -t prod
+#   databricks bundle deploy   -t prod
+#   databricks bundle run      -t prod drill_job
+# The lesson writes your catalog into .databricks/bundle/<target>/variable-overrides.json.
+# On a laptop pass it instead: --var="catalog=<your catalog>"
+
+bundle:
+  name: ad_release_drill
+
+variables:
+  catalog:
+    description: Your catalog. No default, so every learner (and every CI run) must give one.
+  schema:
+    description: The schema of this environment. Each target sets its own.
+    default: ad_dev
+  raw_path:
+    description: Folder with the raw CSV files of the drill. Follows the schema.
+    default: /Volumes/${var.catalog}/${var.schema}/ad_drill_raw
+  release:
+    description: The release tag. Written into every silver row and into the release log.
+    default: v1
+
+resources:
+  jobs:
+    drill_job:
+      name: ad_drill_health_${workspace.current_user.short_name}
+      description: "Release drill: raw CSV -> bronze -> silver -> gold. Release ${var.release}."
+      max_concurrent_runs: 1
+      tags:
+        course: automated-deployment
+        release: ${var.release}
+      # No schedule on purpose: in this course you start every run yourself. A real prod job has one.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: raw_path
+          default: ${var.raw_path}
+        - name: release
+          default: ${var.release}
+        - name: target
+          default: ${bundle.target}
+      tasks:
+        - task_key: bronze
+          notebook_task:
+            notebook_path: ./src/bronze.py
+        - task_key: silver
+          depends_on: [{task_key: bronze}]
+          notebook_task:
+            notebook_path: ./src/silver_v1.py
+        - task_key: gold
+          depends_on: [{task_key: silver}]
+          notebook_task:
+            notebook_path: ./src/gold.py
+            base_parameters:
+              run_id: "{{job.run_id}}"
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      schema: ad_dev
+
+  prod:
+    mode: production
+    workspace:
+      # production mode wants one fixed copy: an explicit root_path (or a service principal)
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schema: ad_prod
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE

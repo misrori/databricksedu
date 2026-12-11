@@ -1,0 +1,57 @@
+[
+ {
+  "q": "`databricks bundle deploy -t prod` stops during validation: a variable has no value in the prod target. What changed in prod?",
+  "o": [
+   "The files were uploaded, but the job kept its old settings",
+   "Nothing: validation runs before anything is uploaded or applied, so the job and the tables are unchanged",
+   "The job was deleted, because a failed deploy removes its resources",
+   "The tables were rolled back to the last deploy"
+  ],
+  "c": 1,
+  "e": "A validation error stops the deploy before any upload or resource change. Fix the config and deploy again. Only an error in the middle of applying resources can leave a partial deploy; then redeploy the last good tag."
+ },
+ {
+  "q": "Release v2 wrote duplicate rows to silver last night. You redeployed v1 this morning. What is in silver now?",
+  "o": [
+   "The v1 rows only: a redeploy restores the tables of that release",
+   "Nothing: the redeploy empties the tables",
+   "Still the v2 rows: a code rollback changes definitions and code, not data, so you restore or repair the table too",
+   "The v2 rows, but the next run removes them by itself"
+  ],
+  "c": 2,
+  "e": "Bundles deploy definitions and files. Rows already written stay until you RESTORE, repair or rebuild them, and an incremental job will not reprocess what it already processed."
+ },
+ {
+  "q": "Since the pre-release version of silver, a v1 run and a data steward's correction were written after the bad release. Which data rollback keeps those good writes?",
+  "o": [
+   "A targeted DELETE or MERGE of the rows the bad release wrote (here `WHERE release = 'v2'`), then a rerun",
+   "`RESTORE TABLE silver TO VERSION AS OF <pre-release>`",
+   "`VACUUM silver` with a short retention",
+   "Redeploying v1 twice"
+  ],
+  "c": 0,
+  "e": "RESTORE returns the whole table to an old version, so good writes after it are lost too. When good writes came after, remove only the bad rows: a release marker or a diff against a snapshot names them."
+ },
+ {
+  "q": "Tag v3 adds a `validate` task between `silver` and `gold`, with gold depending on it. A bad silver run happens. What do the consumers of gold see?",
+  "o": [
+   "The wrong numbers, because gold always runs",
+   "An empty gold table",
+   "An error when they query gold",
+   "Yesterday's numbers: validate fails, gold is not run (its dependency failed), so only silver needs a repair"
+  ],
+  "c": 3,
+  "e": "With the default run-if (all dependencies succeeded), a failed gate stops the tasks after it. The bad rows stay in one table instead of reaching gold and the dashboards."
+ },
+ {
+  "q": "The bad release was a Lakeflow Spark Declarative Pipeline. The wrong rows are in a streaming table, and a materialized view reads it. You have redeployed the last good tag. What brings the data back?",
+  "o": [
+   "`RESTORE TABLE` on the streaming table and the materialized view",
+   "A full refresh of the affected streaming table and its downstream tables (the source must still hold the data), or Rewind (Beta) where it is enabled, then validate",
+   "A manual DELETE on the materialized view",
+   "Nothing more: the next update recomputes every table from scratch"
+  ],
+  "c": 1,
+  "e": "A streaming table processes only new data, so rows already written stay after a code rollback, and materialized views have no time travel. Rebuild with a full refresh of the selected tables, or rewind the pipeline if your workspace can (Beta)."
+ }
+]
